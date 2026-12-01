@@ -79,8 +79,8 @@ describe('entries', () => {
     expect(enteredOf('export function* f(a) { yield a }', [])).toEqual(`${head}export function* f(a) {__e(1); yield a }`)
   })
 
-  it('an exported generator expression stays unwrapped, as a generator declaration does', { meta: { steps: 2752 } }, () => {
-    expect(enteredOf('export const f = function* (a) { yield a }', [])).toEqual(`${head}export const f = function* (a) {__e(1); yield a }`)
+  it('an exported generator expression is wrapped where it is written, as a plain function expression is', { meta: { steps: 2752 } }, () => {
+    expect(enteredOf('export const f = function* (a) { yield a }', [])).toEqual(`${head}export const f = __x("[\\"a.ts\\",\\"f\\"]", function* (a) {__e(1); yield a })`)
   })
 
   it('an exported function declaration whose body a switch replaces runs the original body through the capture inside the switch', { meta: { steps: 2143 } }, () => {

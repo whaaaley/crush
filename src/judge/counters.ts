@@ -157,14 +157,15 @@ const stackOf = (thrown: unknown): string => {
   return error ? '' : data
 }
 
-// Whether a function is one a proxy must not stand in for: a generator, whose call returns before its body runs so its call would keep half a row, or a class, which reads its private members through `this`, which a proxy would be.
+// Whether a function is one a proxy must not stand in for: a class, which reads its private members through `this`, which a proxy would be.
 // A callable exposing its own identity is left alone, as is one whose descriptors cannot be read.
 const isUnproxied = (fn: object): boolean => {
-  const { data, error } = safe(
-    () => generatorPrototypes.has(Object.getPrototypeOf(fn)) || classSourcePattern.test(Function.prototype.toString.call(fn)) || Reflect.ownKeys(fn).some((key) => Reflect.getOwnPropertyDescriptor(fn, key)?.value === fn),
-  )
+  const { data, error } = safe(() => classSourcePattern.test(Function.prototype.toString.call(fn)) || Reflect.ownKeys(fn).some((key) => Reflect.getOwnPropertyDescriptor(fn, key)?.value === fn))
   return Boolean(error) || Boolean(data)
 }
+
+// Whether a function is a generator, whose call returns before its body runs.
+const isGenerator = (fn: object): boolean => generatorPrototypes.has(Object.getPrototypeOf(fn))
 
 // A side taken again with no step of any call between counts as one more pass of the step before.
 const stepped = (state: CounterState, call: Call, key: number): void => {
@@ -429,12 +430,27 @@ export const countersOf = (state: CounterState): Counters => {
     return result
   }
 
+  // Keeps a generator's call by its arguments alone: its body runs as the caller iterates, after the call returns, so no side it takes is its own and its path is cut, which keeps it out of the path checks while explore still seeds from it.
+  // The generator is called as it is, so its body, its `finally` and its `arguments` stay as they were.
+  const __g = <R>(key: string, args: ArrayLike<unknown>, run: () => R): R => {
+    const kept = state.isCapturing ? begun(key, args) : null
+    if (!kept) return run()
+    kept.live.call.isPathCut = true
+    const result = ranUnder(kept, run)
+    settle(kept.live, 'returned', uncloned, '')
+    return result
+  }
+
   // Wraps an exported function as its module loads, as `export const f = __x('a.ts#f', (...) => ...)`, through a proxy, so its name, length, prototype, `this` and `new` stay as they were.
   // Outside a capturing pass, or for a value that is no function, it hands back the value itself.
   const __x = <T>(key: string, value: T): T => {
     if (!state.isCapturing || typeof value !== 'function' || isUnproxied(value)) return value
+    // A function whose prototype cannot be read is handed back as it is, rather than failing as its module loads.
+    const { data: generator, error } = safe(() => isGenerator(value))
+    if (error) return value
+    const call = generator ? __g : __b
     return new Proxy(value, {
-      apply: (target, thisArg, args) => __b(key, args, (): unknown => Reflect.apply(target, thisArg, args)),
+      apply: (target, thisArg, args) => call(key, args, (): unknown => Reflect.apply(target, thisArg, args)),
       construct: (target, args, newTarget) => {
         const kept = begun(key, args)
         if (!kept) return Reflect.construct(target, args, newTarget)

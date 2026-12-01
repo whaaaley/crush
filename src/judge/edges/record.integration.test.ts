@@ -291,6 +291,19 @@ describe('command projects', () => {
     expect(shifted).toContain(`justified as "${reason}", but its basis changed since`)
   }, 240_000)
 
+  it("keeps an exported generator expression's calls by their arguments, its path cut, while its values stay as they were", () => {
+    // Arrange
+    const source = ['export const upTo = function* (n: number): Generator<number> {', '  for (let index = 1; index <= n; index += 1) yield index', '}', '']
+    const tests = ["import { expect, it } from 'vite-plus/test'", "import { upTo } from './sign.ts'", "it('counts up', () => expect([...upTo(3)]).toEqual([1, 2, 3]))", '']
+
+    // Act
+    const { root } = recordedOf(tests, source)
+
+    // Assert
+    const calls = readCurrentOf(recordPathOf(root), (record) => getExportCalls(record)).map(({ args, isPathCut }) => ({ args, isPathCut }))
+    expect(calls).toEqual([{ args: [3], isPathCut: true }])
+  }, 240_000)
+
   it('never lets an unsteady test judge a site, since its work differs between runs', () => {
     // Arrange
     const tests = [

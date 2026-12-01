@@ -22,9 +22,8 @@ export type Entry = { index: number; open: number; close: number | null }
 // An exported function a baseline keeps the calls of, under its file and exported name: a value wrapped where it is written, or a declared function whose body runs through the capture, which keeps the function itself, so its identity and hoisting stay.
 type Captured = { key: string; open: number; close: number; opening: string; closing: string }
 
-// A value that is or may hand back a function: a function, or a call such as a wrapper's.
-// A generator is left out, as a generator declaration is, so every form of one keeps no calls rather than some keeping half of them.
-const isCapturable = (node: Node | null | undefined): node is Node => node?.type === 'ArrowFunctionExpression' || (node?.type === 'FunctionExpression' && !node.generator) || node?.type === 'CallExpression'
+// A value that is or may hand back a function: a function, a generator among them, or a call such as a wrapper's.
+const isCapturable = (node: Node | null | undefined): node is Node => node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression' || node?.type === 'CallExpression'
 
 type Exported = Map<string, string>
 
@@ -48,11 +47,11 @@ type CaptureForm = { value: string; body: string; isExact: boolean }
 
 // What one top-level declaration exports for capture, under the name `exportedAs` gives each local name it declares, if any.
 const declaredOf = (path: string, declaration: Node, exportedAs: (local: string) => string | undefined, form: CaptureForm): Captured[] => {
-  // A generator's body cannot move into an arrow, which cannot yield, so a generator stays unwrapped.
   if (declaration.type === 'FunctionDeclaration') {
     // An anonymous default declaration has no local name, which only the default export reads past.
     const exported = exportedAs(declaration.id ? declaration.id.name : '')
     const { body } = declaration
+    // A generator's body cannot move into an arrow, which cannot yield, so a generator declaration stays uncaptured.
     if (!exported || !body || declaration.generator || (form.isExact && declaration.async)) return []
     const key = unitKeyOf(path, exported)
     const opening = `return ${form.body}(${JSON.stringify(key)}, arguments, ${declaration.async ? 'async ' : ''}() => {`

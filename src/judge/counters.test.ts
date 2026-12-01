@@ -550,20 +550,55 @@ describe('__x', () => {
     expect(log).toEqual(['captured', 'plain', 'tick'])
   })
 
-  it('hands back a generator function unproxied, as the instrumenter leaves a written one, so no form keeps half a call', { meta: { steps: 0 } }, () => {
-    const { __x } = capturingFor()
-    const counting = function* (): Generator<number> {
-      yield 1
+  it("keeps a generator's call by its arguments alone, its path cut, since its body runs after the call returns", { meta: { steps: 0 } }, () => {
+    // Arrange
+    const { own, __x } = capturingFor()
+    const counting = function* (to: number): Generator<number> {
+      yield to
     }
-    expect(__x('a.ts#counting', counting)).toBe(counting)
+
+    // Act
+    const values = [...__x('a.ts#counting', counting)(3)]
+
+    // Assert
+    expect({ values, calls: own.calls.map(({ args, outcome, isPathCut }) => ({ args, outcome, isPathCut })) }).toEqual({ values: [3], calls: [{ args: [3], outcome: 'returned', isPathCut: true }] })
   })
 
-  it('hands back an async generator function unproxied too', { meta: { steps: 0 } }, () => {
+  it("still runs a generator's finally when its caller returns early, as the generator alone would", { meta: { steps: 0 } }, () => {
+    // Arrange
     const { __x } = capturingFor()
-    const counting = async function* (): AsyncGenerator<number> {
-      yield 1
+    const cleaned: string[] = []
+    const counting = function* (): Generator<number> {
+      try {
+        yield 1
+        yield 2
+      } finally {
+        cleaned.push('done')
+      }
     }
-    expect(__x('a.ts#counting', counting)).toBe(counting)
+
+    // Act
+    const iterator = __x('a.ts#counting', counting)()
+    iterator.next()
+    iterator.return(undefined)
+
+    // Assert
+    expect(cleaned).toEqual(['done'])
+  })
+
+  it('keeps an async generator call by its arguments too', { meta: { steps: 0 } }, async () => {
+    // Arrange
+    const { own, __x } = capturingFor()
+    const counting = async function* (to: number): AsyncGenerator<number> {
+      yield to
+    }
+
+    // Act
+    const values: number[] = []
+    for await (const value of __x('a.ts#counting', counting)(2)) values.push(value)
+
+    // Assert
+    expect({ values, args: own.calls.map(({ args }) => args) }).toEqual({ values: [2], args: [[2]] })
   })
 
   it('hands back a class unproxied, so its private statics still read through `this`', { meta: { steps: 0 } }, () => {
