@@ -57,7 +57,7 @@ const judgedTestInput = z.object({
   steps: z.number().int().nonnegative(),
   ticks: z.number().int().nonnegative(),
   ns: z.number().int().nonnegative(),
-  answers: z.string().max(encodedQuestionIdLength).nullable(),
+  answers: z.array(z.string().max(encodedQuestionIdLength)),
   keeps: z.string().max(4096).nullable(),
   // The count and reason the test's `{ meta: { steps, stepsReason } }` states, null where it states none.
   statedSteps: z.number().int().nonnegative().nullable(),

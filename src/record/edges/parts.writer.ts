@@ -16,7 +16,7 @@ if (error) {
 }
 
 using record = opened
-const tests = Array.from({ length: 200 }, (_, at) => ({ key: `${file}::t${at}`, passed: true, failure: null, steps: at, ticks: at, ns: at, answers: null, keeps: null, statedSteps: null, stepsReason: null, isSteady: true }))
+const tests = Array.from({ length: 200 }, (_, at) => ({ key: `${file}::t${at}`, passed: true, failure: null, steps: at, ticks: at, ns: at, answers: [], keeps: null, statedSteps: null, stepsReason: null, isSteady: true }))
 const siteKey = pointKeyOf('a.ts', 'd')
 const hits = tests.map(({ key }) => ({ siteKey, side: 'true' as const, testKey: key }))
 const verdicts = [{ key: 's', status: 'caught' as const, catcher: `${file}::t0`, backup: null, reruns: 1, basis: 'b', reads: { generation: 1, count: 0 }, isReused: false, deferred: null, answered: [] }]

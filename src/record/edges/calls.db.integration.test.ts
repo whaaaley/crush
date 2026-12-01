@@ -17,7 +17,7 @@ const planned = [source]
 const judgedOf = (file: string, hash: string): Judged => ({
   file,
   hash,
-  tests: [{ key: `${file}::t`, passed: true, failure: null, steps: 1, ticks: 2, ns: 3, answers: null, keeps: null, statedSteps: null, stepsReason: null, isSteady: true }],
+  tests: [{ key: `${file}::t`, passed: true, failure: null, steps: 1, ticks: 2, ns: 3, answers: [], keeps: null, statedSteps: null, stepsReason: null, isSteady: true }],
   hits: [],
   entered: [],
   verdicts: [],

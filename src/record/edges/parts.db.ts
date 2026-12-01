@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql, sum } from 'drizzle-orm'
 import type { ExportCallInput } from '../../capture/capture.schema.ts'
 import { entries, hits, judgedState, partAssignees, readSequences, sidePasses, sites, testFileChanged, testFileOutside, testFileProperties, testFileReads, testFiles, testRuns, verdicts, verifiedFiles } from '../../crush.tables.ts'
@@ -6,7 +7,13 @@ import { byPath, hitTextOf, partFrom, partTextOf } from '../parts.operations.ts'
 import { entryAt, itemAt } from '../../utils/lookup.ts'
 import { prepareExportCalls, writeExportCalls } from './calls.db.ts'
 import { siteIdsFor, siteKeysOf } from './plan.db.ts'
+
 import { chunksOf, type Reader, type Record } from './record.db.ts'
+
+const answersInput = z.array(z.string())
+
+// A test's answers are kept as one JSON list, null for a test that answers nothing.
+const storedAnswersOf = (answers: readonly string[]): string | null => (answers.length ? JSON.stringify(answers) : null)
 
 // Every read sequence the record holds for one test file, by generation, its units in the order first entered.
 export const getReadSequences = (db: Reader, path: string): Map<number, string[]> => {
@@ -85,7 +92,15 @@ export const setJudged = (
 ): void => {
   const calls = captured && prepareExportCalls(captured.calls)
   const isRerunFailing = new Set(rerunFailing)
-  const runs = tests.map(({ key, name, passed, isSteady, ...test }) => ({ testKey: key, name: name ?? null, passed: passed ? 1 : 0, isSteady: isSteady ? 1 : 0, rerunFailed: isRerunFailing.has(key) ? 1 : 0, ...test }))
+  const runs = tests.map(({ key, name, passed, isSteady, answers, ...test }) => ({
+    testKey: key,
+    name: name ?? null,
+    passed: passed ? 1 : 0,
+    isSteady: isSteady ? 1 : 0,
+    rerunFailed: isRerunFailing.has(key) ? 1 : 0,
+    answers: storedAnswersOf(answers),
+    ...test,
+  }))
   const siteKeys = new Set(judged.map(({ key }) => key))
   for (const { siteKey } of taken) siteKeys.add(siteKey)
   for (const { siteKey } of passes) siteKeys.add(siteKey)
@@ -112,7 +127,7 @@ export const setJudged = (
       tx.delete(partAssignees).where(eq(partAssignees.testFile, testFile)).run()
       for (const chunk of chunksOf(assignees.map(({ source, assignee }) => ({ testFile, source, assignee })))) tx.insert(partAssignees).values(chunk).run()
       // A rerun of an unchanged test file that left every row of its part as it was rewrites only its tests' timings, since rewriting a file's every hit is most of a warm record's writes.
-      const testRows = tests.map(({ key, ...test }) => ({ testFile, testKey: key, ...test, rerunFailed: isRerunFailing.has(key) }))
+      const testRows = tests.map(({ key, answers, ...test }) => ({ testFile, testKey: key, ...test, answers: storedAnswersOf(answers), rerunFailed: isRerunFailing.has(key) }))
       // A part's verdicts are written apart from its other rows, so a judge adding verdicts to the part a record just wrote rewrites only those.
       const writeVerdicts = (testOf: ReadonlyMap<string, number>): void => {
         const verdictRows = judged.flatMap(({ key, status, catcher, backup, reruns, basis, readHash, reads: at, isReused, deferred }) => {
@@ -371,7 +386,7 @@ const partsIn = (db: Record, { withHits, path: only }: PartsInput): Judged[] => 
           steps,
           ticks,
           ns,
-          answers,
+          answers: answers ? answersInput.parse(JSON.parse(answers)) : [],
           keeps,
           statedSteps,
           stepsReason,

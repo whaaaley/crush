@@ -11,6 +11,16 @@ const replayableExportsOf = (calls: readonly ExportCallOutput[]): Map<string, Ex
   )
 }
 
+// How many calls of each export the path checks leave out for an argument crush could not copy, which no verdict compared.
+export const uncomparedOf = (calls: readonly ExportCallOutput[]): Map<string, number> => {
+  const counts = new Map<string, number>()
+  for (const { exportKey, args, isPathCut } of calls) {
+    if (!isPathCut && args.includes(uncloned)) counts.set(exportKey, (counts.get(exportKey) ?? 0) + 1)
+  }
+
+  return counts
+}
+
 const outputOf = ({ outcome, result }: ExportCallOutput): string | null => (outcome === 'returned' && result !== uncloned ? encodedOf(snapshotOf(result)) : null)
 
 const pathKeyOf = (steps: readonly CallStep[]): string => JSON.stringify(steps.map(({ siteKey, side, passes }) => [siteKey, side, passes]))

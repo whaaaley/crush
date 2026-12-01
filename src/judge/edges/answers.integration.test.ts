@@ -76,6 +76,18 @@ describe('All Answer Tests', { timeout: 300_000 }, () => {
     expect([ids.includes(sideId), log.includes(`answers ${sideId}, but`)]).toEqual([false, false])
   })
 
+  it('reads a list of answers as each id answered, closing the asked one and naming the one crush never asks', () => {
+    // Arrange
+    const unasked = 'tell|src/a.ts|sign|0|n > 99'
+    const listing = `it('zero gives zero', { meta: { answers: ['${sideId}', '${unasked}'] } }, () => expect(sign(0)).toBe(0))`
+
+    // Act
+    const { log, ids } = record(root, testsOf([positive, listing]))
+
+    // Assert
+    expect({ isSideOpen: ids.includes(sideId), isUnaskedNamed: log.includes(`answers ${unasked}, but names no question crush asks`) }).toEqual({ isSideOpen: false, isUnaskedNamed: true })
+  })
+
   it('reports a test naming a question whose code it never reaches', () => {
     expect(record(root, testsOf([positive, zero, three(`answers: '${sideId}'`)])).log).toContain(`src/a.test.ts::three gives one answers ${sideId}, but does not reach the code it answers for`)
   })

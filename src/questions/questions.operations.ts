@@ -359,12 +359,15 @@ export const exploreQuestionsOf = (all: readonly ExploreFinding[]): Asked[] => {
   })
 }
 
-type PathFinding = Pick<QuestionInput, 'file' | 'function' | 'code'> & { kind: 'same-result' | 'no-split'; siteKey: string; line: number }
+type PathFinding = Pick<QuestionInput, 'file' | 'function' | 'code'> & { kind: 'same-result' | 'no-split'; siteKey: string; line: number; uncompared: number }
 
 export const pathQuestionsOf = (findings: readonly PathFinding[]): Asked[] => {
   return questionsOf(findings.map(({ kind, file, function: name, code }) => ({ kind, file, function: name, code, replacement: '' }))).map((question, index) => {
-    const { file, line, siteKey } = itemAt(findings, index)
-    return Object.assign(question, { file, line, sites: [siteKey] })
+    const { file, line, siteKey, uncompared } = itemAt(findings, index)
+    // A justification resting on calls crush never compared is unproven, so the question says how many it left out.
+    const note = `note: ${uncompared} ${uncompared === 1 ? 'call' : 'calls'} passed an argument crush could not copy, so a no rests on calls it never compared`
+    const answers = uncompared ? [...question.answers, note] : question.answers
+    return Object.assign(question, { file, line, sites: [siteKey], answers })
   })
 }
 

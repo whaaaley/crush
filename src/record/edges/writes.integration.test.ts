@@ -110,7 +110,7 @@ const judgedOf = (rows: number, ns: number): Judged => {
   return {
     file: 'x.test.ts',
     hash: 'h',
-    tests: tests.map((key) => ({ key, passed: true, failure: null, steps: 1, ticks: 2, ns, answers: null, keeps: null, statedSteps: null, stepsReason: null, isSteady: true })),
+    tests: tests.map((key) => ({ key, passed: true, failure: null, steps: 1, ticks: 2, ns, answers: [], keeps: null, statedSteps: null, stepsReason: null, isSteady: true })),
     hits: tests.map((testKey, at) => ({ siteKey: `s${at}`, side: 'true' as const, testKey })),
     entered: tests.map((testKey, at) => ({ unit: `a.ts#f${at}`, testKey })),
     verdicts: tests.map((catcher, at) => ({ key: `s${at}`, status: 'caught' as const, catcher, backup: null, reruns: 1, basis: 'b', reads: { generation: 1, count: 0 }, isReused: false, deferred: null, answered: [] })),

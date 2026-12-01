@@ -43,7 +43,7 @@ describe('judge record input bounds', () => {
       steps: 0,
       ticks: 0,
       ns: 0,
-      answers: null,
+      answers: [],
       keeps: null,
       statedSteps: null,
       stepsReason: null,
@@ -64,7 +64,7 @@ describe('judge record input bounds', () => {
     const { failure, answers, keeps, stepsReason } = judgedInput.shape.tests.element.shape
     const bounds = [
       { schema: failure, max: 65_536 },
-      { schema: answers, max: encodedQuestionIdLength },
+      { schema: answers.element, max: encodedQuestionIdLength },
       { schema: keeps, max: 4096 },
       { schema: stepsReason, max: 4096 },
       { schema: judgedInput.shape.verdicts.element.shape.basis, max: 128 },

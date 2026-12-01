@@ -110,7 +110,7 @@ type Ran = Rider & {
   failure: string | null
   steps: number
   ns: number
-  answers: string | null
+  answers: string[]
   keeps: string | null
   statedSteps: number | null
   stepsReason: string | null
@@ -413,11 +413,12 @@ type Observed = {
   steady: Set<string>
 }
 
-type RidersInput = { observed: Pick<Observed, 'testsUnder' | 'passing' | 'isSuited'>; reached: Iterable<string>; rawIds: readonly string[] }
+type RidersInput = { observed: Pick<Observed, 'testsUnder' | 'passing' | 'isSuited' | 'steady'>; reached: Iterable<string>; rawIds: readonly string[] }
 
 // The riders of a site in one file, a suite hook's included: those rerun inside their suite hooks, which redo that work, and those whose own body reached it.
-const ridersFor = ({ observed: { testsUnder, passing, isSuited }, reached, rawIds }: RidersInput): Ran[] => {
-  const riders = ridersOf(reached, passing) as Ran[]
+// An unsteady test does different work on two runs with nothing forced, so it never rides, since its verdicts would differ between judges.
+const ridersFor = ({ observed: { testsUnder, passing, isSuited, steady }, reached, rawIds }: RidersInput): Ran[] => {
+  const riders = (ridersOf(reached, passing) as Ran[]).filter(({ key }) => steady.has(key))
   // A site code reached at load is judged by a fresh run of the whole file, so every test credited with it rides.
   if (rawIds.includes(loadId) || !rawIds.some((id) => testsUnder.has(id))) return riders
   const bodyKeys = new Set(rawIds.flatMap((id) => passing.get(id)?.key ?? []))
@@ -1057,7 +1058,7 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     // A file that threw while it loaded registered no test, so it keeps one failing entry under its load.
     const [loadError] = testFile.result?.errors ?? []
     if (loadError && !tests.length) {
-      tests.push({ key: runKeyOf({ file: path, titles: null }), passed: false, failure: loadError.message, steps: 0, ticks: 0, ns: 0, answers: null, keeps: null, statedSteps: null, stepsReason: null, isSteady: false })
+      tests.push({ key: runKeyOf({ file: path, titles: null }), passed: false, failure: loadError.message, steps: 0, ticks: 0, ns: 0, answers: [], keeps: null, statedSteps: null, stepsReason: null, isSteady: false })
     }
 
     // Only a test whose baseline and unforced rerun passed shows what the code does, so the functions kept as entered are those such a test's baseline entered.
@@ -1131,7 +1132,7 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     const { collected } = session
     const passingOf = (): Map<string, Ran> => new Map(collected.flatMap(({ observed }) => [...observed.passing]))
     let passing = passingOf()
-    const answerSites = passing.values().some(({ answers }) => Boolean(answers)) ? (session.answerSites ??= answerSitesOf(plan.files)) : new Map<string, ReadonlySet<string>>()
+    const answerSites = passing.values().some(({ answers }) => answers.length > 0) ? (session.answerSites ??= answerSitesOf(plan.files)) : new Map<string, ReadonlySet<string>>()
     const fileOfKey = new Map(collected.flatMap((each) => [...each.observed.passing.values()].map(({ key }) => [key, each] as const)))
     type Site = { key: string; path: string; switchIndex: number | null; crush: (typeof plan.files)[number]['crushes'][number] | null }
     const sites: Site[] = plan.files.flatMap(({ path, switches, crushes }) => [

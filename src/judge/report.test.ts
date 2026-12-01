@@ -33,7 +33,7 @@ import { reachedFrom } from '../graph/dg/dg.ts'
 import { fileKey } from '../graph/dg/keys.ts'
 import { hashOf, unitFieldsOf, unitKeyOf } from '../record/record.operations.ts'
 import { entryAt, itemAt } from '../utils/lookup.ts'
-import { noSplitsOf, sameResultsOf } from '../record/path-checks.operations.ts'
+import { noSplitsOf, sameResultsOf, uncomparedOf } from '../record/path-checks.operations.ts'
 import { loopKinds } from '../decisions/kinds.ts'
 import { refusedJudge } from './refusals.ts'
 
@@ -138,11 +138,12 @@ const pathFindingsOf = (): ReturnType<typeof pathQuestionsOf> => {
     ...noSplitsOf(exportCalls, loopSites).map(({ exportKey, siteKey }) => ({ exportKey, siteKey, kind: 'no-split' as const })),
     ...sameResultsOf(exportCalls).map(({ exportKey, siteKey }) => ({ exportKey, siteKey, kind: 'same-result' as const })),
   ]
+  const uncompared = uncomparedOf(exportCalls)
   return pathQuestionsOf(
     findings.flatMap(({ exportKey, siteKey, kind }) => {
       const location = locations.get(siteKey)
       const [file, name] = unitFieldsOf(exportKey)
-      return location?.file === file ? [{ ...location, siteKey, kind, function: name }] : []
+      return location?.file === file ? [{ ...location, siteKey, kind, function: name, uncompared: uncompared.get(exportKey) ?? 0 }] : []
     }),
   )
 }
@@ -211,7 +212,7 @@ const catchingTests = new Set(caughtBy.values().flatMap((catchers) => catchers.v
 const properties = new Set(runs.flatMap(({ file, properties: declared }) => declared.map((name) => unitKeyOf(file, name))))
 for (const [key, tests] of exploreCaughtOf({ calls: exportCalls, properties })) for (const test of tests) note(caughtBy, key, test)
 
-const answers = runs.flatMap(({ file, tests }) => tests.flatMap(({ key, answers: id }) => (id ? [{ test: key, id, file }] : [])))
+const answers = runs.flatMap(({ file, tests }) => tests.flatMap(({ key, answers: ids }) => ids.map((id) => ({ test: key, id, file }))))
 // A test answering a graph question reaches its node from the test's own file through the graph.
 const graphIds = new Set(unused.all.map(({ id }) => id))
 const graphAnswers = answers.filter(({ id }) => graphIds.has(id))

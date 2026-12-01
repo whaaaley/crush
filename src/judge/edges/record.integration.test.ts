@@ -291,6 +291,27 @@ describe('command projects', () => {
     expect(shifted).toContain(`justified as "${reason}", but its basis changed since`)
   }, 240_000)
 
+  it('never lets an unsteady test judge a site, since its work differs between runs', () => {
+    // Arrange
+    const tests = [
+      "import { expect, it } from 'vite-plus/test'",
+      "import { sign } from './sign.ts'",
+      'let calls = 0',
+      "it('varies', () => {",
+      '  calls += 1',
+      '  for (let index = 0; index < calls; index += 1) expect(sign(1)).toBeTruthy()',
+      '})',
+      '',
+    ]
+
+    // Act
+    const { root } = recordedOf(tests)
+
+    // Assert
+    const verdicts = readCurrentOf(recordPathOf(root), (record) => getJudged(record, { withHits: false })).flatMap(({ verdicts: judged }) => judged)
+    expect({ isJudged: verdicts.length > 0, judges: verdicts.filter(({ catcher, backup }) => [catcher, backup].some((key) => key?.includes('varies'))).length }).toEqual({ isJudged: true, judges: 0 })
+  }, 240_000)
+
   it('asks no no-split question of a loop test a call takes both ways', () => {
     // Arrange
     const source = ['export const count = (items: number[]): number => {', '  let total = 0', '  for (const item of items) total += item', '  while (total > 100) total -= 100', '  return total', '}', '']

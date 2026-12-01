@@ -16,19 +16,19 @@ describe('unitFieldsOf', () => {
 describe('basisOf', () => {
   it('keeps an answer containing an at sign separate from the rider key and ticks', { meta: { steps: 0 } }, () => {
     const shared = { rules: 'r', isReachedUntold: false, reads: 'd' }
-    const answered = basisOf({ ...shared, riders: [{ key: 'case', ticks: 1, answers: 'answer@2' }] })
-    const unanswered = basisOf({ ...shared, riders: [{ key: 'case@1?answer', ticks: 2, answers: null }] })
+    const answered = basisOf({ ...shared, riders: [{ key: 'case', ticks: 1, answers: ['answer@2'] }] })
+    const unanswered = basisOf({ ...shared, riders: [{ key: 'case@1?answer', ticks: 2, answers: [] }] })
     expect(answered).not.toBe(unanswered)
   })
 
-  const riders = [{ key: 't1', ticks: 3, answers: null }]
+  const riders = [{ key: 't1', ticks: 3, answers: [] }]
   let basis = ''
   beforeAll(() => {
     basis = basisOf({ rules: 'r', isReachedUntold: false, riders, reads: 'd' })
   })
 
   it('changes when a rider comes to answer a question, whose own catch the verdict then records', { meta: { steps: 0 } }, () => {
-    expect(basisOf({ rules: 'r', isReachedUntold: false, riders: [{ key: 't1', ticks: 3, answers: 'tell|a.ts|f|0|x' }], reads: 'd' })).not.toBe(basis)
+    expect(basisOf({ rules: 'r', isReachedUntold: false, riders: [{ key: 't1', ticks: 3, answers: ['tell|a.ts|f|0|x'] }], reads: 'd' })).not.toBe(basis)
   })
 
   it('changes when the units read change', { meta: { steps: 0 } }, () => {
@@ -36,7 +36,7 @@ describe('basisOf', () => {
   })
 
   it('changes when another test comes to reach the site', { meta: { steps: 0 } }, () => {
-    expect(basisOf({ rules: 'r', isReachedUntold: false, riders: [...riders, { key: 't2', ticks: 1, answers: null }], reads: 'd' })).not.toBe(basis)
+    expect(basisOf({ rules: 'r', isReachedUntold: false, riders: [...riders, { key: 't2', ticks: 1, answers: [] }], reads: 'd' })).not.toBe(basis)
   })
 
   it('changes when tests come to reach a site none rides, which then survives rather than goes unreached', { meta: { steps: 0 } }, () => {
@@ -44,7 +44,7 @@ describe('basisOf', () => {
   })
 
   it("changes when a rider's baseline cost moves, which sets its step limit", { meta: { steps: 0 } }, () => {
-    expect(basisOf({ rules: 'r', isReachedUntold: false, riders: [{ key: 't1', ticks: 4, answers: null }], reads: 'd' })).not.toBe(basis)
+    expect(basisOf({ rules: 'r', isReachedUntold: false, riders: [{ key: 't1', ticks: 4, answers: [] }], reads: 'd' })).not.toBe(basis)
   })
 })
 

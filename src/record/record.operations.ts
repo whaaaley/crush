@@ -15,7 +15,7 @@ export const unitFieldsOf = (key: string): [string, string] => unitFieldsInput.p
 // The riders are the witness tests, in order with their baseline ticks, fixing which tests rerun, which catches first, and each rerun's step limit, and with the question each answers, which decides whose catch is recorded as an answer's.
 // Whether tests reached the site though none rides it decides between survived and unreached when no rider reruns, so it is part of the basis too.
 // The reads are the digest of the units the file's run entered up to the site's last rerun.
-export type BasisInput = { rules: string; riders: { key: string; ticks: number; answers: string | null }[]; isReachedUntold: boolean; reads: string }
+export type BasisInput = { rules: string; riders: { key: string; ticks: number; answers: string[] }[]; isReachedUntold: boolean; reads: string }
 
 export const basisOf = ({ rules, riders, isReachedUntold, reads }: BasisInput): string => hashOf(JSON.stringify([rules, riders.map(({ key, ticks, answers }) => [key, ticks, answers]), isReachedUntold, reads]))
 

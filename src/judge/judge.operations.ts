@@ -166,7 +166,7 @@ export const suitedOf = ({ sequence, suites, body }: SuitedOfInput): Hooked => {
 // The group a test's backup must come from outside of: its outermost describe, or its file for a test under none, so a backup comes only from another function's tests.
 export const groupOf = (file: string, groups: readonly string[]): string => JSON.stringify([file, ...groups.slice(0, 1)])
 
-type Backing = Rider & { answers: string | null }
+type Backing = Rider & { answers: string[] }
 
 // A site as an answer names it: its key, and the sites each question a catch answers asks about, by question id.
 export type AnsweredSite = { key: string; answerSites: ReadonlyMap<string, ReadonlySet<string>> }
@@ -188,14 +188,14 @@ type BackupRidersInput = { riders: readonly Backing[]; catcher: Rider; site: Ans
 export const backupRidersOf = ({ riders, catcher, site }: BackupRidersInput): Backing[] => {
   const others = riders.filter((rider) => rider.group !== catcher.group)
   const rankOf = ({ answers }: Backing): number => {
-    if (!answers) return 2
-    return answersSiteOf(answers, site) ? 0 : 1
+    if (!answers.length) return 2
+    return answers.some((id) => answersSiteOf(id, site)) ? 0 : 1
   }
   return others.toSorted((left, right) => rankOf(left) - rankOf(right))
 }
 
 // The other groups' tests answering a question about this site, the only second catchers a judge that finds no redundant tests still looks for, since an answer counts only where its test catches.
-export const answeringRidersOf = ({ riders, catcher, site }: BackupRidersInput): Backing[] => riders.filter(({ group, answers }) => group !== catcher.group && answers && answersSiteOf(answers, site))
+export const answeringRidersOf = ({ riders, catcher, site }: BackupRidersInput): Backing[] => riders.filter(({ group, answers }) => group !== catcher.group && answers.some((id) => answersSiteOf(id, site)))
 
 type RidingSide = 'true' | 'false' | 'repeat'
 
@@ -370,7 +370,7 @@ export const heldAfter = (held: readonly Hold[], dropped: Iterable<{ key: string
 }
 
 // Whether a removal question could ask to remove a test: never one kept by its own reason, and under `answers` only one written to answer a question.
-export const isRemovableOf = ({ answers, keeps }: { answers: string | null; keeps: string | null }, removableTests: RemovableTests): boolean => !keeps && (removableTests === 'all' || Boolean(answers))
+export const isRemovableOf = ({ answers, keeps }: { answers: string[]; keeps: string | null }, removableTests: RemovableTests): boolean => !keeps && (removableTests === 'all' || answers.length > 0)
 
 export type Shard = { index: number; count: number }
 
@@ -437,7 +437,7 @@ type RunKeyInput = { file: string; titles: readonly string[] | null }
 export const runKeyOf = ({ file, titles }: RunKeyInput): string => JSON.stringify([file, titles])
 
 // A test as removal reads it: whether it passed, its baseline cost, the question it answers, and any reason given to keep it.
-type Tested = { key: string; passed: boolean; ticks: number; answers: string | null; keeps: string | null }
+type Tested = { key: string; passed: boolean; ticks: number; answers: string[]; keeps: string | null }
 
 type RemovableInput = {
   tests: Tested[]
@@ -456,7 +456,7 @@ export type Removable = { key: string; firsts: number; backups: { key: string; c
 // A test is kept as a hold's pillar, as a catcher with no backup, as a catcher whose backup is not kept, as the cheapest reacher of a site no kept test reaches, or by its own reason.
 export const removableOf = ({ tests, reach, verdicts, holds, removableTests, liveQuestions, catchingTests }: RemovableInput): Removable[] => {
   const passing = new Map(tests.filter(({ passed }) => passed).map((test) => [test.key, test]))
-  const isKeptByItself = (test: Tested): boolean => !isRemovableOf(test, removableTests) || (test.answers !== null && liveQuestions.has(test.answers) && catchingTests.has(test.key))
+  const isKeptByItself = (test: Tested): boolean => !isRemovableOf(test, removableTests) || (test.answers.some((id) => liveQuestions.has(id)) && catchingTests.has(test.key))
   const kept = new Set([...holds.flatMap((hold) => hold.tests), ...[...passing.values()].filter(isKeptByItself).map(({ key }) => key)])
   // Only a caught site names a catcher, and a failing catcher or backup is never among the tests reaching a site, so neither needs a check of its own.
   const caught = [...verdicts.values()].flatMap(({ catcher, backup }) => (catcher ? [{ catcher, backup }] : []))
@@ -519,20 +519,30 @@ const stepsMetaOf = (meta: object): Safe<{ statedSteps: number | null; stepsReas
   return { data: { statedSteps: isCount ? steps : null, stepsReason: typeof reason === 'string' ? reason : null }, error: null }
 }
 
-// The question a test answers or the reason it is kept, from `{ meta: { answers } }` or `{ meta: { keeps } }`, refused where it is not text.
-const textMetaOf = (meta: object, name: 'answers' | 'keeps'): Safe<string | null, CrushError> => {
-  const value: unknown = Reflect.get(meta, name)
-  if (value !== undefined && typeof value !== 'string') return failed(`meta.${name} must be text, not ${JSON.stringify(value)}`)
+// The reason a test is kept, from `{ meta: { keeps } }`, refused where it is not text.
+const keepsMetaOf = (meta: object): Safe<string | null, CrushError> => {
+  const value: unknown = Reflect.get(meta, 'keeps')
+  if (value !== undefined && typeof value !== 'string') return failed(`meta.keeps must be text, not ${JSON.stringify(value)}`)
   return { data: value ?? null, error: null }
 }
 
+// The questions a test answers, from `{ meta: { answers } }` as one id or a list of them, refused where it is neither.
+const answersMetaOf = (meta: object): Safe<string[], CrushError> => {
+  const value: unknown = Reflect.get(meta, 'answers')
+  if (value === undefined) return { data: [], error: null }
+  if (typeof value === 'string') return { data: [value], error: null }
+  const isList = Array.isArray(value) && value.every((id) => typeof id === 'string')
+  if (!isList) return failed(`meta.answers must be a question id or a list of them, not ${JSON.stringify(value)}`)
+  return { data: value, error: null }
+}
+
 // A test's meta as the runner reads it: its stated steps, the question it answers and why it stays, refused at the first value a run cannot read.
-export const metaOf = (meta: object): Safe<{ statedSteps: number | null; stepsReason: string | null; answers: string | null; keeps: string | null }, CrushError> => {
+export const metaOf = (meta: object): Safe<{ statedSteps: number | null; stepsReason: string | null; answers: string[]; keeps: string | null }, CrushError> => {
   const { data: steps, error: stepsError } = stepsMetaOf(meta)
   if (stepsError) return { data: null, error: stepsError }
-  const { data: answers, error: answersError } = textMetaOf(meta, 'answers')
+  const { data: answers, error: answersError } = answersMetaOf(meta)
   if (answersError) return { data: null, error: answersError }
-  const { data: keeps, error: keepsError } = textMetaOf(meta, 'keeps')
+  const { data: keeps, error: keepsError } = keepsMetaOf(meta)
   if (keepsError) return { data: null, error: keepsError }
   return { data: { ...steps, answers, keeps }, error: null }
 }

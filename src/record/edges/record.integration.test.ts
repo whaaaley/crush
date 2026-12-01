@@ -34,7 +34,7 @@ const switchOf = (key: string, index: number): SwitchInput => ({ index, key, mut
 const source = { path: 'a.ts', hash: 'h', points: [{ index: 0, decision: 'd', kind: 'if' }], switches: [switchOf('s', 0)], crushes: [crushOf('k', 0), crushOf('l', 0)], units: [], left: { excluded: 0, overlap: 0 } }
 const planned = [source]
 
-const testOf = (key: string): Judged['tests'][number] => ({ key, passed: true, failure: null, steps: 1, ticks: 2, ns: 3, answers: 'q', keeps: null, statedSteps: 1, stepsReason: 'walks a tree', isSteady: true })
+const testOf = (key: string): Judged['tests'][number] => ({ key, passed: true, failure: null, steps: 1, ticks: 2, ns: 3, answers: ['q'], keeps: null, statedSteps: 1, stepsReason: 'walks a tree', isSteady: true })
 
 const verdictOf = (file: string): Judged['verdicts'][number] => ({
   key: 's',

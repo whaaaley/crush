@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { uncloned } from '../capture/capture.operations.ts'
 import type { CallStep, ExportCallOutput } from '../capture/capture.schema.ts'
-import { noSplitsOf, sameResultsOf } from './path-checks.operations.ts'
+import { noSplitsOf, sameResultsOf, uncomparedOf } from './path-checks.operations.ts'
 
 const side = (siteKey: string, taken: CallStep['side'], step = 1, passes = 1): CallStep => ({ siteKey, side: taken, step, passes })
 
@@ -132,3 +132,16 @@ describe(
     })
   },
 )
+
+describe('uncomparedOf', () => {
+  it('counts each export call with an argument crush could not copy, leaving out cut calls', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const steps = [side('fork', 'true')]
+
+    // Act
+    const counts = uncomparedOf([call(steps, 1, { args: [uncloned] }), call(steps, 1, { args: [uncloned], isPathCut: true }), call(steps, 1, { args: [1] })])
+
+    // Assert
+    expect([...counts]).toEqual([['label', 1]])
+  })
+})

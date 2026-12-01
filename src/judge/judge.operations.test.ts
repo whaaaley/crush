@@ -269,22 +269,22 @@ describe('backupRidersOf', () => {
   const catcher = { key: 'c', ticks: 1, group: 'g1' }
 
   it("takes a backup only from outside the catcher's group", { meta: { steps: 3 } }, () => {
-    const riders = Array.from(tests.values(), ({ key, ticks, group }) => ({ key, ticks, group, answers: null }))
+    const riders = Array.from(tests.values(), ({ key, ticks, group }) => ({ key, ticks, group, answers: [] }))
     expect(backupRidersOf({ riders, catcher, site }).map(({ key }) => key)).toEqual(['a'])
   })
 
   it('tries a test answering a question about this site first, then one answering another question, then any other', { meta: { steps: 14 } }, () => {
     const riders = [
-      { key: 'c', ticks: 1, group: 'g1', answers: null },
-      { key: 'o', ticks: 2, group: 'g2', answers: null },
-      { key: 'p', ticks: 3, group: 'g3', answers: 'tell|src/rate.ts|rate|0|1' },
-      { key: 'q', ticks: 4, group: 'g4', answers: 'tell|src/rate.ts|rate|0|n > 10' },
+      { key: 'c', ticks: 1, group: 'g1', answers: [] },
+      { key: 'o', ticks: 2, group: 'g2', answers: [] },
+      { key: 'p', ticks: 3, group: 'g3', answers: ['tell|src/rate.ts|rate|0|1'] },
+      { key: 'q', ticks: 4, group: 'g4', answers: ['tell|src/rate.ts|rate|0|n > 10'] },
     ]
     expect(backupRidersOf({ riders, catcher, site }).map(({ key }) => key)).toEqual(['q', 'p', 'o'])
   })
 
   it('keeps a lone answering test as the backup, whichever question it answers', { meta: { steps: 2 } }, () => {
-    const answering = (key: string, answers: string): string[] => backupRidersOf({ riders: [{ key, ticks: 2, group: 'g2', answers }], catcher, site }).map((rider) => rider.key)
+    const answering = (key: string, answers: string): string[] => backupRidersOf({ riders: [{ key, ticks: 2, group: 'g2', answers: [answers] }], catcher, site }).map((rider) => rider.key)
     expect([answering('p', 'tell|src/rate.ts|rate|0|1'), answering('q', 'tell|src/rate.ts|rate|0|n > 10')]).toEqual([['p'], ['q']])
   })
 })
@@ -437,15 +437,15 @@ describe('candidatesHashOf', () => {
 
 describe('isRemovableOf', () => {
   it('counts only a test carrying answers as removable under answers', { meta: { steps: 4 } }, () => {
-    expect([isRemovableOf({ answers: 'q', keeps: null }, 'answers'), isRemovableOf({ answers: null, keeps: null }, 'answers')]).toEqual([true, false])
+    expect([isRemovableOf({ answers: ['q'], keeps: null }, 'answers'), isRemovableOf({ answers: [], keeps: null }, 'answers')]).toEqual([true, false])
   })
 
   it('counts every test as removable under all', { meta: { steps: 2 } }, () => {
-    expect(isRemovableOf({ answers: null, keeps: null }, 'all')).toBe(true)
+    expect(isRemovableOf({ answers: [], keeps: null }, 'all')).toBe(true)
   })
 
   it('counts no test with a reason to keep it as removable', { meta: { steps: 1 } }, () => {
-    expect(isRemovableOf({ answers: 'q', keeps: 'why' }, 'all')).toBe(false)
+    expect(isRemovableOf({ answers: ['q'], keeps: 'why' }, 'all')).toBe(false)
   })
 })
 
@@ -527,7 +527,7 @@ describe('runKeyOf', () => {
 })
 
 describe('removableOf', () => {
-  const testOf = (key: string, ticks = 1, passed = true, keeps: string | null = null, answers: string | null = 'q'): Tested => ({ key, passed, ticks, keeps, answers })
+  const testOf = (key: string, ticks = 1, passed = true, keeps: string | null = null, answers: string[] = ['q']): Tested => ({ key, passed, ticks, keeps, answers })
   const caught = (key: string, catcher: string, backup: string | null) => [key, { key, status: 'caught' as const, catcher, backup }] as const
   const survived = (key: string) => [key, { key, status: 'survived' as const, catcher: null, backup: null }] as const
   const noAnswers = { removableTests: 'answers' as const, liveQuestions: new Set<string>(), catchingTests: new Set<string>() }
@@ -577,7 +577,7 @@ describe('removableOf', () => {
       ['s1', new Set(['a', 'b'])],
       ['s2', new Set(['a'])],
     ])
-    const tests = [testOf('a'), testOf('b', 1, true, null, null)]
+    const tests = [testOf('a'), testOf('b', 1, true, null, [])]
     const answers = { ...noAnswers, removableTests: 'answers' as const }
     const all = { ...noAnswers, removableTests: 'all' as const }
     expect([keysOf({ tests, reach, verdicts, holds: [], ...answers }), keysOf({ tests, reach, verdicts, holds: [], ...all })]).toEqual([[], ['b']])
@@ -590,7 +590,7 @@ describe('removableOf', () => {
       ['s2', new Set(['a'])],
     ])
     const input = { reach, verdicts, holds: [], removableTests: 'answers' as const, liveQuestions: new Set(['q']), catchingTests: new Set(['a', 'b']) }
-    const removed = (answers: string): string[] => keysOf({ ...input, tests: [testOf('a'), testOf('b', 1, true, null, answers)] })
+    const removed = (answers: string): string[] => keysOf({ ...input, tests: [testOf('a'), testOf('b', 1, true, null, [answers])] })
 
     expect([removed('q'), removed('stale')]).toEqual([[], ['b']])
   })
@@ -602,7 +602,7 @@ describe('removableOf', () => {
       ['s2', new Set(['a'])],
     ])
     const input = { reach, verdicts, holds: [], removableTests: 'answers' as const, liveQuestions: new Set(['q']), catchingTests: new Set(['a', 'b']) }
-    const removed = (answers: string): string[] => keysOf({ ...input, tests: [testOf('a'), testOf('b', 1, true, null, answers)] })
+    const removed = (answers: string): string[] => keysOf({ ...input, tests: [testOf('a'), testOf('b', 1, true, null, [answers])] })
 
     expect([removed('q'), removed('stale')]).toEqual([[], ['b']])
   })
@@ -824,11 +824,11 @@ describe('holdBasisOf keys', () => {
 
 describe('metaOf', () => {
   it('reads the count, reason, answer and keep a test states', { meta: { steps: 24 } }, () => {
-    expect(metaOf({ steps: 0, stepsReason: 'walks a tree', answers: 'q', keeps: 'k' }).data).toEqual({ statedSteps: 0, stepsReason: 'walks a tree', answers: 'q', keeps: 'k' })
+    expect(metaOf({ steps: 0, stepsReason: 'walks a tree', answers: 'q', keeps: 'k' }).data).toEqual({ statedSteps: 0, stepsReason: 'walks a tree', answers: ['q'], keeps: 'k' })
   })
 
   it('reads none of them from a test that states none', { meta: { steps: 19 } }, () => {
-    expect(metaOf({}).data).toEqual({ statedSteps: null, stepsReason: null, answers: null, keeps: null })
+    expect(metaOf({}).data).toEqual({ statedSteps: null, stepsReason: null, answers: [], keeps: null })
   })
 
   it('refuses a count that is no whole number of 0 or more, naming it', { meta: { steps: 18 } }, () => {
@@ -848,7 +848,7 @@ describe('metaOf', () => {
   })
 
   it('refuses an answer or a keep that is not text, naming it', { meta: { steps: 34 } }, () => {
-    expect([metaOf({ answers: 1 }).error?.message, metaOf({ keeps: 1 }).error?.message]).toEqual(['meta.answers must be text, not 1', 'meta.keeps must be text, not 1'])
+    expect([metaOf({ answers: 1 }).error?.message, metaOf({ keeps: 1 }).error?.message]).toEqual(['meta.answers must be a question id or a list of them, not 1', 'meta.keeps must be text, not 1'])
   })
 })
 
@@ -857,7 +857,7 @@ describe('functionsOf', () => {
   const runOf = (key: string, passed: boolean, rerunFailing: string[] = []): Pick<Judged, 'entered' | 'hits' | 'tests' | 'rerunFailing'> => ({
     entered: [{ unit: '["src/f.ts","f"]', testKey: key }],
     hits: [{ siteKey: pointKeyOf(key, 'd'), side: 'true', testKey: key }],
-    tests: [{ key, passed, failure: null, steps: 0, ticks: 0, ns: 0, answers: null, keeps: null, statedSteps: null, stepsReason: null, isSteady: true }],
+    tests: [{ key, passed, failure: null, steps: 0, ticks: 0, ns: 0, answers: [], keeps: null, statedSteps: null, stepsReason: null, isSteady: true }],
     rerunFailing,
   })
 
