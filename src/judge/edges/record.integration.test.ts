@@ -291,6 +291,18 @@ describe('command projects', () => {
     expect(shifted).toContain(`justified as "${reason}", but its basis changed since`)
   }, 240_000)
 
+  it('asks no no-split question of a loop test a call takes both ways', () => {
+    // Arrange
+    const source = ['export const count = (items: number[]): number => {', '  let total = 0', '  for (const item of items) total += item', '  while (total > 100) total -= 100', '  return total', '}', '']
+    const tests = ["import { expect, it } from 'vite-plus/test'", "import { count } from './sign.ts'", "it('counts', () => expect(count([60, 70])).toBe(30))", '']
+
+    // Act
+    const { output } = recordedOf(tests, source)
+
+    // Assert
+    expect(output).not.toContain('no-split|')
+  }, 240_000)
+
   it('reports a stale justification apart from new questions', () => {
     // Arrange
     const entry = JSON.stringify({ id: 'call|src/sign.ts|sign|0|sign', basis: '0'.repeat(64), reason: 'Kept.' })

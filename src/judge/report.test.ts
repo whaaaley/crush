@@ -34,6 +34,7 @@ import { fileKey } from '../graph/dg/keys.ts'
 import { hashOf, unitFieldsOf, unitKeyOf } from '../record/record.operations.ts'
 import { entryAt, itemAt } from '../utils/lookup.ts'
 import { noSplitsOf, sameResultsOf } from '../record/path-checks.operations.ts'
+import { loopKinds } from '../decisions/kinds.ts'
 import { refusedJudge } from './refusals.ts'
 
 // Crush's results as tests: one per source and one for the project, each failing while questions stay open, with its figures and questions as annotations.
@@ -129,10 +130,12 @@ const unused = unusedQuestionsOf(reachNodes.filter(({ file }) => !plannedTests.h
 const plannedHashOf = new Map([...plan.files, ...plan.tests].map(({ path, hash }) => [path, hash]))
 const explored = exploreQuestionsOf(edges.getFindings().filter(({ file, sourceHash }) => plannedHashOf.get(file) === sourceHash))
 const exportCalls = edges.getExportCalls()
+// The fork points that test a loop, which no-split never asks of, by the same key a call's steps name their site with.
+const loopSites = new Set(plan.files.flatMap(({ path, points }) => points.filter(({ kind }) => loopKinds.has(kind)).map(({ decision }) => pointKeyOf(path, decision))))
 const pathFindingsOf = (): ReturnType<typeof pathQuestionsOf> => {
   const locations = new Map(plan.files.flatMap(({ path, crushes }) => crushes.map(({ decision, code, line }) => [pointKeyOf(path, decision), { file: path, code, line }] as const)))
   const findings = [
-    ...noSplitsOf(exportCalls).map(({ exportKey, siteKey }) => ({ exportKey, siteKey, kind: 'no-split' as const })),
+    ...noSplitsOf(exportCalls, loopSites).map(({ exportKey, siteKey }) => ({ exportKey, siteKey, kind: 'no-split' as const })),
     ...sameResultsOf(exportCalls).map(({ exportKey, siteKey }) => ({ exportKey, siteKey, kind: 'same-result' as const })),
   ]
   return pathQuestionsOf(

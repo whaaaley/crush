@@ -55,7 +55,8 @@ export const sameResultsOf = (calls: readonly ExportCallOutput[]): SameResult[] 
 type NoSplit = { exportKey: string; siteKey: string; result: ExportCallOutput['result'] }
 
 // Both sides need evidence with one shared return. A call counts once on each side it took.
-export const noSplitsOf = (calls: readonly ExportCallOutput[]): NoSplit[] => {
+// A loop's test is taken both ways by any call that iterates, so a site in `loops` is never asked of.
+export const noSplitsOf = (calls: readonly ExportCallOutput[], loops: ReadonlySet<string>): NoSplit[] => {
   const findings: NoSplit[] = []
   for (const [exportKey, own] of replayableExportsOf(calls)) {
     const forks = new Map<string, Map<CallStep['side'], ExportCallOutput[]>>()
@@ -71,6 +72,7 @@ export const noSplitsOf = (calls: readonly ExportCallOutput[]): NoSplit[] => {
       }
     }
     for (const [siteKey, sides] of forks) {
+      if (loops.has(siteKey)) continue
       const onTrue = sides.get('true')
       const onFalse = sides.get('false')
       if (!onTrue || !onFalse) continue

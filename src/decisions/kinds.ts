@@ -34,3 +34,6 @@ export const kinds = [
   { kind: 'classHeritage', source: 'crush' },
   { kind: 'superCall', source: 'crush' },
 ] as const
+
+// The decision kinds whose test a loop takes both ways on any call that iterates, true while it runs and false to stop, so no-split never asks of them.
+export const loopKinds: ReadonlySet<string> = new Set(['while', 'doWhile', 'for', 'forOf', 'forIn', 'forAwait'])
