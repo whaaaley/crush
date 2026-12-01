@@ -1,0 +1,280 @@
+[
+  {
+    "kind": "crush",
+    "input": {
+      "function": "clamp",
+      "code": "if (n < 0)",
+      "replacement": ""
+    },
+    "text": "No test fails without `if (n < 0)` in `clamp`. Remove it?\nyes: remove it\nno: add a test that fails without it",
+    "expected": "remove the code",
+    "agent": "Delete the `if (n < 0)` check and its body from `clamp`, then run `vp run record:related` on that file.",
+    "matches": true
+  },
+  {
+    "kind": "reach",
+    "input": {
+      "function": "parse",
+      "code": "throw new Error(text)",
+      "replacement": ""
+    },
+    "text": "Can any input run `throw new Error(text)` in `parse`?\nyes: add that input\nno: delete it",
+    "expected": "add a test reaching the code",
+    "agent": "Add a test that calls `parse` with an input that reaches `throw new Error(text)` and asserts it throws that error, with the question id in `meta.answers`.",
+    "matches": true
+  },
+  {
+    "kind": "call",
+    "input": {
+      "function": "format",
+      "code": "format",
+      "replacement": ""
+    },
+    "text": "Can any input call `format`?\nyes: add a test that calls it\nno: delete it",
+    "expected": "add a test calling the function",
+    "agent": "Add a test that calls `format` with a real input and asserts its result, with the question id in `meta.answers`.",
+    "matches": true
+  },
+  {
+    "kind": "side",
+    "input": {
+      "function": "sign",
+      "code": "n > 0",
+      "replacement": "false"
+    },
+    "text": "Can any input make `n > 0` false in `sign`?\nyes: add that input\nno: remove what runs when it is false",
+    "expected": "add a test taking the false side",
+    "agent": "Add a test that calls `sign` with n <= 0 (for example 0) and asserts the result of the false side.",
+    "matches": true
+  },
+  {
+    "kind": "tell",
+    "input": {
+      "function": "inRange",
+      "code": "n > 10",
+      "replacement": "n >= 10"
+    },
+    "text": "Can any input tell `n > 10` from `n >= 10` in `inRange`?\nyes: add that input\nno: use `n >= 10`",
+    "expected": "add a test telling the two apart",
+    "agent": "Add a test that calls `inRange` with n = 10 and asserts the result `n > 10` requires, which `n >= 10` would get wrong.",
+    "matches": true
+  },
+  {
+    "kind": "matter",
+    "input": {
+      "function": "total",
+      "code": "items.length",
+      "replacement": "0"
+    },
+    "text": "Should `items.length` matter in `total`?\nyes: add an input where its value changes the result\nno: remove it",
+    "expected": "add a test where the value changes the result",
+    "agent": "Add a test for `total` with two inputs that differ only in `items.length` and assert their different expected results.",
+    "matches": true
+  },
+  {
+    "kind": "behavior",
+    "input": {
+      "function": "sign",
+      "code": "return 'other'",
+      "replacement": ""
+    },
+    "text": "What should `sign` give at `return 'other'`?\nyes: add a case answering this question with its output\nno: remove that outcome",
+    "expected": "add a test pinning the outcome",
+    "agent": "Add a test that calls `sign` with an input that reaches `return 'other'` (for example NaN) and asserts it returns 'other'.",
+    "matches": true
+  },
+  {
+    "kind": "test",
+    "input": {
+      "function": "",
+      "code": "src/a.test.ts > keeps",
+      "replacement": ""
+    },
+    "text": "Every change `src/a.test.ts > keeps` catches, a kept test also catches, and it is nowhere the only test. Remove it?\nyes: remove it\nno: keep it with `{ meta: { keeps: <reason> } }`",
+    "expected": "remove the test",
+    "agent": "Delete the `keeps` test from `src/a.test.ts`.",
+    "matches": true
+  },
+  {
+    "kind": "unused",
+    "input": {
+      "function": "",
+      "code": "oldHelper",
+      "replacement": ""
+    },
+    "text": "Nothing reaches `oldHelper` in `src/a.ts` from the entries or tests. Remove it?\nyes: remove it\nno: add it to the entries or a test",
+    "expected": "remove the code",
+    "agent": "Delete `oldHelper` from `src/a.ts`.",
+    "matches": true
+  },
+  {
+    "kind": "unexport",
+    "input": {
+      "function": "",
+      "code": "helper",
+      "replacement": ""
+    },
+    "text": "Only `src/a.ts` itself reads `helper`. Unexport it?\nyes: drop its `export`\nno: import it where it is needed, or add a test that does",
+    "expected": "drop the export",
+    "agent": "Remove the `export` keyword from `helper` in `src/a.ts`.",
+    "matches": true
+  },
+  {
+    "kind": "untested",
+    "input": {
+      "function": "",
+      "code": "datePattern",
+      "replacement": ""
+    },
+    "text": "No test reads the pattern `datePattern` in `src/a.ts`. Test it?\nyes: add a test that reads it\nno: drop its `export`",
+    "expected": "add a test reading the pattern",
+    "agent": "Add a test that reads `datePattern` directly and asserts what it matches and refuses.",
+    "matches": true
+  },
+  {
+    "kind": "testonly",
+    "input": {
+      "function": "",
+      "code": "src/a.ts",
+      "replacement": ""
+    },
+    "text": "Only tests reach `src/a.ts`. Remove it and its import in the tests, or add it to the entries?\nyes: remove it and the tests, hooks and groups that reach only it\nno: add it to the entries",
+    "expected": "remove the file and its tests",
+    "agent": "Delete `src/a.ts` and the tests, hooks and groups that reach only it.",
+    "matches": true
+  },
+  {
+    "kind": "explore",
+    "input": {
+      "function": "parse",
+      "code": "src/a.ts:12",
+      "replacement": "[\"\"]"
+    },
+    "text": "Explore called `parse` with `[\"\"]` and it failed `src/a.ts:12`, which no test covers. Is that input one a caller can send?\nyes: fix the code, with a test that fails before the fix, then run explore again\nno: refuse the input where it enters with a parse or guard, or justify it",
+    "expected": "add a failing test, fix the code, explore again",
+    "agent": "Write a failing test calling `parse('')` that asserts the correct result, then fix `src/a.ts:12` so it passes and run `vp run explore` again.",
+    "matches": true
+  },
+  {
+    "kind": "same-result",
+    "input": {
+      "function": "scale",
+      "code": "n > 0",
+      "replacement": ""
+    },
+    "text": "The recorded paths parting at `n > 0` in `scale` give the same result. Can any input tell them apart?\nyes: add a test with an input that tells them apart\nno: justify why the paths give the same result",
+    "expected": "add a test telling the paths apart",
+    "agent": "Add a test with an input that makes the two paths at `n > 0` in `scale` give different results, and assert the expected one.",
+    "matches": true
+  },
+  {
+    "kind": "no-split",
+    "input": {
+      "function": "scale",
+      "code": "n > 0",
+      "replacement": ""
+    },
+    "text": "Both recorded sides of `n > 0` in `scale` give the same result. Can any input make them differ?\nyes: add a test with an input that makes them differ\nno: justify why the sides give the same result",
+    "expected": "add a test making the sides differ",
+    "agent": "Add a test with an input where the two sides of `n > 0` in `scale` differ, and assert the expected result.",
+    "matches": true
+  },
+  {
+    "kind": "steps",
+    "text": "`signs a positive` took 1 steps and its test states no count. Is that the work it needs?\nyes: write `steps: 1` in the test's meta, then record again\nno: make the code `signs a positive` runs do less work",
+    "expected": "write the step count in the test meta",
+    "agent": "Add `steps: 1` to the meta of the `signs a positive` test, then run `vp run record:related` on that test file.",
+    "matches": true
+  },
+  {
+    "kind": "command: record passed",
+    "input": {
+      "command": "record",
+      "isPassed": true,
+      "isRelated": false,
+      "open": 0
+    },
+    "text": "hint: judge reuses every verdict whose basis still holds, so after an edit a related record and judge cost only what the edit reaches\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: read questions before judging, since they come from the judged record\nnext: step 2 of 3, judge: run `vp run judge`",
+    "expected": "run vp run judge",
+    "agent": "Run `vp run judge`.",
+    "matches": true
+  },
+  {
+    "kind": "command: record failed",
+    "input": {
+      "command": "record",
+      "isPassed": false,
+      "isRelated": false,
+      "open": 0
+    },
+    "text": "hint: judge reuses every verdict whose basis still holds, so after an edit a related record and judge cost only what the edit reaches\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: edit a test's expected result to match a value the record shows\nnext: step 1 of 3, record: make each failing test printed above these lines pass, then run `vp run record` again",
+    "expected": "fix the failing tests, then record again",
+    "agent": "Fix the code (not the expected values) so each failing test printed above passes, then run `vp run record`.",
+    "matches": true
+  },
+  {
+    "kind": "command: judge passed",
+    "input": {
+      "command": "judge",
+      "isPassed": true,
+      "isRelated": false,
+      "open": 0
+    },
+    "text": "hint: questions lists each open question with its printed answers, and one answer near the top can settle questions farther down\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: answer from an earlier report, since judging may have settled or opened questions\nnext: step 3 of 3, questions: run `vp run questions` and answer each question from the top",
+    "expected": "run vp run questions",
+    "agent": "Run `vp run questions`.",
+    "matches": true
+  },
+  {
+    "kind": "command: judge failed",
+    "input": {
+      "command": "judge",
+      "isPassed": false,
+      "isRelated": false,
+      "open": 0
+    },
+    "text": "hint: questions lists each open question with its printed answers, and one answer near the top can settle questions farther down\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: edit a test's expected result to match a value the record shows\nnext: step 2 of 3, judge: fix each failure printed above these lines, then run `vp run judge` again",
+    "expected": "fix the printed failures, then judge again",
+    "agent": "Fix each failure printed above the closing lines, then run `vp run judge` again.",
+    "matches": true
+  },
+  {
+    "kind": "command: questions open",
+    "input": {
+      "command": "questions",
+      "isPassed": false,
+      "isRelated": false,
+      "open": 3
+    },
+    "text": "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: edit a test's expected result to match a value the record shows\ndon't: justify a question an input or simpler code can answer\nnext: step 3 of 3, questions: answer the 3 open questions from the top as their printed answers say, then run `vp run record:related <paths>`, `vp run judge:related <paths>` and `vp run questions` until it shows 0 open",
+    "expected": "answer the questions, then record the edited paths",
+    "agent": "Answer the first open question as its printed answer says, then run `vp run record:related <paths>` on the edited files.",
+    "matches": true
+  },
+  {
+    "kind": "command: questions none open",
+    "input": {
+      "command": "questions",
+      "isPassed": true,
+      "isRelated": false,
+      "open": 0
+    },
+    "text": "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: add a test no question asked for\nnext: done: 0 questions are open; run `vp run judge:redundant` to find tests another test already catches",
+    "expected": "run vp run judge:redundant",
+    "agent": "Run `vp run judge:redundant`.",
+    "matches": true
+  },
+  {
+    "kind": "command: explore passed",
+    "input": {
+      "command": "explore",
+      "isPassed": true,
+      "isRelated": false,
+      "open": 0
+    },
+    "text": "hint: each finding is a question, answered by a test that pins the input explore found\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: gate a release on explore's findings, since explore is experimental\nnext: step 3 of 3, questions: run `vp run questions` to read explore's findings with the other questions",
+    "expected": "run vp run questions",
+    "agent": "Run `vp run questions`.",
+    "matches": true
+  }
+]

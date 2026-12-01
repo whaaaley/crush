@@ -1,0 +1,219 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { hashOf } from '../../record/record.operations.ts'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  configFilePattern,
+  exploreProject,
+  judgeProject,
+  leavesUninstrumented,
+  markedOutside,
+  nativePattern,
+  planKeyOf,
+  questionsProject,
+  recordProject,
+  sourcePattern,
+  sourcesIn,
+  testFilePattern,
+  toolHashIn,
+  toolSourcesIn,
+  ungatedPattern,
+} from './plugin.ts'
+import { readJudgeSources } from './judge.fs.ts'
+import { removableTestsProvideKey, rootProvideKey, stepsProvideKey } from './vitest.ts'
+import { projectResolverOf, reachCacheOf, reachPathsOf } from './reach.ts'
+import { dataOf } from '../../utils/safe.testing.ts'
+
+describe('testFilePattern', () => {
+  it('matches a test, spec or parity run file, which supply checks and are never planned as sources', { meta: { steps: 0 } }, () => {
+    expect(['a.test.ts', 'a.spec.tsx', 'src/parity/corpus.parity.ts', 'src/parity/parity.operations.ts'].map((path) => testFilePattern.test(path))).toEqual([true, true, true, false])
+  })
+})
+
+describe('toolHashIn', () => {
+  it('hashes the tool by its sources from its own folder and their text alone, so a moved checkout keeps every basis', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const crushSrc = join(import.meta.dirname, '../..')
+    const sources = toolSourcesIn(crushSrc).map((path) => `${path}:${hashOf(readFileSync(join(crushSrc, path), 'utf8'))}`)
+
+    // Act & Assert
+    expect(toolHashIn(crushSrc)).toBe(hashOf(JSON.stringify(sources)))
+  })
+})
+
+describe('nativePattern', () => {
+  it('matches the counters and runner, and no other file of the judge', { meta: { steps: 0 } }, () => {
+    const paths = ['/c/src/judge/counters.ts', '/c/src/judge/runner.ts', '/c/src/judge/runner.test.ts', '/c/src/judge/report.ts']
+    expect(paths.map((path) => nativePattern.test(path))).toEqual([true, true, false, false])
+  })
+})
+
+describe('sourcePattern', () => {
+  it('matches TypeScript and TSX, and neither a declaration file nor JavaScript', { meta: { steps: 0 } }, () => {
+    expect(['a.ts', 'a.tsx', 'a.d.ts', 'a.js'].map((path) => sourcePattern.test(path))).toEqual([true, true, false, false])
+  })
+})
+
+describe('ungatedPattern', () => {
+  it('matches a file in an edges or fixtures folder, which the project tests by integration instead', { meta: { steps: 0 } }, () => {
+    expect(['src/record/edges/store.ts', 'fixtures/planted/a.ts'].map((path) => ungatedPattern.test(path))).toEqual([true, true])
+  })
+
+  it('matches the counters and runner, which load natively and never run instrumented', { meta: { steps: 0 } }, () => {
+    expect(['src/judge/counters.ts', 'src/judge/runner.ts'].map((path) => ungatedPattern.test(path))).toEqual([true, true])
+  })
+
+  it('leaves a source whose name only contains a folder name, or another judge module', { meta: { steps: 0 } }, () => {
+    expect(['src/edgesOf.ts', 'src/judge/plugin.ts', 'src/judge/counters.test.ts'].map((path) => ungatedPattern.test(path))).toEqual([false, false, false])
+  })
+})
+
+describe('toolSourcesIn', () => {
+  it("hashes every source of the tool's tree, its edges, runner and counters included, but no test", { meta: { steps: 0 } }, () => {
+    const root = mkdtempSync(join(tmpdir(), 'crush-tool-'))
+    mkdirSync(join(root, 'judge/edges'), { recursive: true })
+    for (const name of ['a.ts', 'a.justify.ts', 'judge/runner.ts', 'judge/counters.ts', 'judge/edges/plugin.ts', 'judge/a.test.ts']) writeFileSync(join(root, name), '')
+    const found = toolSourcesIn(root)
+    rmSync(root, { recursive: true, force: true })
+    expect(found).toEqual(['a.justify.ts', 'a.ts', 'judge/counters.ts', 'judge/edges/plugin.ts', 'judge/runner.ts'])
+  })
+})
+
+describe('sourcesIn', () => {
+  it('treats former companion filenames as ordinary TypeScript', { meta: { steps: 202 } }, async () => {
+    const root = mkdtempSync(join(tmpdir(), 'crush-sources-'))
+    mkdirSync(join(root, 'fixtures'))
+    writeFileSync(join(root, 'a.ts'), '')
+    writeFileSync(join(root, 'a.justify.ts'), '')
+    writeFileSync(join(root, 'fixtures/a.justify.ts'), '')
+    const planned = sourcesIn(root, root, false)
+    const traced = leavesUninstrumented('fixtures/a.justify.ts')
+    const paths = reachPathsOf(root, false, new Set())
+    const texts = await readJudgeSources(root, paths.sources)
+    const hashes = new Map([...texts].map(([path, source]) => [path, hashOf(source)]))
+    const { facts } = dataOf(await projectResolverOf({ root, paths, texts, hashes, resolveImport: async () => null, scanned: new Map(), cache: reachCacheOf() }))
+    rmSync(root, { recursive: true, force: true })
+    expect({ planned, traced, reached: facts.map(({ dg }) => dg.path) }).toEqual({ planned: ['a.justify.ts', 'a.ts'], traced: true, reached: ['a.justify.ts', 'a.ts', 'fixtures/a.justify.ts'] })
+  })
+
+  it("plans a project's own sources, never a tool's config file such as vite.config.ts", { meta: { steps: 0 } }, () => {
+    const root = mkdtempSync(join(tmpdir(), 'crush-sources-'))
+    mkdirSync(join(root, 'src'))
+    for (const name of ['vite.config.ts', 'vitest.config.ts', 'src/a.ts', 'src/drizzle.config.ts']) writeFileSync(join(root, name), '')
+    const found = sourcesIn(root, root, false)
+    rmSync(root, { recursive: true, force: true })
+    expect(found).toEqual(['src/a.ts'])
+  })
+
+  it("plans no source of a git submodule or nested repository, which its own repo tests, though the project's root is a repo too", () => {
+    const root = mkdtempSync(join(tmpdir(), 'crush-sources-'))
+    for (const folder of ['.git', 'src', 'vendor/lib', 'nested/.git']) mkdirSync(join(root, folder), { recursive: true })
+    for (const name of ['src/a.ts', 'vendor/lib/b.ts', 'nested/c.ts']) writeFileSync(join(root, name), '')
+    writeFileSync(join(root, 'vendor/lib/.git'), 'gitdir: ../../.git/modules/lib')
+    const found = sourcesIn(root, root, false)
+    rmSync(root, { recursive: true, force: true })
+    expect(found).toEqual(['src/a.ts'])
+  })
+
+  const sourcesWith = (jsx: boolean): string[] => {
+    const root = mkdtempSync(join(tmpdir(), 'crush-sources-'))
+    for (const name of ['a.ts', 'b.tsx', 'c.jsx', 'b.test.tsx']) writeFileSync(join(root, name), '')
+    const found = sourcesIn(root, root, jsx)
+    rmSync(root, { recursive: true, force: true })
+    return found
+  }
+
+  it('leaves JSX and TSX sources out of planning by default', { meta: { steps: 0 } }, () => {
+    expect(sourcesWith(false)).toEqual(['a.ts'])
+  })
+
+  it('plans TSX sources beside TypeScript ones when asked to, never plain JavaScript', { meta: { steps: 0 } }, () => {
+    expect(sourcesWith(true)).toEqual(['a.ts', 'b.tsx'])
+  })
+})
+
+describe('configFilePattern', () => {
+  it("matches a tool's config file by its name, never a source that only mentions config", { meta: { steps: 0 } }, () => {
+    expect(['vite.config.ts', 'src/drizzle.config.ts', 'src/config.ts', 'src/configs.ts'].map((path) => configFilePattern.test(path))).toEqual([true, true, false, false])
+  })
+})
+
+describe('planKeyOf', () => {
+  it('moves when the instrumented code does, though every source keeps its text', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const plan = { path: 'src/a.ts', hash: 'h', points: [], switches: [], crushes: [] }
+    const builtBy = (counters: string): Parameters<typeof planKeyOf>[0] => new Map([['src/a.ts', { code: `import { __t } from ${JSON.stringify(counters)};`, plan }]])
+
+    // Act
+    const keys = [planKeyOf(builtBy('/one/counters.ts')), planKeyOf(builtBy('/two/counters.ts'))]
+
+    // Assert
+    expect(keys[0]).not.toBe(keys[1])
+  })
+})
+
+describe('command projects', () => {
+  const options = { root: '/p', include: ['**/*.test.ts'], entries: [] }
+
+  it('asks step questions unless disabled', { meta: { steps: 0 } }, () => {
+    const defaults: unknown = Reflect.get(Object(questionsProject(options).test.provide), stepsProvideKey)
+    const disabled: unknown = Reflect.get(Object(questionsProject({ ...options, steps: false }).test.provide), stepsProvideKey)
+    expect([defaults, disabled]).toEqual([true, false])
+  })
+
+  it('sets up each command as one project with its own settings', { meta: { steps: 0 } }, () => {
+    const record = recordProject(options)
+    const judge = judgeProject(options)
+    const explore = exploreProject(options)
+    const questions = questionsProject({ ...options, removableTests: 'all' })
+    expect([record.test.name, judge.test.name, explore.test.name, questions.test.name]).toEqual(['record', 'judge', 'explore', 'questions'])
+    expect(questions.test.provide).toEqual({ [rootProvideKey]: '/p', [removableTestsProvideKey]: 'all', [stepsProvideKey]: true })
+  })
+
+  it('runs every command with the same pool, isolation and workers', { meta: { steps: 0 } }, () => {
+    const projects = [recordProject(options), judgeProject(options), exploreProject(options), questionsProject(options)]
+    const limits = projects.map(({ test }) => [test.pool, test.isolate, test.maxWorkers])
+    expect(new Set(limits.map((each) => JSON.stringify(each))).size).toBe(1)
+  })
+
+  it('passes the removable test setting to explore', { meta: { steps: 0 } }, () => {
+    const explore = exploreProject({ ...options, removableTests: 'all' })
+    const removable: unknown = Reflect.get(Object(explore.test.provide), removableTestsProvideKey)
+    expect(removable).toBe('all')
+  })
+
+  it('refuses a record project selected under explore mode', { meta: { steps: 0 } }, () => {
+    const plugin = recordProject(options).plugins.find((each) => 'name' in each && each.name === 'crush')
+    const configResolved = plugin && 'configResolved' in plugin ? plugin.configResolved : undefined
+    expect(typeof configResolved).toBe('function')
+    if (typeof configResolved !== 'function') return
+    const resolve = (mode: string): void => {
+      Reflect.apply(configResolved, plugin, [{ root: '/p', mode, resolve: { alias: [] } }])
+    }
+
+    expect(() => resolve('explore')).toThrow('use exploreProject')
+    expect(() => resolve('record')).not.toThrow()
+  })
+})
+
+describe('leavesUninstrumented', () => {
+  it('names a project source in an edges or fixtures folder, where no step counts', { meta: { steps: 0 } }, () => {
+    expect(['src/record/edges/store.ts', 'fixtures/planted/a.ts'].map(leavesUninstrumented)).toEqual([true, true])
+  })
+
+  it('leaves out a source crush instruments, a test, a declaration, a dependency and a file outside the project', { meta: { steps: 0 } }, () => {
+    expect(['src/a.ts', 'src/edges/a.test.ts', 'src/edges/a.d.ts', 'node_modules/x/edges/a.ts', '../other/edges/a.ts'].map(leavesUninstrumented)).toEqual([false, false, false, false, false])
+  })
+})
+
+describe('markedOutside', () => {
+  it('keeps every line and column of the file it marks, a hashbang line included', { meta: { steps: 0 } }, () => {
+    const source = '#!/usr/bin/env node\nexport const echo = (value: number): number => value // last'
+    expect(markedOutside(source, 'src/edges/io.ts', '/c/counters.ts').startsWith(`${source}\n`)).toBe(true)
+  })
+
+  it('marks the file loaded through the counters it is handed', { meta: { steps: 0 } }, () => {
+    expect(markedOutside('', 'src/edges/io.ts', '/c/counters.ts')).toBe('\nimport { __u } from "/c/counters.ts";__u("src/edges/io.ts");')
+  })
+})

@@ -1,0 +1,56 @@
+{
+  "name": "crush",
+  "version": "0.2.0",
+  "description": "Mutation testing for TypeScript inside Vitest, built for agent loops",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/whaaaley/crush.git"
+  },
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/judge/edges/plugin.ts",
+    "./reporter": "./src/judge/edges/completion.reporter.ts",
+    "./hints": "./src/judge/edges/hints.reporter.ts",
+    "./api": "./src/judge/edges/api.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "vp lint --deny-warnings --report-unused-disable-directives",
+    "fmt": "vp fmt --check",
+    "konsistent": "konsistent",
+    "test:unit": "vp test --run --project unit",
+    "test:integration": "vp test --run --project integration",
+    "record": "vp test --run --mode record --project record --reporter ./src/judge/edges/completion.reporter.ts",
+    "record:related": "vp test related --run --mode record --project record --reporter ./src/judge/edges/completion.reporter.ts",
+    "judge": "vp test --run --mode judge --project judge --reporter ./src/judge/edges/completion.reporter.ts",
+    "judge:related": "vp test related --run --mode judge --project judge --reporter ./src/judge/edges/completion.reporter.ts",
+    "judge:redundant": "vp test --run --mode redundant --project judge --reporter ./src/judge/edges/completion.reporter.ts",
+    "explore": "vp test --run --mode explore --project explore --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
+    "explore:related": "vp test related --run --mode explore --project explore --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
+    "questions": "vp test --run --mode questions --project questions --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
+    "questions:related": "vp test related --run --mode questions --project questions --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
+    "stresses": "vp test --run --mode stresses --project stresses",
+    "parity:eslint": "vp test --run --mode parity --project parity",
+    "parity:stryker": "vp test --run --mode parity --project parity:stryker"
+  },
+  "packageManager": "pnpm@10.18.0",
+  "dependencies": {
+    "drizzle-orm": "1.0.0-rc.5",
+    "oxc-parser": "^0.159.0",
+    "vite-plus": "^1.7.0",
+    "weapon-regex": "^2.0.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@stryker-mutator/instrumenter": "10.1.1",
+    "@stylistic/eslint-plugin": "^6.0.1",
+    "@types/node": "^26.6.6",
+    "drizzle-kit": "1.0.0-rc.5",
+    "eslint": "10.15.0",
+    "eslint-scope": "9.1.2",
+    "konsistent": "1.0.0-beta.13",
+    "typescript": "^7.0.2"
+  }
+}

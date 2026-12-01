@@ -1,0 +1,24 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/konsistent@1.0.0-beta.13/konsistent.schema.json",
+  "version": "v1",
+  "conventions": [
+    {
+      "name": "sources-tested",
+      "description": "Each source keeps its tests beside it, outside the edges and the judge runner, which integration tests cover, and the files that hold no logic of their own.",
+      "paths": ["src/**/{name}.ts", "!src/**/*.test.ts", "!src/**/*.testing.ts", "!src/**/*.parity.ts", "!src/**/*.d.ts", "!src/**/*.tables.ts", "!src/**/edges/**", "!src/**/fixtures/**", "!src/judge/runner.ts"],
+      "must": { "haveType": "file", "haveFiles": ["${name}.test.ts"] }
+    },
+    {
+      "name": "kind-sources-tested",
+      "description": "Each source named by its kind, as an operations or mutator file, keeps its tests beside it, with the same files left out.",
+      "paths": ["src/**/{name}.{kind}.ts", "!src/**/*.test.ts", "!src/**/*.testing.ts", "!src/**/*.parity.ts", "!src/**/*.d.ts", "!src/**/*.tables.ts", "!src/**/edges/**", "!src/**/fixtures/**"],
+      "must": { "haveType": "file", "haveFiles": ["${name}.${kind}.test.ts"] }
+    },
+    {
+      "name": "database-owner-files",
+      "description": "The project keeps its tables, Drizzle configuration and migrations together.",
+      "paths": ["{config:matches(^drizzle$)}.config.ts"],
+      "must": { "haveType": "file", "haveDirectories": ["migrations/main"], "haveFiles": ["src/crush.tables.ts"] }
+    }
+  ]
+}

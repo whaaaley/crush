@@ -1,0 +1,5 @@
+const small = new Set([1, 2, 3].filter((n) => n !== 2))
+const mid = new Set([4, 5, 6].filter((n) => n !== 5))
+const large = new Set([7, 8, 9].filter((n) => n !== 8))
+const huge = new Set([10, 11, 12].filter((n) => n !== 11))
+export const isKept = (n: number): boolean => small.has(n) || mid.has(n) || large.has(n) || huge.has(n)
