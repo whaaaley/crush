@@ -724,12 +724,35 @@ const suiteMetadataOf = (source: string, parsed: Parsed, paths: Paths): { edits:
   return { edits, marks }
 }
 
+// The meta fields a test states for crush's own questions, which no verdict reads.
+const questionMetaNames = ['steps', 'stepsReason', 'answers']
+
+// Blanks each literal steps, stepsReason or answers value in a test's own meta, so editing one stales no verdict that rests on the test.
+const testMetadataEditsOf = (source: string, parsed: Parsed): OutlineEdit[] => {
+  const edits: OutlineEdit[] = []
+  if (!source.includes('meta')) return edits
+  walk(parsed.program, ({ node }) => {
+    if (node.type !== 'CallExpression' || node.callee.type !== 'Identifier' || (node.callee.name !== 'it' && node.callee.name !== 'test')) return
+    const [, options] = node.arguments
+    if (options?.type !== 'ObjectExpression') return
+    const meta = options.properties.find((property) => namedProperty(property, 'meta'))
+    if (meta?.type !== 'Property' || meta.value.type !== 'ObjectExpression') return
+    for (const property of meta.value.properties) {
+      if (property.type !== 'Property' || property.value.type !== 'Literal') continue
+      if (questionMetaNames.some((name) => namedProperty(property, name))) edits.push({ start: property.value.start, end: property.value.end, text: 'null' })
+    }
+  })
+
+  return edits
+}
+
 // One test file's code with every function marking itself entered, and its part of the plan, so a verdict rests on the bodies its witnesses ran rather than the whole file.
 // The scan comes back too, so the whole-project graph reads the file's scopes without walking it again.
 export const planTestOf = ({ path, hash, source, parsed, unitBase, counters, listeners = [] }: PlanTestOfInput): Safe<{ code: string; plan: PlanTestInput; paths: Paths }, CrushError> => {
   const { data: paths, error } = pathsOf(parsed, listeners)
   if (error) return { data: null, error }
-  const { edits, marks } = suiteMetadataOf(source, parsed, paths)
+  const { edits: suiteEdits, marks } = suiteMetadataOf(source, parsed, paths)
+  const edits = [...suiteEdits, ...testMetadataEditsOf(source, parsed)].toSorted((a, b) => a.start - b.start)
   const { units, entries } = unitsOf(source, parsed, paths, unitBase, edits)
   const metadataHash = marks.length ? hashOf(outlined(source, 0, source.length, edits)) : undefined
   const code = markedTestOf(path, source, parsed, entries, counters, marks)

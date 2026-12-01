@@ -1,4 +1,4 @@
-import { join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { z } from 'zod'
 import { type MutationSettings, mutationSettingsInput, type PlanFileInput, type PlanTestInput } from '../../instrument/instrument.schema.ts'
 import { planFileOf, planTestOf } from '../../instrument/instrument.operations.ts'
@@ -85,8 +85,26 @@ export const planKeyOf = (byPath: Planned['byPath']): string => hashOf(JSON.stri
 // What the plan step hands the whole-project graph beside each source's scan and the record, with the settings its cached code is keyed by.
 type ReachSetup = { entries: string[]; jsx: boolean; resolveImport: ResolveImport; cache: ReachCache; plugins: readonly ForkPlugin[]; steps: boolean; mutation: MutationSettings }
 
-// Every source of a tool's tree, its edges, runner and counters included, since planning, judging and the record all decide what a verdict says.
-export const toolSourcesIn = (folder: string): string[] => pathsIn(folder, folder, (at) => sourcePattern.test(at) && !testFilePattern.test(at))
+// Matches the relative specifier of a static import or re-export, as `from './x.ts'`.
+export const relativeImportPattern = /from '(\.{1,2}\/[^']+\.tsx?)'/g
+
+// The files record and judge load first: the plugin, the runner and counters, and the coordinators that judge.
+const judgingEntries = ['judge/edges/plugin.ts', 'judge/runner.ts', 'judge/counters.ts', ...judgeCoordinators.map((name) => `judge/${name}`)]
+
+// Every source the judging entries reach by import, so an edit to reporting code a verdict never reads leaves every basis standing.
+export const toolSourcesIn = (folder: string): string[] => {
+  const reached = new Set<string>()
+  const pending = [...judgingEntries]
+  for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
+    if (reached.has(path)) continue
+    const source = readJudgeSourceNullable(folder, path)
+    if (source === null) continue
+    reached.add(path)
+    for (const [, specifier = ''] of source.matchAll(relativeImportPattern)) pending.push(relative(folder, resolve(folder, dirname(path), specifier)).replaceAll('\\', '/'))
+  }
+
+  return [...reached].toSorted()
+}
 
 // The code crush plans and judges with, its own sources' text, read once a process, so a cached plan or a reused verdict never outlives a change to crush itself.
 const crushSrc = join(judgeFolder, '..')

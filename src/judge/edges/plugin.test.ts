@@ -17,6 +17,7 @@ import {
   sourcesIn,
   testFilePattern,
   toolHashIn,
+  relativeImportPattern,
   toolSourcesIn,
   ungatedPattern,
 } from './plugin.ts'
@@ -70,13 +71,38 @@ describe('ungatedPattern', () => {
 })
 
 describe('toolSourcesIn', () => {
-  it("hashes every source of the tool's tree, its edges, runner and counters included, but no test", { meta: { steps: 0 } }, () => {
+  it('hashes the sources record and judge reach by import, and no reporting source they never load', { meta: { steps: 0 } }, () => {
+    // Arrange
     const root = mkdtempSync(join(tmpdir(), 'crush-tool-'))
     mkdirSync(join(root, 'judge/edges'), { recursive: true })
-    for (const name of ['a.ts', 'a.justify.ts', 'judge/runner.ts', 'judge/counters.ts', 'judge/edges/plugin.ts', 'judge/a.test.ts']) writeFileSync(join(root, name), '')
+    const files: [string, string][] = [
+      ['judge/edges/plugin.ts', "import { a } from '../../a.ts'"],
+      ['judge/runner.ts', "export { b } from '../b.ts'"],
+      ['a.ts', ''],
+      ['b.ts', ''],
+      ['report.ts', "import { a } from './a.ts'"],
+    ]
+    for (const [name, text] of files) writeFileSync(join(root, name), text)
+
+    // Act
     const found = toolSourcesIn(root)
+
+    // Assert
     rmSync(root, { recursive: true, force: true })
-    expect(found).toEqual(['a.justify.ts', 'a.ts', 'judge/counters.ts', 'judge/edges/plugin.ts', 'judge/runner.ts'])
+    expect(found).toEqual(['a.ts', 'b.ts', 'judge/edges/plugin.ts', 'judge/runner.ts'])
+  })
+})
+
+describe('relativeImportPattern', () => {
+  it('matches a relative import or re-export of a TypeScript file, never a package', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const lines = ["import { a } from './a.ts'", "export { b } from '../b.tsx'", "import { z } from 'zod'", "import type { C } from './c.ts'"]
+
+    // Act
+    const specifiers = lines.flatMap((line) => [...line.matchAll(relativeImportPattern)].map(([, specifier]) => specifier))
+
+    // Assert
+    expect(specifiers).toEqual(['./a.ts', '../b.tsx', './c.ts'])
   })
 })
 

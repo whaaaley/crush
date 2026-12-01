@@ -292,6 +292,22 @@ describe('planFileOf', () => {
     expect(withOtherMetadata).toEqual(unitsFor("{ meta: { keeps: 'Keep this.', justifies: [] } }, "))
   })
 
+  it("keeps unit hashes when a test's steps, steps reason or answers change, which no verdict reads", { meta: { steps: 0 } }, () => {
+    // Arrange
+    const unitsFor = (meta: string): PlanTestInput['units'] => {
+      const source = `it('runs', { meta: { ${meta} } }, () => f())`
+      return dataOf(planTestOf({ path: 'a.test.ts', hash: 'h', source, parsed: parsedOf(source, 'a.test.ts'), unitBase: 0, counters: 'c' })).plan.units
+    }
+
+    // Act
+    const first = unitsFor("steps: 3, stepsReason: 'Slow.', answers: 'tell|a.ts|f|0|x'")
+    const edited = unitsFor("steps: 40, stepsReason: 'Slower now.', answers: 'reach|a.ts|f|0|y'")
+    const kept = unitsFor("steps: 3, keeps: 'Keep this.'")
+
+    // Assert
+    expect({ isSame: JSON.stringify(first) === JSON.stringify(edited), isKeepsRead: JSON.stringify(kept) !== JSON.stringify(unitsFor("steps: 3, keeps: 'Other.'")) }).toEqual({ isSame: true, isKeepsRead: true })
+  })
+
   it('hashes the justifications of options or metadata holding a computed key, which no literal reading can strip', { meta: { steps: 24186 } }, () => {
     const unitsFor = (options: string): PlanTestInput['units'] => {
       const source = `describe('f', ${options}, () => { it('runs', () => f()) })`
