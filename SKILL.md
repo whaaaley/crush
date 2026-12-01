@@ -54,7 +54,7 @@ A blanket yes-or-no convention would reverse the meaning of questions such as wh
 Follow `src/questions/questions.operations.ts` for the question kinds and answer rules
 The wording and evidence checks there determine what each answer must demonstrate
 
-Declare the exact printed question id as one `meta.answers` string on every test written to supply site or graph evidence
+Declare the exact printed question id in `meta.answers` on every test written to supply site or graph evidence, as one string or a list of ids when the test answers several
 Crush checks that the named test reaches the code or catches the change the question asks about
 
 Rewrite older question ids with raw `|` inside a field by escaping it as `%7C`, and escape a raw `%` as `%25` before escaping pipes

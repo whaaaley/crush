@@ -93,7 +93,7 @@ crush can judge some code wrong, or not at all, in these cases:
 - **Module state between reruns:** a mutant's rerun can leave module state a later test reads, so a later site can read survived where a fresh load would catch it.
 - **Tests that leak globals:** a project's test files share one process per run with no isolation between files, so a test that sets a global and never restores it, as hono's `global.fetch` mock does, can change later files' verdicts.
 - **Unsteady tests:** a test whose work differs between runs with nothing forced, as one deciding with `Math.random`, gives verdicts that can differ between judges; crush marks it unsteady and asks about its steps.
-- **Generators:** generator exports aren't captured, so explore and the path checks never see their calls.
+- **Generators:** an exported generator expression is captured by its arguments alone, since its body runs as the caller iterates, so explore seeds from its calls but the path checks never see them; an exported generator declaration isn't captured at all.
 - **Captured async exports:** reading an async export's result attaches a handler, so in crush's baseline a rejection the test leaves unhandled isn't reported; the project's own `vp test` still reports it.
 - **Explore is experimental:** its search, its findings and how it reports them may change, and nothing should gate on its output yet.
 - **ES modules only:** every file but a `.cjs` one is read as an ES module, as ESLint does, and CommonJS isn't supported.
