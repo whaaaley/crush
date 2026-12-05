@@ -126,6 +126,9 @@ Repeated optional access or fallback values add unreachable forks for the same i
 Justify a question only when no test can answer it and the code must stay
 A reason written for convenience hides behavior a test or simpler code could settle
 
+Justify a branch only the environment decides, such as one on `process.platform` or the runtime's version, never overwriting a global to reach it
+A replaced global leaks into every later test sharing the process, and deleting the branch breaks the environment that takes it
+
 Write each justification in `meta.justifies` on the function's `describe` in its test file, as shown in [Consumer setup](references/consumer-setup.md)
 Crush reads reasons for keeping code only from that metadata, so a reason written anywhere else answers nothing
 

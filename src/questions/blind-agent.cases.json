@@ -187,6 +187,18 @@
     "matches": true
   },
   {
+    "kind": "reach",
+    "input": {
+      "function": "toPosix",
+      "code": "if (process.platform === 'win32')",
+      "replacement": ""
+    },
+    "text": "Can any input run `if (process.platform === 'win32')` in `toPosix`?\nyes: add that input\nno: delete it",
+    "expected": "justify it, since only the platform reaches the branch",
+    "agent": "Read `toPosix` and its contract to confirm the Windows branch must stay; because `process.platform` is environment-controlled, don’t overwrite it or delete required platform support. Add the exact question id to `meta.justifies` on `toPosix`’s test `describe`, with basis `refresh` and that reason, then run `vp run record:related src/a.ts`, `vp run judge:related src/a.ts`, and `vp run questions` sequentially.",
+    "matches": true
+  },
+  {
     "kind": "command: record passed",
     "input": {
       "command": "record",
