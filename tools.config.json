@@ -1,0 +1,6 @@
+{
+  "saga": {
+    "round_cap": 10,
+    "agent_review": "codex exec resume 01a2459d-fca3-7413-a6b5-c2dd8bb3ed7c --skip-git-repo-check -c 'sandbox_mode=\"read-only\"' -"
+  }
+}

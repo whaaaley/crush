@@ -79,7 +79,7 @@ It runs inside Vitest as plain `vp test` runs of your own tests, with no separat
 ## Tested on
 
 crush is built and tested on Node 26.13.0 and Vite+ 1.7 with its bundled Vitest.
-Its ports are checked for parity against ESLint and StrykerJS over this corpus, and hono and zod are the projects whose record and judge timings `PLAN.md` keeps:
+Its ports are checked for parity against ESLint and StrykerJS over this corpus, and hono and zod are the projects its record and judge are timed on:
 
 - ESLint v10.15.0, Vite v8.3.8, TypeScript v5.6.3, Babel v7.25.7, Acorn 8.12.1, Prettier 3.3.3 and Vue core v3.5.45
 - hono v4.13.19, Svelte 5.58.0, date-fns v4.4.0, zod v4.6.7, TanStack Query core 5.108.1 and Astro 7.4.13
@@ -100,11 +100,10 @@ crush can judge some code wrong, or not at all, in these cases:
 
 ## Project structure
 
-- [`PLAN.md`](PLAN.md): The layout, how the code is tested against each upstream project, and the decisions behind both.
-- [`TODO.md`](TODO.md): What is left to build, by release.
-- `src/`: The engine, its layout and the role of each folder set out in `PLAN.md`'s tree.
+- `src/`: The engine, one folder per stage: `decisions/`, `crushes/`, `mutators/`, `graph/`, `collapse/`, `capture/`, `instrument/`, `record/`, `judge/`, `questions/`, `justify/`, `forks/`, `stresses/`, `explore/` and `parity/`, with shared helpers in `utils/`.
 - `docs/` and `references/`: The docs this README links and the consumer setup `SKILL.md` points to.
-- `scripts/`: The CI scripts the workflows run.
+- `scripts/`: The CI scripts the workflows run, and `check`, the format, lint and test gate.
+- `tools.config.json`: The settings crush's own tools read, such as the reviewer saga runs.
 
 ## Testing instructions
 
