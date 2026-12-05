@@ -108,7 +108,7 @@ Its ports are checked for parity against ESLint and StrykerJS over this corpus, 
 
 ## Speed
 
-<img src="https://raw.githubusercontent.com/whaaaley/crush-bench/main/results.svg?v=14f8a0c" width="100%" alt="Whole run per project, crush compared with StrykerJS">
+<img src="https://raw.githubusercontent.com/whaaaley/crush-bench/14f8a0c/results.svg" width="100%" alt="Whole run per project, crush compared with StrykerJS">
 
 [crush-bench](https://github.com/whaaaley/crush-bench) times crush against StrykerJS 10.1.1 over the same sources and the same test file, each tool's whole run three times in fresh processes, the fastest counting.
 crush's run is a record then a judge; StrykerJS's is `stryker run` with its Vitest runner and per-test coverage.
