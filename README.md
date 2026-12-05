@@ -21,11 +21,11 @@ It runs on Node and Vitest through Vite+, parsing with oxc and keeping its recor
 You need Node, Vite+ (`vp`) and a project under git, whose tests run in Vitest.
 crush ships as TypeScript source, which Node won't strip inside `node_modules`, so a project takes it as a git submodule and links it rather than installing it from a registry or a git URL.
 
-1. Add crush at a release tag, from your project's root, replacing `v0.1.<n>` with the latest tag on the repository's Releases page:
+1. Add crush at a release tag, from your project's root, replacing `v0.2.<n>` with the latest tag on the repository's Releases page:
 
    ```sh
    git submodule add https://github.com/whaaaley/crush vendor/crush
-   git -C vendor/crush checkout v0.1.<n>
+   git -C vendor/crush checkout v0.2.<n>
    ```
 
 2. Install crush's own dependencies, from `vendor/crush`: `vp install`.
@@ -177,7 +177,7 @@ Nothing has been proposed and declined yet.
 2. Run the checks in Testing instructions before each commit.
 3. Write the commit message as a Conventional Commits subject.
 
-A pull request runs `.github/workflows/check.yaml`, and each push to `main` runs `.github/workflows/release.yaml`, which tags a release `v0.1.<run>` once those checks pass.
+A pull request runs `.github/workflows/check.yaml`, and each push to `main` runs `.github/workflows/release.yaml`, which tags a release `v0.2.<run>` once those checks pass.
 
 ## License
 
