@@ -58,6 +58,26 @@ A justification whose code moves is reported apart from new questions; setting i
 
 The answer stands while its position, source and the code read by its verdicts stay the same, and a justified crush is never collapsed.
 
+### What each command prints last
+
+Record, judge, questions and explore end with a blank line, then a `hint:` line, a `skill:` line, one or more `don't:` lines and a `next:` line, which names one command to run as printed.
+Stresses prints none, since its output is the work.
+A related run names the related task, as `vp run judge:related <paths>` after `vp run record:related <paths>`.
+
+| Command and state            | `next:` names                                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| record, a test failed        | fixing each failing test, then `vp run record` again                                                                                      |
+| record, passed               | `vp run judge`                                                                                                                            |
+| judge, a test failed         | fixing each failure, then `vp run judge` again                                                                                            |
+| judge, passed                | `vp run questions`                                                                                                                        |
+| explore                      | `vp run questions`                                                                                                                        |
+| questions, some open         | answering the first open question, in its file, then `vp run record:related <file>`, `vp run judge:related <file>` and `vp run questions` |
+| questions, open, no file     | answering them from the top, then `vp run record`, `vp run judge` and `vp run questions`                                                  |
+| questions, none open, failed | fixing each failure printed, then `vp run questions` again                                                                                |
+| questions, none open, passed | done, and `vp run judge:redundant`                                                                                                        |
+
+The questions hint names asking the user, with the question's id and both readings, when the code's intent is unknown, and a `don't:` line says not to stop at such a question but to note it for the user and take the next.
+
 ### Explore and mutation
 
 Judging checks whether your tests notice a change to your code: a mutant no test catches, or a branch no test needs, becomes a question.
@@ -85,6 +105,16 @@ Its ports are checked for parity against ESLint and StrykerJS over this corpus, 
 - hono v4.13.19, Svelte 5.58.0, date-fns v4.4.0, zod v4.6.7, TanStack Query core 5.108.1 and Astro 7.4.13
 - redux-saga 1.3.0, NestJS v10.4.4, TypeORM 0.3.20, RxJS 7.8.1, type-fest v4.26.1, Preact 10.24.2 and Excalidraw v0.17.0
 - three.js r168, Jest v29.7.0, Vitest v5.1.1, babel-plugin-jsx v3.0.0, Deno v2.9.8, swc v1.16.22, Tailwind CSS v4.3.3 and cva v0.7.1
+
+## Speed
+
+<img src="https://raw.githubusercontent.com/whaaaley/crush-bench/main/results.svg" width="100%" alt="Whole run per project, crush compared with StrykerJS">
+
+[crush-bench](https://github.com/whaaaley/crush-bench) times crush against StrykerJS 10.1.1 over the same sources and the same test file, each tool's whole run three times in fresh processes, the fastest counting.
+crush's run is a record then a judge; StrykerJS's is `stryker run` with its Vitest runner and per-test coverage.
+The chart names the date, the crush commit, the Node version and the machine it was measured on, and crush-bench's README says how each workload is set up.
+
+The two tools judge different changes, crush removing branches as well as changing values, so the figures compare whole runs, not the cost of each change.
 
 ## Known limits
 

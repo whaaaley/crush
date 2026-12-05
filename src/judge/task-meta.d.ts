@@ -42,6 +42,7 @@ declare module 'vite-plus/test' {
     crushBaselineSpeed?: BaselineSpeed
     crushJudgeSpeed?: JudgeSpeed
     crushOpen?: number
+    crushOpenIn?: string
   }
 
   // The runner injects the command project settings, including the selected files for judge and the seed and paths for explore.

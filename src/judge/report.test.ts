@@ -292,9 +292,10 @@ const figureLineOf = (paths: ReadonlySet<string>, testsAsked: number): string =>
 describe('crush', () => {
   for (const { path, crushes } of plan.files) {
     if (!isVisible(path)) continue
-    it(path, async ({ annotate }) => {
+    it(path, async ({ annotate, task }) => {
       await annotate(figureLineOf(new Set([path]), 0), 'figures')
       const mine = open.filter(({ file }) => file === path)
+      if (mine.length) task.meta.crushOpenIn = path
       for (const [index, question] of mine.filter(({ id }) => !staleIds.has(id)).entries()) {
         // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
         await annotate(`${index + 1}. ${path}:${question.line}  ${question.ask}\n   id: ${question.id}\n   basis: ${basisFor(question)}\n   ${question.answers.join('\n   ')}`, question.kind)

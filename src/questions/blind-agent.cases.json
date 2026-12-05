@@ -191,8 +191,9 @@
     "input": {
       "command": "record",
       "isPassed": true,
-      "isRelated": false,
-      "open": 0
+      "related": [],
+      "open": 0,
+      "firstFile": null
     },
     "text": "hint: judge reuses every verdict whose basis still holds, so after an edit a related record and judge cost only what the edit reaches\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: read questions before judging, since they come from the judged record\nnext: step 2 of 3, judge: run `vp run judge`",
     "expected": "run vp run judge",
@@ -204,8 +205,9 @@
     "input": {
       "command": "record",
       "isPassed": false,
-      "isRelated": false,
-      "open": 0
+      "related": [],
+      "open": 0,
+      "firstFile": null
     },
     "text": "hint: judge reuses every verdict whose basis still holds, so after an edit a related record and judge cost only what the edit reaches\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: edit a test's expected result to match a value the record shows\nnext: step 1 of 3, record: make each failing test printed above these lines pass, then run `vp run record` again",
     "expected": "fix the failing tests, then record again",
@@ -217,8 +219,9 @@
     "input": {
       "command": "judge",
       "isPassed": true,
-      "isRelated": false,
-      "open": 0
+      "related": [],
+      "open": 0,
+      "firstFile": null
     },
     "text": "hint: questions lists each open question with its printed answers, and one answer near the top can settle questions farther down\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: answer from an earlier report, since judging may have settled or opened questions\nnext: step 3 of 3, questions: run `vp run questions` and answer each question from the top",
     "expected": "run vp run questions",
@@ -230,8 +233,9 @@
     "input": {
       "command": "judge",
       "isPassed": false,
-      "isRelated": false,
-      "open": 0
+      "related": [],
+      "open": 0,
+      "firstFile": null
     },
     "text": "hint: questions lists each open question with its printed answers, and one answer near the top can settle questions farther down\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: edit a test's expected result to match a value the record shows\nnext: step 2 of 3, judge: fix each failure printed above these lines, then run `vp run judge` again",
     "expected": "fix the printed failures, then judge again",
@@ -243,12 +247,13 @@
     "input": {
       "command": "questions",
       "isPassed": false,
-      "isRelated": false,
-      "open": 3
+      "related": [],
+      "open": 3,
+      "firstFile": "src/a.ts"
     },
-    "text": "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: edit a test's expected result to match a value the record shows\ndon't: justify a question an input or simpler code can answer\nnext: step 3 of 3, questions: answer the 3 open questions from the top as their printed answers say, then run `vp run record:related <paths>`, `vp run judge:related <paths>` and `vp run questions` until it shows 0 open",
-    "expected": "answer the questions, then record the edited paths",
-    "agent": "Answer the first open question as its printed answer says, then run `vp run record:related <paths>` on the edited files.",
+    "text": "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer; ask the user, with the question's id and both readings, when the code's intent is unknown\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: edit a test's expected result to match a value the record shows\ndon't: justify a question an input or simpler code can answer\ndon't: stop at a question that needs the user's intent; note it for the user and take the next\nnext: step 3 of 3, questions: answer the first of the 3 open questions, in src/a.ts, as its printed answers say, then run `vp run record:related src/a.ts`, `vp run judge:related src/a.ts` and `vp run questions`",
+    "expected": "answer the first question in src/a.ts, then run vp run record:related src/a.ts",
+    "agent": "Read the first open question in `src/a.ts` and follow its printed answers with a contract-derived test, simpler code, or a necessary justification; if intent is unclear, note its id and both readings for the user and take the next question, then run `vp run record:related src/a.ts`, `vp run judge:related src/a.ts`, and `vp run questions` in order, waiting for each to finish.",
     "matches": true
   },
   {
@@ -256,12 +261,13 @@
     "input": {
       "command": "questions",
       "isPassed": true,
-      "isRelated": false,
-      "open": 0
+      "related": [],
+      "open": 0,
+      "firstFile": null
     },
-    "text": "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: add a test no question asked for\nnext: done: 0 questions are open; run `vp run judge:redundant` to find tests another test already catches",
+    "text": "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer; ask the user, with the question's id and both readings, when the code's intent is unknown\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: add a test no question asked for\nnext: done: 0 questions are open; run `vp run judge:redundant` to find tests another test already catches",
     "expected": "run vp run judge:redundant",
-    "agent": "Run `vp run judge:redundant`.",
+    "agent": "Run `vp run judge:redundant` to find tests whose mutation coverage is already supplied by other tests.",
     "matches": true
   },
   {
@@ -269,8 +275,9 @@
     "input": {
       "command": "explore",
       "isPassed": true,
-      "isRelated": false,
-      "open": 0
+      "related": [],
+      "open": 0,
+      "firstFile": null
     },
     "text": "hint: each finding is a question, answered by a test that pins the input explore found\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: gate a release on explore's findings, since explore is experimental\nnext: step 3 of 3, questions: run `vp run questions` to read explore's findings with the other questions",
     "expected": "run vp run questions",

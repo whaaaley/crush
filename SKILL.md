@@ -36,6 +36,12 @@ The related run reruns tests a change reaches and reuses the untouched files' re
 Wait for record or judge to finish before reading its saved results
 An interrupted run can leave partial results
 
+Run the `next:` line each command's output ends with as printed, its file included
+It names the one step the state the run left calls for, as the README's table shows
+
+Set aside a question that needs the user's intent, noting its id and both readings for the user, and answer the next
+One question no file can settle would otherwise stall every question below it
+
 Read the report tests and their annotations from the top, including failures, questions, and their printed answers
 One answer can settle questions farther down, and the report shows which tests and changes still need attention
 
