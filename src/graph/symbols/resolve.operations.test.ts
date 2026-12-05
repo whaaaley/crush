@@ -9,17 +9,17 @@ describe(
     meta: {
       justifies: [
         {
-          id: 'same-result|src/graph/dg/resolve.operations.ts|normalized|0|part',
+          id: 'same-result|src/graph/symbols/resolve.operations.ts|normalized|0|part',
           basis: '5b33f6ef6d60bdfe7a9b6d9118de88235a469cff09aab677f0dc52d65c219d92',
           reason: 'an empty folder and a `.` folder both leave the path as it was, so paths through either read the same as paths through neither',
         },
         {
-          id: "same-result|src/graph/dg/resolve.operations.ts|normalized|0|part === '..'",
+          id: "same-result|src/graph/symbols/resolve.operations.ts|normalized|0|part === '..'",
           basis: 'e66bad2dbf05eb95b722fb812f414e4b078a436939eb9ffe89df3e5f29df1f1f',
           reason: 'a folder of `..` drops the folder before it, so paths that climb and come back read the same as paths that never left',
         },
         {
-          id: "same-result|src/graph/dg/resolve.operations.ts|normalized|0|part !== '.'",
+          id: "same-result|src/graph/symbols/resolve.operations.ts|normalized|0|part !== '.'",
           basis: '415131dd18ceca2565dd74da7be521ce10df178e71b19c9061b956a8f4da27f8',
           reason: 'an empty folder and a `.` folder both leave the path as it was, so paths through either read the same as paths through neither',
         },

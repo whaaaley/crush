@@ -1,6 +1,6 @@
 import { readCorpusSource } from '../edges/corpus.fs.ts'
 import { join, relative } from 'node:path'
-import { resolverOf } from '../../graph/dg/resolve.operations.ts'
+import { resolverOf } from '../../graph/symbols/resolve.operations.ts'
 import { Instrumenter } from '@stryker-mutator/instrumenter'
 import { type Context, mutationsOf, type Project } from '../../mutators/mutator.ts'
 import { entryAt, type Node, type Parsed, type Visit } from '../../utils/ast.ts'

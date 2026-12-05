@@ -1,7 +1,7 @@
 import { inArray, sql } from 'drizzle-orm'
 import { reachEdges, reachNodes } from '../../crush.tables.ts'
 import type { ReachChanges } from '../../graph/unused/unused.ts'
-import { type ReachEdgeOutput, reachKeyOutput, reachNodeOutput, type ReachNodeOutput } from '../../graph/dg/dg.schema.ts'
+import { type ReachEdgeOutput, reachKeyOutput, reachNodeOutput, type ReachNodeOutput } from '../../graph/symbols/symbols.schema.ts'
 import { chunksOf, type Reader, type Record } from './record.db.ts'
 
 // The plan step's changes to the whole-project graph in one transaction: removed edges and nodes go first, a removed node's edges with it by cascade, then changed nodes are saved and new edges added.

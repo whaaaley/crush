@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { parse } from '../../utils/ast.ts'
 import { dataOf } from '../../utils/safe.testing.ts'
-import { scanOf } from '../dg/file.testing.ts'
-import { decodeReachKey, functionKey } from '../dg/keys.ts'
-import { fileTreeOf } from '../dg/file.ts'
+import { scanOf } from '../symbols/file.testing.ts'
+import { decodeReachKey, functionKey } from '../symbols/keys.ts'
+import { fileTreeOf } from '../symbols/file.ts'
 import { runnersOf } from './tests.ts'
 
 const runnersIn = (source: string): ReturnType<typeof runnersOf> => {

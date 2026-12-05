@@ -1,4 +1,4 @@
-import { encodeReachKey } from '../graph/dg/keys.ts'
+import { encodeReachKey } from '../graph/symbols/keys.ts'
 import { unitKeyOf } from '../record/record.operations.ts'
 import { describe, expect, it } from 'vite-plus/test'
 import { edgesPathPattern, explorableOf, unexploredOf } from './targets.operations.ts'

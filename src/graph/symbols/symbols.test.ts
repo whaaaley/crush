@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { parse } from '../../utils/ast.ts'
 import { dataOf } from '../../utils/safe.testing.ts'
 import { scanOf } from './file.testing.ts'
-import { dgOf, reachedFrom } from './dg.ts'
-import { fileDgOf, fileTreeOf } from './file.ts'
+import { symbolGraphOf, reachedFrom } from './symbols.ts'
+import { fileSymbolsOf, fileTreeOf } from './file.ts'
 import { decodeReachKey } from './keys.ts'
 
 // A key as its kind, path and name or offset, as `export:b.ts:x`.
@@ -15,14 +15,14 @@ type Joined = { nodes: string[]; edges: string[] }
 const joinedOf = (files: Record<string, string>, roots: Record<string, 'entry' | 'test'> = {}): Joined => {
   const parts = Object.entries(files).map(([path, source]) => {
     const { data: parsed } = parse(source, path)
-    if (!parsed) return fileDgOf(path, source, null)
-    return fileDgOf(path, source, fileTreeOf(path, scanOf(parsed)))
+    if (!parsed) return fileSymbolsOf(path, source, null)
+    return fileSymbolsOf(path, source, fileTreeOf(path, scanOf(parsed)))
   })
   const resolve = (_from: string, specifier: string): string | null => {
     const path = specifier.replace(/^\.\//, '')
     return path in files ? path : null
   }
-  const { nodes, edges } = dgOf({ files: parts, roots: new Map(Object.entries(roots)), resolve })
+  const { nodes, edges } = symbolGraphOf({ files: parts, roots: new Map(Object.entries(roots)), resolve })
   const shown = [...nodes.values()].flatMap((node) => {
     if (node.kind === 'file') return [`${shortOf(node.key)}${node.parsed ? '' : ' unparsed'}`]
     if (node.kind === 'namespace') return [shortOf(node.key)]
@@ -33,77 +33,77 @@ const joinedOf = (files: Record<string, string>, roots: Record<string, 'entry' |
 
 describe('All Dependency Graph Tests', () => {
   describe(
-    'dgOf',
+    'symbolGraphOf',
     {
       meta: {
         justifies: [
           {
-            id: 'crush|src/graph/dg/dg.ts|dgOf|0|itemAt(namesAt, star).has(name)',
+            id: 'crush|src/graph/symbols/symbols.ts|symbolGraphOf|0|itemAt(namesAt, star).has(name)',
             basis: 'bd708aa21b01f662f104601ecd7f94c3d81629ccc5d14760c2a771c77d3122e3',
             reason: "an edge into a star's file lacking the name leads to no node, and every such edge is dropped at the end, so the check only spares making it",
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|8|[]',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|8|[]',
             basis: '8895a4ed3be60b8b5e8b5b90bc2920b3c021e71011e2ef6e5bbe6eed55e11c2e',
             reason: 'a passed-on export is never asked about and its bindings name no binding of its own, so a stray entry finds no binding and changes nothing',
           },
           {
-            id: "tell|src/graph/dg/dg.ts|dgOf|0|''",
+            id: "tell|src/graph/symbols/symbols.ts|symbolGraphOf|0|''",
             basis: '061b21c02ed9efdfb80d1a319b22f44139bb64243940c40df9cf8e4d7d501b28',
             reason: 'a star no file answers finds no index by an empty path or by any other path no file has',
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|2|[]',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|2|[]',
             basis: 'dbd338930f08acfb363204e5271c04adfa9298bc67841b18cb03a2ea35d598bd',
             reason: 'each low point is written when its file is entered, before anything reads it, so a stray first element is overwritten',
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|3|[]',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|3|[]',
             basis: '94fd6fe9459587c8f64bc602aa8b43f3fd6478833060453f9d674ce83f38bb0c',
             reason: 'each group is written when its group is finished, before anything reads it, so a stray first element is overwritten',
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|4|[]',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|4|[]',
             basis: 'b2cce536a7ab6b543bb905cb895593819df19e572af39637dab618b63bf2bd2c',
             reason: 'each open mark is written when its file is entered, before anything reads it, so a stray first element is overwritten',
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|5|[]',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|5|[]',
             basis: 'e38a5219aaf70b8c57bdb39217cac1fdd24d749fff23bfacb782ee23f9f53f1e',
             reason: "groups are numbered by the list's own length, so a stray first entry moves every number and every lookup alike",
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|6|[]',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|6|[]',
             basis: '63f099483c7f233e7f29ee8c3daa05cf603189c59c7a064a668f27c7e682f705',
             reason: 'each group is cut from its own root upward, so a stray entry at the bottom of the stack is never reached',
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|1|0',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|1|0',
             basis: '2bb07c4d9449918dc98f2d5998ba43ebe632a73cfc4fea8672de47585e165aa3',
             reason: 'the walk compares indices only with one another, so starting the count higher moves them all alike',
           },
           {
-            id: 'tell|src/graph/dg/dg.ts|dgOf|3|1',
+            id: 'tell|src/graph/symbols/symbols.ts|symbolGraphOf|3|1',
             basis: 'fc8b53a0652bf5dd611bc939f79b7e40ea1eead20846bc68f2cad7bc5d711d8d',
             reason: 'the stack holds only the root when the walk starts, so its first and last entries are the same',
           },
           {
-            id: "crush|src/graph/dg/dg.ts|dgOf|0|''",
+            id: "crush|src/graph/symbols/symbols.ts|symbolGraphOf|0|''",
             basis: '29330803694aa4457ecd3aaf409036b4736d03ece070307171ed797a62194f5a',
             reason: 'a star no file of the project answers finds no file by an empty path or by none',
           },
           {
-            id: 'crush|src/graph/dg/dg.ts|dgOf|1|indexOf[root] !== undefined',
+            id: 'crush|src/graph/symbols/symbols.ts|symbolGraphOf|1|indexOf[root] !== undefined',
             basis: 'ca464acbcc7b4bfd6a025c7ef57cef8336aafa804e8d3a0bee7838e8733d163d',
             reason: 'walking a root already finished again rebuilds its group from the same finished groups, with the same names',
           },
           {
-            id: "tell|src/graph/dg/dg.ts|dgOf.keyOf|0|''",
+            id: "tell|src/graph/symbols/symbols.ts|symbolGraphOf.keyOf|0|''",
             basis: 'fbe1ffeb345276a9caef06ad13fc74b3b545e2d68bd618a72948c663bfa476e5',
             reason: 'an import no file answers leads to a path no file has, empty or otherwise, which names no node, so the edge goes with the others leading nowhere',
           },
           {
-            id: "crush|src/graph/dg/dg.ts|dgOf.keyOf|0|''",
+            id: "crush|src/graph/symbols/symbols.ts|symbolGraphOf.keyOf|0|''",
             basis: '546ade63781ecdb42e1d68db5cc7f159e978b6995beda183b0ae7abc165b79c8',
             reason: 'an import no file answers leads to an empty path or to no path, and neither names a node, so the edge goes with the others leading nowhere',
           },
@@ -240,9 +240,9 @@ describe('All Dependency Graph Tests', () => {
       it('places a namespace and an export a star passes on at the first line, since neither is written anywhere', { meta: { steps: 921 } }, () => {
         const parts = ['a.ts', 'b.ts'].map((path) => {
           const source = path === 'a.ts' ? '\n\nexport * from "./b.ts"' : '\n\nexport const x = 1'
-          return fileDgOf(path, source, fileTreeOf(path, scanOf(dataOf(parse(source, path)))))
+          return fileSymbolsOf(path, source, fileTreeOf(path, scanOf(dataOf(parse(source, path)))))
         })
-        const { nodes } = dgOf({ files: parts, roots: new Map(), resolve: (_from, specifier) => specifier.slice(2) })
+        const { nodes } = symbolGraphOf({ files: parts, roots: new Map(), resolve: (_from, specifier) => specifier.slice(2) })
         const named = [...nodes.values()].filter((node) => node.kind === 'export' || node.kind === 'namespace')
         expect(named.map((node) => `${shortOf(node.key)} ${node.line}`)).toEqual(['namespace:a.ts 1', 'export:b.ts:x 3', 'namespace:b.ts 1', 'export:a.ts:x 1'])
       })

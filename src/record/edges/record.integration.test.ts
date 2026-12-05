@@ -18,7 +18,7 @@ import { getReachEdges, getReachNodes, setReachChanges } from './reach.db.ts'
 import { memoryPath, openCurrentRecord, openRecord, type Record, recordVersion } from './record.db.ts'
 import { getCheckedCandidatesNullable, getVerified, setVerified } from './verified.db.ts'
 import type { ReachNode } from '../../graph/unused/unused.ts'
-import { encodeReachKey } from '../../graph/dg/keys.ts'
+import { encodeReachKey } from '../../graph/symbols/keys.ts'
 import type { CrushInput, SwitchInput } from '../../instrument/instrument.schema.ts'
 import type { Judged } from '../../judge/judge.schema.ts'
 

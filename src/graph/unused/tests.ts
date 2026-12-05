@@ -1,7 +1,7 @@
 import type { Node, NodeOf } from '../../utils/ast.ts'
 import { testLabelOf } from '../../judge/judge.operations.ts'
-import { fixedTextOf, type FileTree } from '../dg/file.ts'
-import { functionKey } from '../dg/keys.ts'
+import { fixedTextOf, type FileTree } from '../symbols/file.ts'
+import { functionKey } from '../symbols/keys.ts'
 
 // What a test file runs: each test by its key as Vitest names it, empty for one crush cannot name, and each hook and describe body by its group path and hook.
 // Each names the function it runs, and each group's body sits beside the body of every test or hook inside it.

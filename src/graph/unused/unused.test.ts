@@ -1,21 +1,21 @@
 import { posix } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { parse } from '../../utils/ast.ts'
-import { dgOf } from '../dg/dg.ts'
-import { type DgNode, type FileDg, fileDgOf, type FileDgInput, type FileTree, fileTreeOf } from '../dg/file.ts'
-import { decodeReachKey, exportKey, fileKey } from '../dg/keys.ts'
-import { scanOf } from '../dg/file.testing.ts'
+import { symbolGraphOf } from '../symbols/symbols.ts'
+import { type SymbolNode, type FileSymbols, fileSymbolsOf, type FileSymbolsInput, type FileTree, fileTreeOf } from '../symbols/file.ts'
+import { decodeReachKey, exportKey, fileKey } from '../symbols/keys.ts'
+import { scanOf } from '../symbols/file.testing.ts'
 import { runnersOf } from './tests.ts'
-import type { Dg } from '../dg/dg.ts'
+import type { SymbolGraph } from '../symbols/symbols.ts'
 import { fixturePattern, type Reach, type ReachNode, reachChangesOf, reachOf, unusedOf, type UnusedOutput } from './unused.ts'
 
 type File = { path: string; source: string; root?: 'entry' | 'test' }
 
 // The joined graph of some files and what the entries and tests leave unused in it.
-const unusedOfFiles = (files: File[]): { dg: Dg; output: UnusedOutput } => {
+const unusedOfFiles = (files: File[]): { symbols: SymbolGraph; output: UnusedOutput } => {
   const inputs = files.map(({ path, source }) => {
     const { data: parsed } = parse(source, path)
-    const scan: FileDgInput['scan'] = parsed && scanOf(parsed)
+    const scan: FileSymbolsInput['scan'] = parsed && scanOf(parsed)
     return { path, source, scan }
   })
   const roots = new Map(files.flatMap(({ path, root }) => (root ? [[path, root] as const] : [])))
@@ -28,21 +28,21 @@ const unusedOfFiles = (files: File[]): { dg: Dg; output: UnusedOutput } => {
   }
   const trees = new Map(inputs.map(({ path, scan }) => [path, scan && fileTreeOf(path, scan)]))
   const treeOf = (path: string): FileTree | null => trees.get(path) ?? null
-  const dg = dgOf({ files: inputs.map((input) => fileDgOf(input.path, input.source, treeOf(input.path))), roots, resolve })
+  const symbols = symbolGraphOf({ files: inputs.map((input) => fileSymbolsOf(input.path, input.source, treeOf(input.path))), roots, resolve })
   const runners = new Map(inputs.filter(({ path }) => roots.get(path) === 'test').map(({ path }) => [path, runnersOf(path, treeOf(path))]))
-  return { dg, output: unusedOf({ dg, roots, runners }) }
+  return { symbols, output: unusedOf({ symbols, roots, runners }) }
 }
 
 const reachOfFiles = (files: File[]): Reach => {
-  const { dg, output } = unusedOfFiles(files)
-  return reachOf(dg, output)
+  const { symbols, output } = unusedOfFiles(files)
+  return reachOf(symbols, output)
 }
 
 // Each question unusedOf asks, read from its own list rather than the rows, so a question with no ask shows.
 const askedOf = (files: File[]): string[] => {
-  const { dg, output } = unusedOfFiles(files)
+  const { symbols, output } = unusedOfFiles(files)
   return output.unused.map(({ key, ask }) => {
-    const node = dg.nodes.get(key)
+    const node = symbols.nodes.get(key)
     return `${ask} ${node?.kind} ${node?.file} ${node?.name}`
   })
 }
@@ -836,18 +836,18 @@ describe(
     it('walks a chain of stars longer than the call stack to the name it passes on', { meta: { steps: 1104251, stepsReason: 'a recursion survives thousands of levels, so only a longer chain shows the walk keeps a stack' } }, () => {
       // The parts are written by hand, since parsing thousands of files is the parser's work, not the walk's.
       const depth = 6000
-      const partOf = (path: string, next: string | null, names: string[]): FileDg => {
-        const file: DgNode = { key: fileKey(path), file: path, kind: 'file', name: path, line: 1, parsed: true }
-        const exports = names.map((name): DgNode => ({ key: exportKey(path, name), file: path, kind: 'export', name, line: 1, bindings: [], isOwn: true }))
+      const partOf = (path: string, next: string | null, names: string[]): FileSymbols => {
+        const file: SymbolNode = { key: fileKey(path), file: path, kind: 'file', name: path, line: 1, parsed: true }
+        const exports = names.map((name): SymbolNode => ({ key: exportKey(path, name), file: path, kind: 'export', name, line: 1, bindings: [], isOwn: true }))
         return { path, nodes: [file, ...exports], edges: next ? [{ from: file.key, to: { specifier: next, name: null } }] : [], stars: next ? [next] : [], globs: [] }
       }
-      const main: FileDg = { path: 'main.ts', nodes: [], edges: [{ from: fileKey('main.ts'), to: { specifier: 'b0.ts', name: 'y' } }], stars: [], globs: [] }
+      const main: FileSymbols = { path: 'main.ts', nodes: [], edges: [{ from: fileKey('main.ts'), to: { specifier: 'b0.ts', name: 'y' } }], stars: [], globs: [] }
       main.nodes.push({ key: fileKey('main.ts'), file: 'main.ts', kind: 'file', name: 'main.ts', line: 1, parsed: true })
       main.edges.push({ from: fileKey('main.ts'), to: { specifier: 'b0.ts', name: null } })
       const barrels = Array.from({ length: depth }, (_, at) => partOf(`b${at}.ts`, `b${at + 1}.ts`, []))
       const roots = new Map([['main.ts', 'entry' as const]])
-      const dg = dgOf({ files: [main, ...barrels, partOf(`b${depth}.ts`, null, ['x', 'y'])], roots, resolve: (_from, specifier) => specifier })
-      expect(unusedOf({ dg, roots, runners: new Map() }).unused.map(({ key, ask }) => [key, ask])).toEqual([[exportKey(`b${depth}.ts`, 'x'), 'remove']])
+      const symbols = symbolGraphOf({ files: [main, ...barrels, partOf(`b${depth}.ts`, null, ['x', 'y'])], roots, resolve: (_from, specifier) => specifier })
+      expect(unusedOf({ symbols, roots, runners: new Map() }).unused.map(({ key, ask }) => [key, ask])).toEqual([[exportKey(`b${depth}.ts`, 'x'), 'remove']])
     })
 
     it('holds a name an unreached file reads two barrels away, or re-exports by name', { meta: { steps: 7405 } }, () => {
@@ -1062,7 +1062,7 @@ describe(
         'export const onlyTested = () => 4',
         'export const alsoTested = () => 5',
       ].join('\n')
-      const { dg, output } = unusedOfFiles([
+      const { symbols, output } = unusedOfFiles([
         { path: 'src/main.ts', source: "import { live, pattern, useInternal, check, check2 } from './lib.ts'\nlive()\npattern.test('x')\nuseInternal()\ncheck()\ncheck2()", root: 'entry' },
         { path: 'src/lib.ts', source: lib },
         { path: 'src/ab.ts', source: 'export const a = 1\nexport const b = 2\nexport const c = 3' },
@@ -1074,7 +1074,7 @@ describe(
         { path: 'src/b.test.ts', source: "import { dead } from './dead.ts'\nit.each([1])('t %i', () => dead())", root: 'test' },
       ])
       const asked = (key: string, ask: string, lists: Partial<Record<'alongside' | 'onlyTests' | 'unnamedTests', string[]>> = {}): object => ({ key, ask, alongside: [], onlyTests: [], sharedTests: [], unnamedTests: [], ...lists })
-      const deadRow = reachOf(dg, output).nodes.find(({ key }) => key === '["file","src/dead.ts"]')
+      const deadRow = reachOf(symbols, output).nodes.find(({ key }) => key === '["file","src/dead.ts"]')
       expect([output.unused, [...output.patternTests], deadRow?.unnamedTests]).toEqual([
         [
           asked('["binding","src/lib.ts",302]', 'remove', { alongside: ['d'] }),

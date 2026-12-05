@@ -1,4 +1,4 @@
-import type { ReachNodeOutput } from '../graph/dg/dg.schema.ts'
+import type { ReachNodeOutput } from '../graph/symbols/symbols.schema.ts'
 import { outcomeMutatorName } from '../mutators/mutator.names.ts'
 import { groupedBooleanReplacements } from '../mutators/mutator.ts'
 import { stepLimitFactor, stepLimitFloor } from '../judge/counters.ts'

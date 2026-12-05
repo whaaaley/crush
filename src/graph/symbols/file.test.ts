@@ -3,7 +3,7 @@ import { parse } from '../../utils/ast.ts'
 import { dataOf } from '../../utils/safe.testing.ts'
 import { scanOf } from './file.testing.ts'
 import { decodeReachKey } from './keys.ts'
-import { type DgNode, fileDgOf, fileTreeOf, type Target } from './file.ts'
+import { type SymbolNode, fileSymbolsOf, fileTreeOf, type Target } from './file.ts'
 
 // A key as its kind and its name or offset, as `binding:6`, the path left out since every case reads one file.
 const shortOf = (key: string): string => {
@@ -11,7 +11,7 @@ const shortOf = (key: string): string => {
   return at === undefined ? String(kind) : `${kind}:${at}`
 }
 
-const nodeOf = (node: DgNode): string => {
+const nodeOf = (node: SymbolNode): string => {
   const head = `${shortOf(node.key)} ${node.name} line ${node.line}`
   if (node.kind === 'file') return `${head} ${node.parsed ? 'parsed' : 'unparsed'}`
   if (node.kind === 'export') return `${head} binding ${node.bindings.length ? node.bindings.map(shortOf).join('+') : '-'}${node.isOwn ? '' : ' passed'}`
@@ -27,288 +27,288 @@ const targetOf = (to: Target): string => {
 // One file's graph, every node and every edge in the order the file names them.
 const graphOf = (source: string): { nodes: string[]; edges: string[]; stars: string[]; globs: string[] } => {
   const parsed = dataOf(parse(source, 'm.ts'))
-  const dg = fileDgOf('m.ts', source, fileTreeOf('m.ts', scanOf(parsed)))
+  const symbols = fileSymbolsOf('m.ts', source, fileTreeOf('m.ts', scanOf(parsed)))
   return {
-    nodes: dg.nodes.map(nodeOf),
-    edges: dg.edges.map(({ from, to }) => `${shortOf(from)} > ${targetOf(to)}`),
-    stars: dg.stars,
-    globs: dg.globs.map(({ from, patterns }) => `${shortOf(from)} ${patterns.join(' ')}`),
+    nodes: symbols.nodes.map(nodeOf),
+    edges: symbols.edges.map(({ from, to }) => `${shortOf(from)} > ${targetOf(to)}`),
+    stars: symbols.stars,
+    globs: symbols.globs.map(({ from, patterns }) => `${shortOf(from)} ${patterns.join(' ')}`),
   }
 }
 
 describe('All File Graph Tests', () => {
   describe(
-    'fileDgOf',
+    'fileSymbolsOf',
     {
       meta: {
         justifies: [
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf|4|true',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf|4|true',
             basis: 'a971f244bcf548bfef31c864e8519ee815bdbd2c3b81e4c3af590d5e20d5c2f3',
             reason: "a target's namespace field is true by its type and read only by its presence, so another value would read the same",
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileWalkOf|2|[]',
+            id: 'tell|src/graph/symbols/file.ts|fileWalkOf|2|[]',
             basis: '03199941df8b5fb234169f71061a40892f5dbc62f44e76bb36ca72e7c90b1dda',
             reason: 'a stray first entry in a list the walk fills is no node of any kind a later pass reads, so each pass passes over it',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileWalkOf.enter|0|readTypes.has(node.type)',
+            id: 'crush|src/graph/symbols/file.ts|fileWalkOf.enter|0|readTypes.has(node.type)',
             basis: 'aa69a6878566a706e63300d0152c7f5f7bef6040ea50621e2193d591bcbffb99',
             reason: 'the later pass over reads acts only on the kinds it names, so listing every node there would change no edge and the check only keeps the list short',
           },
           {
-            id: 'behavior|src/graph/dg/file.ts|fileDgOf.scopedDeclarationOf|1|undefined',
+            id: 'behavior|src/graph/symbols/file.ts|fileSymbolsOf.scopedDeclarationOf|1|undefined',
             basis: 'de6d309b4cbab948ec7cc59c3782db0f9b13da965de994d403e3e37b61b67c6c',
             reason: 'a read finding no namespace or enum in scope reaches no binding and no import whatever stands for none, so it adds no edge either way',
           },
           {
-            id: "tell|src/graph/dg/file.ts|fileDgOf|0|[...bindingNodes].filter(([node]) => node.type === 'TSEnumDeclaration' %7C%7C node.type === 'TSModuleDeclaration')",
+            id: "tell|src/graph/symbols/file.ts|fileSymbolsOf|0|[...bindingNodes].filter(([node]) => node.type === 'TSEnumDeclaration' %7C%7C node.type === 'TSModuleDeclaration')",
             basis: '291a197e2c135868e597f9f448d32a8234b0663ba3582352c5b130c83585f956',
             reason: 'only a file declaring a namespace or enum of a name needs the walk for it, so the check spares walks that would find nothing and changes no answer',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf|0|node.type === 'TSEnumDeclaration' %7C%7C node.type === 'TSModuleDeclaration'",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf|0|node.type === 'TSEnumDeclaration' %7C%7C node.type === 'TSModuleDeclaration'",
             basis: '1eadbed8959895eb79421fe6790c11f1612848b08f1ec0c5dd8d383f988baf9a',
             reason: 'only a file declaring a namespace or enum of a name needs the walk for it, so the check spares walks that would find nothing and changes no answer',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf.scopedDeclarationOf|1|!scopedNames.has(name)',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf.scopedDeclarationOf|1|!scopedNames.has(name)',
             basis: '0569d5204ae8ca62361c8c76b6067228eff4acb0802f5381ced404172282a978',
             reason: 'only a file declaring a namespace or enum of a name needs the walk for it, so the check spares walks that would find nothing and changes no answer',
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf.scopedDeclarationOf|0|[]',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf.scopedDeclarationOf|0|[]',
             basis: '7c961281f4c51a3f9f3de3fb347dde3e879d108ac426ef843ba9925e1b633417',
             reason: 'a node that is no block or switch case holds no statements, and a stray entry in their place is no namespace or enum, so the walk finds nothing more',
           },
           {
-            id: 'behavior|src/graph/dg/file.ts|fileDgOf.scopedDeclarationOf|0|undefined',
+            id: 'behavior|src/graph/symbols/file.ts|fileSymbolsOf.scopedDeclarationOf|0|undefined',
             basis: 'b9700a8dba53501d13166052a5b46ca9192334e1d6c1adecc78a34a381a2a154',
             reason: 'a read finding no namespace or enum in scope, as of a built-in global, reaches no binding and no import whatever stands for none, so it adds no edge either way',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf.isMerged|0|parent?.type === 'ExportNamedDeclaration'",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf.isMerged|0|parent?.type === 'ExportNamedDeclaration'",
             basis: '2d60c73596c212e8580961b69dba93c9ced79bedbe526a651766e9b060921983',
             reason: 'an export in a namespace body declares a member inside that namespace, whose own group is found first and holds every read the member makes, so grouping it without the program check changes no list',
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf.isMerged|0|parents.get(parent) === program',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf.isMerged|0|parents.get(parent) === program',
             basis: '7a50082fae3496288e1a541b29949e445047905c6b854d65fe5c6a6d7b811fea',
             reason: 'an export in a namespace body declares a member inside that namespace, whose own group is found first and holds every read the member makes, so grouping it without the program check changes no list',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf.isMerged|0|parents.get(parent) === program',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf.isMerged|0|parents.get(parent) === program',
             basis: '5d1a11620df38ae31fb3bb4893141d7e1a1df097ec24d190909774a62ff7e5f2',
             reason: 'an export in a namespace body declares a member inside that namespace, whose own group is found first and holds every read the member makes, so grouping it without the program check changes no list',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fileDgOf.isMerged|0|?.',
+            id: 'reach|src/graph/symbols/file.ts|fileSymbolsOf.isMerged|0|?.',
             basis: '431a4731f969cbb199a313f4cd0af4ce09e076f59ee73dac4293567fa979aa80',
             reason: 'every declaration sits below the program, so its parent always exists and the optional chain only narrows the type',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf|0|parent',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf|0|parent',
             basis: '831d45e3dfdf3eab335639e85703dbe89544d8ba2758793d6a618a2ebf1776f8',
             reason: 'a read identifier always has a parent, so the check only narrows the type for the own-name test after it',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf|1|!held',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf|1|!held',
             basis: 'bda4f054d59ee8038e32af4aa2e96247ef218245def68b976019b2562e83f2bc',
             reason: 'a declaration with no binding has no names either, so the loop over its names exports nothing whether or not the check skips it',
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf.namesAt|0|[]',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf.namesAt|0|[]',
             basis: 'f83b950da7acd0ed6a420e6fb8f7f99a4c8795081568d2e76c8c6f81d0045fbc',
             reason: 'a name no declaration spells is never read by a typeof, so a stray one changes nothing',
           },
           {
-            id: "crush|src/graph/dg/file.ts|namesOf|0|next.type === 'RestElement'",
+            id: "crush|src/graph/symbols/file.ts|namesOf|0|next.type === 'RestElement'",
             basis: 'f0c603fb1f55676701839c4ec8f243484cfbe2fc3374aec9e25aa330592cc936',
             reason: 'any other node has no argument, which the node filter drops, so the kind check only narrows the type',
           },
           {
-            id: "tell|src/graph/dg/file.ts|holdsPattern|0|init.callee.type === 'Identifier'",
+            id: "tell|src/graph/symbols/file.ts|holdsPattern|0|init.callee.type === 'Identifier'",
             basis: 'a9aef2b413b0dcf1e4d675b81f60fdffd5f24b9b6c2aa6c520a20555a63b57af',
             reason: 'only an identifier callee carries a name, so another callee fails the name check as it fails this one, and this check only narrows the type',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf.targetOf|0|parent.object === read',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf.targetOf|0|parent.object === read',
             basis: '9149577d7ab5301fada64c4aca094861e020027ae27eba6b6aceea88f1c5a4e6',
             reason: 'a read identifier under a static member is always its object, since a static property is no read, so the position check only narrows the type',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf.targetOf|0|parent.left === read',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf.targetOf|0|parent.left === read',
             basis: '8293de073a85167bc023182b1eec06c7d5966e2b942bc677f5020cb3142648a0',
             reason: 'a read identifier under a qualified name is always its left, since the right is no read, so the position check only narrows the type',
           },
           {
-            id: "tell|src/graph/dg/file.ts|nameOf|0|String(Reflect.get(node, 'value'))",
+            id: "tell|src/graph/symbols/file.ts|nameOf|0|String(Reflect.get(node, 'value'))",
             basis: '6a910df00e07936e95eaa132058684ebd59b7f065643117832a82e17b54318e7',
             reason: 'a specifier written as a string is a string literal, whose value is already a string, so the conversion changes nothing',
           },
           {
-            id: 'same-result|src/graph/dg/file.ts|fixedTextOf|0|!node',
+            id: 'same-result|src/graph/symbols/file.ts|fixedTextOf|0|!node',
             basis: '01dff72bdc8180c597ac30237a5b2e2c083cc8f61d04912bb101ba49f18a5bfd',
             reason: 'a missing argument and an argument of another kind both give no text, so the early return only spares the checks after it',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fixedTextOf|0|node.type === 'Literal'",
+            id: "crush|src/graph/symbols/file.ts|fixedTextOf|0|node.type === 'Literal'",
             basis: 'ee86e86a60dfaac996228c10ad11e616c2eb6e1d6671fc12239f291da70b1574',
             reason: 'among the expressions a specifier can be, only a string literal holds a string value, so the kind check and the value check agree',
           },
           {
-            id: "same-result|src/graph/dg/file.ts|fixedTextOf|0|node.type === 'Literal'",
+            id: "same-result|src/graph/symbols/file.ts|fixedTextOf|0|node.type === 'Literal'",
             basis: '16125b15376db66bea625caf21a446a59f25e1e49338b79532c3402dfcb09626',
             reason: 'among the expressions a specifier can be, only a string literal holds a string value, so the kind check and the value check agree',
           },
           {
-            id: "tell|src/graph/dg/file.ts|fixedTextOf|0|''",
+            id: "tell|src/graph/symbols/file.ts|fixedTextOf|0|''",
             basis: '62592ccbc4e94d7fc404185e9527631adeebba4155726f9dec95b1a97e883076',
             reason: 'a template with nothing substituted has exactly one part, and only a tagged template leaves a part uncooked, so the join and the raw text give the same text',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fixedTextOf|0|quasi.value.cooked',
+            id: 'crush|src/graph/symbols/file.ts|fixedTextOf|0|quasi.value.cooked',
             basis: '2f23866fc4882dce06337300610094b63d61044e75b8c73f9afa7766be52f497',
             reason: 'a template with nothing substituted has exactly one part, and only a tagged template leaves a part uncooked, so the join and the raw text give the same text',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fixedTextOf|0|quasi.value.raw',
+            id: 'reach|src/graph/symbols/file.ts|fixedTextOf|0|quasi.value.raw',
             basis: '03d8c17ac90544ba2f397a88d0fca70924d04d54e9ac712e5ddbdd3f4bef7f75',
             reason: 'a template with nothing substituted has exactly one part, and only a tagged template leaves a part uncooked, so the join and the raw text give the same text',
           },
           {
-            id: "same-result|src/graph/dg/file.ts|fixedTextOf|0|node.type === 'TemplateLiteral'",
+            id: "same-result|src/graph/symbols/file.ts|fixedTextOf|0|node.type === 'TemplateLiteral'",
             basis: 'c4e2299935ddef5bfcb431738d4310a7f8b7afe277427a8e599c0d035fb53796',
             reason: 'a template with nothing substituted has exactly one part, and only a tagged template leaves a part uncooked, so the join and the raw text give the same text',
           },
           {
-            id: "crush|src/graph/dg/file.ts|holdsPattern|0|init.callee.type === 'Identifier'",
+            id: "crush|src/graph/symbols/file.ts|holdsPattern|0|init.callee.type === 'Identifier'",
             basis: 'a4d5c2ed6273436911d445f5ec34ad48a951ea0f326d228cec394d974b8f575b',
             reason: 'only an identifier callee carries a name, so another callee fails the name check as it fails this one, and this check only narrows the type',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf.edge|0|'key' in to",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf.edge|0|'key' in to",
             basis: '048a9c9d17dde800a1b873f9046820c10ddaef147b9c07867b0a9c1826494811',
             reason: 'an import target carries no key and never names the node it leaves, so the check only narrows the type',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fileDgOf|0|?.',
+            id: 'reach|src/graph/symbols/file.ts|fileSymbolsOf|0|?.',
             basis: '94e65b2501826c607dcc791e5a0e037db028a3fabd68fd1bc149d3f459f810e9',
             reason: 'a function always sits below the program, so it always has a parent',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fileDgOf|1|?.',
+            id: 'reach|src/graph/symbols/file.ts|fileSymbolsOf|1|?.',
             basis: 'be836a4a31c093ff86e87dfcccd52659d88d02a163ab8f8261b559900bd80c1a',
             reason: 'a function always sits below the program, so it always has a parent',
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf|0|true',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf|0|true',
             basis: '9fb5e9a93a37616428a5cd51f53e4db9b23c9f58c5b8a32b3bb64f6c10b80f44',
             reason: "a target's namespace field is true by its type and read only by its presence, so another value would read the same",
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf|1|true',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf|1|true',
             basis: 'ca1d9c85af1c66e4a602c0d397dad00773dfdbf303b43a1e52ce2624ecfacb0a',
             reason: "a target's namespace field is true by its type and read only by its presence, so another value would read the same",
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf|2|true',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf|2|true',
             basis: 'accdfc0611f8e418420bbea15c982bf57efd7ba42eeac4ca4aaae35b1b545272',
             reason: "a target's namespace field is true by its type and read only by its presence, so another value would read the same",
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf|3|true',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf|3|true',
             basis: 'b6cd5c5a84b429b7c9fe6422075bac23b3dad262117a5d79f449ece4d86de170',
             reason: "a target's namespace field is true by its type and read only by its presence, so another value would read the same",
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf.targetOf|1|!definition',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf.targetOf|1|!definition',
             basis: '0f58354b38bf4d7513f034a2b1bedebfe765ab857974a3b6e94a785ac75aca48',
             reason: 'a missing definition finds no binding and no import either, so the guard only lets the lookups take a node',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf.targetOf|0|parent?.type === 'MemberExpression'",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf.targetOf|0|parent?.type === 'MemberExpression'",
             basis: '0e6c7ce979333fc23fd8fe8d5eb552e021d7c7021bdec30294850fd91022236c',
             reason: 'a read always has a parent, and only a member has an object and only a qualified name a left, so the kind check only narrows the type',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fileDgOf.targetOf|0|?.',
+            id: 'reach|src/graph/symbols/file.ts|fileSymbolsOf.targetOf|0|?.',
             basis: 'cf83623e8512f1fc04a819a8a0f0fb18e13e7fd8e1b57e33e67e60e412207641',
             reason: 'a read always has a parent, and only a member has an object and only a qualified name a left, so the kind check only narrows the type',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fileDgOf.targetOf|1|?.',
+            id: 'reach|src/graph/symbols/file.ts|fileSymbolsOf.targetOf|1|?.',
             basis: 'ab3e6b46aea38cfaf93f9c3feedac7cd3c8f63d985248887c4b996ae3b293f12',
             reason: 'a read always has a parent, and only a member has an object and only a qualified name a left, so the kind check only narrows the type',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf.noteRead|0|definition',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf.noteRead|0|definition',
             basis: '248deb6a18239d4c42a1b72c4a65a1d1570177401f9dc3c33a8ea172e658662e',
             reason: 'a missing definition is no import either, so the guard only lets the lookup take a node',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf.valueHolderOf|0|assigned',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf.valueHolderOf|0|assigned',
             basis: 'caf65d790d52336677e006333cba2f0a5d9f8494b4a8f82d142efe08fd063b11',
             reason: 'a missing definition names no binding either, so the guard only lets the lookup take a node',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fileDgOf|2|?.',
+            id: 'reach|src/graph/symbols/file.ts|fileSymbolsOf|2|?.',
             basis: 'b18fe5cc00866662a40b4ef3b66f6dc136c1daa04172997a9307cc37c346884e',
             reason: 'a read identifier always has a parent, so the optional chain never meets a missing one',
           },
           {
-            id: 'reach|src/graph/dg/file.ts|fileDgOf|3|?.',
+            id: 'reach|src/graph/symbols/file.ts|fileSymbolsOf|3|?.',
             basis: 'bac0dd54dae4c2419524a972f191daa1b9bec388da050812debe7d40a02f2a3b',
             reason: 'a read identifier always has a parent, so the optional chain never meets a missing one',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf|0|node.type === 'TSTypeReference'",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf|0|node.type === 'TSTypeReference'",
             basis: '57d2b122100533724fa70a89a6ec30740d0945cc13c1a46faa1a79334004c1de',
             reason: 'only a type reference carries a type name, so any other node gives none either way',
           },
           {
-            id: 'side|src/graph/dg/file.ts|fileDgOf|0|specifier',
+            id: 'side|src/graph/symbols/file.ts|fileSymbolsOf|0|specifier',
             basis: '2e220e2ec7536bd87c82b0d1b2acf8859cdcf2e61595ab822432165c20b97fa3',
             reason: 'an import type takes only a string literal, so its text is always fixed',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf|0|node.callee.type === 'Identifier'",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf|0|node.callee.type === 'Identifier'",
             basis: '4d825f237170fbc80d635ebee67525153bbf5109b599b4fc8086c662deb432e4',
             reason: 'only an identifier callee carries a name, so another callee fails the name check as it fails this one, and this check only narrows the type',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf|0|imported',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf|0|imported',
             basis: '0381d6056543453bfade845619db54af59d6c5208074e0d049f4db80c42e0095',
             reason: 'every specifier got a target above and only a named one has an import kind, so neither check sets one apart and both only narrow the type',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf|2|specifier.type === 'ImportSpecifier'",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf|2|specifier.type === 'ImportSpecifier'",
             basis: '6f2886c3c1825d795833c07d72fcd9e60f4c7b14aa799ea798b2ce1616e49964',
             reason: 'every specifier got a target above and only a named one has an import kind, so neither check sets one apart and both only narrow the type',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf|2|'key' in target",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf|2|'key' in target",
             basis: 'a5c641d011191d723bea9107299d1845b97a405fb54c0b6756a0633a290c3b8d',
             reason: 'the record reads a missing and an empty binding alike, so setting one from an import target changes nothing and the check only narrows the type',
           },
           {
-            id: "crush|src/graph/dg/file.ts|fileDgOf|0|'key' in target",
+            id: "crush|src/graph/symbols/file.ts|fileSymbolsOf|0|'key' in target",
             basis: 'ac23693532a2afbaa5faabfc6cc97118b862a5821cc9f737cf7217ad6e3a690e',
             reason: 'the record reads a missing and an empty binding alike, so setting one from an import target changes nothing and the check only narrows the type',
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf|4|[]',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf|4|[]',
             basis: '05d5f6d34479d249e05c25844d72c5711dc056661ac82353a1c836e728375aaf',
             reason: 'a missing declaration and one with no binding both export nothing, so the empty list only spares a lookup',
           },
           {
-            id: 'crush|src/graph/dg/file.ts|fileDgOf|0|declaration',
+            id: 'crush|src/graph/symbols/file.ts|fileSymbolsOf|0|declaration',
             basis: '3a5af65b7fbe4ad04406731a8b6a14f58f50216866ad91cf0f6699f3f1cc037d',
             reason: 'a missing declaration and one with no binding both export nothing, so the empty list only spares a lookup',
           },
           {
-            id: 'tell|src/graph/dg/file.ts|fileDgOf|0|offset >= node.start',
+            id: 'tell|src/graph/symbols/file.ts|fileSymbolsOf|0|offset >= node.start',
             basis: 'c41d8d0ae443f8cfbfb0f17963e43b782af0cb43c89f67c22ec0600e8fc6dd49',
             reason: 'a module-level binding starts at its keyword or its name, never at a read, so no read sits at its first offset',
           },
@@ -317,7 +317,7 @@ describe('All File Graph Tests', () => {
     },
     () => {
       it('keeps a file that did not parse as one unparsed node', { meta: { steps: 1 } }, () => {
-        expect(fileDgOf('m.ts', '{', null)).toEqual({
+        expect(fileSymbolsOf('m.ts', '{', null)).toEqual({
           path: 'm.ts',
           nodes: [{ key: '["file","m.ts"]', file: 'm.ts', kind: 'file', name: 'm.ts', line: 1, parsed: false }],
           edges: [],

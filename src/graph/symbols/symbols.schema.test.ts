@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { reachKeyOutput } from './dg.schema.ts'
+import { reachKeyOutput } from './symbols.schema.ts'
 
 describe('All Dependency Graph Schema Tests', () => {
   describe('reachKeyOutput', () => {

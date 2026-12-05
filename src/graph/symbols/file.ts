@@ -9,14 +9,14 @@ import { bindingKey, exportKey, fileKey, functionKey } from './keys.ts'
 // An export a star passes on is not the file's own, and a binding holding a regular expression is a pattern.
 // A binding also names the imports only it reads, which go with it if it goes.
 type NodeBase = { key: string; file: string; name: string; line: number }
-export type DgFileNode = NodeBase & { kind: 'file'; parsed: boolean }
+export type SymbolFileNode = NodeBase & { kind: 'file'; parsed: boolean }
 // An export's bindings are every declaration under its name, more than one where TypeScript merges them, as a class and a namespace.
-export type DgExportNode = NodeBase & { kind: 'export'; bindings: string[]; isOwn: boolean }
-export type DgBindingNode = NodeBase & { kind: 'binding'; owner: string; isPattern: boolean; alongside: string[] }
-export type DgFunctionNode = NodeBase & { kind: 'function'; owner: string }
+export type SymbolExportNode = NodeBase & { kind: 'export'; bindings: string[]; isOwn: boolean }
+export type SymbolBindingNode = NodeBase & { kind: 'binding'; owner: string; isPattern: boolean; alongside: string[] }
+export type SymbolFunctionNode = NodeBase & { kind: 'function'; owner: string }
 // A file's namespace stands for every export it has, its own and those its stars pass on.
-export type DgNamespaceNode = NodeBase & { kind: 'namespace' }
-export type DgNode = DgFileNode | DgExportNode | DgBindingNode | DgFunctionNode | DgNamespaceNode
+export type SymbolNamespaceNode = NodeBase & { kind: 'namespace' }
+export type SymbolNode = SymbolFileNode | SymbolExportNode | SymbolBindingNode | SymbolFunctionNode | SymbolNamespaceNode
 
 // Where an edge leads: a node of the file itself, or a file or export another module names, resolved once every file is read.
 export type ImportTarget = { specifier: string; name: string | null } | { specifier: string; namespace: true }
@@ -24,16 +24,16 @@ export type Target = { key: string } | ImportTarget
 
 // One file's part of the graph, from its text and scopes alone, its imports left open, so a file whose text holds keeps it between plans.
 // It also names the modules whose every export it passes on, and the globs an `import.meta.glob` loads, by the code that loads them.
-export type FileDg = {
+export type FileSymbols = {
   path: string
-  nodes: DgNode[]
+  nodes: SymbolNode[]
   edges: { from: string; to: Target }[]
   stars: string[]
   globs: { from: string; patterns: string[] }[]
 }
 
 // A file as the plan step read it, with the scopes its walk found, or none when it did not parse.
-export type FileDgInput = { path: string; source: string; scan: { parsed: Parsed; references: Reference[]; definitions: Map<string, Node>; parameters: Set<string>; unresolved: Node[]; walked: Walked } | null }
+export type FileSymbolsInput = { path: string; source: string; scan: { parsed: Parsed; references: Reference[]; definitions: Map<string, Node>; parameters: Set<string>; unresolved: Node[]; walked: Walked } | null }
 
 const functionTypes: ReadonlySet<string> = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 
@@ -154,7 +154,7 @@ const definitionsOf = ({ references, definitions, parameters, parents }: Definit
   return new Map(references.map(({ identifier, variable }) => [identifier, definitionOf(variable)]))
 }
 
-export const fileTreeOf = (path: string, { parsed, references, definitions, parameters, unresolved, walked }: NonNullable<FileDgInput['scan']>): FileTree => {
+export const fileTreeOf = (path: string, { parsed, references, definitions, parameters, unresolved, walked }: NonNullable<FileSymbolsInput['scan']>): FileTree => {
   const { bindings, names } = bindingsOf(path, walked)
   const definitionOf = definitionsOf({ references, definitions, parameters, parents: walked.parents })
   return { ...walked, program: parsed.program, references, bindings, names, definitionOf, unresolved }
@@ -163,25 +163,25 @@ export const fileTreeOf = (path: string, { parsed, references, definitions, para
 // One file's nodes and edges: its loads, its reads of bindings and imports, `typeof` reads included, and what it exports.
 // Any read of a function, a call or a hand-off alike, reaches it, so a function passed to another is reached wherever the code passing it runs.
 // A function bound to no name, as a callback written inline, runs with the code holding it.
-export const fileDgOf = (path: string, source: string, tree: FileTree | null): FileDg => {
+export const fileSymbolsOf = (path: string, source: string, tree: FileTree | null): FileSymbols => {
   const at = locate(source)
   const lineOf = (offset: number): number => at(offset).line
-  const fileNode: DgFileNode = { key: fileKey(path), file: path, kind: 'file', name: path, line: 1, parsed: tree !== null }
-  const dg: FileDg = { path, nodes: [fileNode], edges: [], stars: [], globs: [] }
-  if (!tree) return dg
+  const fileNode: SymbolFileNode = { key: fileKey(path), file: path, kind: 'file', name: path, line: 1, parsed: tree !== null }
+  const symbols: FileSymbols = { path, nodes: [fileNode], edges: [], stars: [], globs: [] }
+  if (!tree) return symbols
 
   const edge = (from: string, to: Target): void => {
     if ('key' in to && to.key === from) return
-    dg.edges.push({ from, to })
+    symbols.edges.push({ from, to })
   }
   // TypeScript merges declarations of one name, as a class and a namespace, so each name has one export node leading to every binding declared under it.
-  const exports = new Map<string, DgExportNode>()
-  const exportOf = (name: string, line: number): DgExportNode => {
+  const exports = new Map<string, SymbolExportNode>()
+  const exportOf = (name: string, line: number): SymbolExportNode => {
     const kept = exports.get(name)
     if (kept) return kept
-    const made: DgExportNode = { key: exportKey(path, name), file: path, kind: 'export', name, line, bindings: [], isOwn: true }
+    const made: SymbolExportNode = { key: exportKey(path, name), file: path, kind: 'export', name, line, bindings: [], isOwn: true }
     exports.set(name, made)
-    dg.nodes.push(made)
+    symbols.nodes.push(made)
     return made
   }
 
@@ -190,12 +190,12 @@ export const fileDgOf = (path: string, source: string, tree: FileTree | null): F
   const ownerOf = (node: Node): string => entryAt(owners, node, 'the owner of a graph node')
 
   // Every named declaration is a binding, a function's binding leading to the function it holds.
-  const bindingNodes = new Map<Node, DgBindingNode>()
+  const bindingNodes = new Map<Node, SymbolBindingNode>()
   for (const [node, key] of bindings) {
     const held = node.type === 'VariableDeclarator' ? node.init : node
-    const made: DgBindingNode = { key, file: path, kind: 'binding', name: namesAt(node).join(', '), line: lineOf(node.start), owner: ownerOf(node), isPattern: holdsPattern(held), alongside: [] }
+    const made: SymbolBindingNode = { key, file: path, kind: 'binding', name: namesAt(node).join(', '), line: lineOf(node.start), owner: ownerOf(node), isPattern: holdsPattern(held), alongside: [] }
     bindingNodes.set(node, made)
-    dg.nodes.push(made)
+    symbols.nodes.push(made)
     if (held && functionTypes.has(held.type)) edge(key, { key: functionKey(path, held.start) })
   }
 
@@ -212,7 +212,7 @@ export const fileDgOf = (path: string, source: string, tree: FileTree | null): F
   for (const node of tree.functions) {
     const owner = ownerOf(node)
     const key = functionKey(path, node.start)
-    dg.nodes.push({ key, file: path, kind: 'function', name: '', line: lineOf(node.start), owner })
+    symbols.nodes.push({ key, file: path, kind: 'function', name: '', line: lineOf(node.start), owner })
     const parent = parents.get(node)
     // A declaration with no name is only ever a default export, which the export reaches.
     const isBound = node.type === 'FunctionDeclaration' || (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier')
@@ -361,7 +361,7 @@ export const fileDgOf = (path: string, source: string, tree: FileTree | null): F
     if (node.type === 'CallExpression' && isImportMeta(node.callee, 'glob')) {
       const [first] = node.arguments
       const patterns = first?.type === 'ArrayExpression' ? first.elements.map((element) => fixedTextOf(element)) : [fixedTextOf(first)]
-      dg.globs.push({ from: owner, patterns: patterns.filter((pattern) => pattern !== null) })
+      symbols.globs.push({ from: owner, patterns: patterns.filter((pattern) => pattern !== null) })
     }
   }
 
@@ -378,7 +378,7 @@ export const fileDgOf = (path: string, source: string, tree: FileTree | null): F
     if (item.type === 'ExportAllDeclaration') {
       edge(fileNode.key, { specifier: item.source.value, name: null })
       if (item.exported) edge(exportOf(nameOf(item.exported), lineOf(item.start)).key, { specifier: item.source.value, namespace: true })
-      else dg.stars.push(item.source.value)
+      else symbols.stars.push(item.source.value)
     }
 
     if (item.type === 'ExportDefaultDeclaration') {
@@ -442,5 +442,5 @@ export const fileDgOf = (path: string, source: string, tree: FileTree | null): F
     for (const [, made] of holders ?? []) made.alongside.push(nameOf(local))
   }
 
-  return dg
+  return symbols
 }

@@ -1,14 +1,14 @@
 import { matchesGlob } from 'node:path'
-import type { DgExportNode, DgNode, FileDg, Target } from './file.ts'
+import type { SymbolExportNode, SymbolNode, FileSymbols, Target } from './file.ts'
 import { exportKey, fileKey, namespaceKey } from './keys.ts'
 import { normalized } from './resolve.operations.ts'
 import { itemAt } from '../../utils/lookup.ts'
 
 // The project's dependency graph: each node, and the nodes each one leads to.
-export type Dg = { nodes: ReadonlyMap<string, DgNode>; edges: ReadonlyMap<string, ReadonlySet<string>> }
+export type SymbolGraph = { nodes: ReadonlyMap<string, SymbolNode>; edges: ReadonlyMap<string, ReadonlySet<string>> }
 
 // Every file's part of the graph, the files the graph starts from, an entry or a test, and how one file's specifier names another.
-export type DgInput = { files: FileDg[]; roots: ReadonlyMap<string, 'entry' | 'test'>; resolve: (from: string, specifier: string) => string | null }
+export type SymbolGraphInput = { files: FileSymbols[]; roots: ReadonlyMap<string, 'entry' | 'test'>; resolve: (from: string, specifier: string) => string | null }
 
 // Every node the edges lead to from the starts, the starts included.
 export const reachedFrom = (edges: ReadonlyMap<string, Iterable<string>>, starts: string[], canEnter?: (key: string) => boolean): Set<string> => {
@@ -27,9 +27,9 @@ export const reachedFrom = (edges: ReadonlyMap<string, Iterable<string>>, starts
 
 // The whole project's graph joined from every file's part.
 // A file's namespace stands for all of its exports, and an entry's every export is reached, since the runtime calls it.
-export const dgOf = ({ files, roots, resolve }: DgInput): Dg => {
+export const symbolGraphOf = ({ files, roots, resolve }: SymbolGraphInput): SymbolGraph => {
   const byPath = new Map(files.map((file) => [file.path, file]))
-  const nodes = new Map<string, DgNode>()
+  const nodes = new Map<string, SymbolNode>()
   const edges = new Map<string, Set<string>>()
   const edge = (from: string, to: string): void => {
     const out = edges.get(from) ?? new Set()
@@ -70,7 +70,7 @@ export const dgOf = ({ files, roots, resolve }: DgInput): Dg => {
   }
 
   // A file's own export names, before any star passes others on.
-  const ownNamesOf = (file: FileDg): string[] => file.nodes.flatMap((node) => (node.kind === 'export' ? [node.name] : []))
+  const ownNamesOf = (file: FileSymbols): string[] => file.nodes.flatMap((node) => (node.kind === 'export' ? [node.name] : []))
   // A file's namespace reaches every export it has, its own and those its stars pass on, each file's names found once.
   // A star of a module outside the project passes nothing on.
   // Each file's names are its own and every name but the default of each file its stars reach at any depth.
@@ -135,7 +135,7 @@ export const dgOf = ({ files, roots, resolve }: DgInput): Dg => {
     for (const name of itemAt(namesAt, at)) {
       const key = exportKey(path, name)
       if (!nodes.has(key)) {
-        const passed: DgExportNode = { key, file: path, kind: 'export', name, line: 1, bindings: [], isOwn: false }
+        const passed: SymbolExportNode = { key, file: path, kind: 'export', name, line: 1, bindings: [], isOwn: false }
         nodes.set(key, passed)
       }
       edge(namespaceKey(path), key)

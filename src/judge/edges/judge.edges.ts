@@ -1,6 +1,6 @@
 import { getExportCalls } from '../../record/edges/calls.db.ts'
 import type { ExportCallOutput } from '../../capture/capture.schema.ts'
-import type { ReachEdgeOutput, ReachNodeOutput } from '../../graph/dg/dg.schema.ts'
+import type { ReachEdgeOutput, ReachNodeOutput } from '../../graph/symbols/symbols.schema.ts'
 import type { PlanInput } from '../../instrument/instrument.schema.ts'
 import { marked, settled } from '../../record/edges/markers.db.ts'
 import { getCandidates, getMergeBasis, setCandidates } from '../../record/edges/merge.db.ts'

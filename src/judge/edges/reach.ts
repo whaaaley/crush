@@ -2,8 +2,8 @@ import { isAbsolute, join, relative } from 'node:path'
 import { referencesOf } from '../../graph/cfg/paths.ts'
 import type { CrushError } from '../../utils/errors.ts'
 import type { Safe } from '../../utils/safe.ts'
-import { dgOf } from '../../graph/dg/dg.ts'
-import { type FileDg, fileDgOf, type FileDgInput, fileTreeOf, fileWalkOf } from '../../graph/dg/file.ts'
+import { symbolGraphOf } from '../../graph/symbols/symbols.ts'
+import { type FileSymbols, fileSymbolsOf, type FileSymbolsInput, fileTreeOf, fileWalkOf } from '../../graph/symbols/file.ts'
 import { type Runners, runnersOf } from '../../graph/unused/tests.ts'
 import { type Reach, reachChangesOf, reachOf, unusedOf } from '../../graph/unused/unused.ts'
 import { getReachEdges, getReachNodes, setReachChanges } from '../../record/edges/reach.db.ts'
@@ -49,14 +49,14 @@ export const reachPathsOf = (root: string, jsx: boolean, tests: ReadonlySet<stri
 }
 
 // One file as the plan read it: its part of the graph, and for a test file the tests it runs.
-export type FileRead = { dg: FileDg; runners: Runners | null }
+export type FileRead = { symbols: FileSymbols; runners: Runners | null }
 
 export type ReachCache = { facts: Map<string, { hash: string; read: FileRead }>; last: Reach | null }
 
 export const reachCacheOf = (): ReachCache => ({ facts: new Map(), last: null })
 
 // What the plan step already scanned of each planned source.
-export type ReachScan = NonNullable<FileDgInput['scan']>
+export type ReachScan = NonNullable<FileSymbolsInput['scan']>
 export type Scanned = ReadonlyMap<string, ReachScan>
 
 export type ResolveImport = (id: string, importer: string) => Promise<{ id: string } | null>
@@ -95,7 +95,7 @@ const factsIn = ({ paths, texts, hashes, scanned, cache }: FactsInInput): Safe<{
       continue
     }
 
-    const scanOf = (): Safe<FileDgInput['scan'], CrushError> => {
+    const scanOf = (): Safe<FileSymbolsInput['scan'], CrushError> => {
       const { data: parsed } = parse(source, path)
       // A file that fails to parse is still a node of the graph, with no scan.
       if (!parsed) return { data: null, error: null }
@@ -108,7 +108,7 @@ const factsIn = ({ paths, texts, hashes, scanned, cache }: FactsInInput): Safe<{
     if (error) return { data: null, error }
     if (scan) scans.set(path, scan)
     const tree = scan && fileTreeOf(path, scan)
-    const made = { dg: fileDgOf(path, source, tree), runners: tests.has(path) ? runnersOf(path, tree) : null }
+    const made = { symbols: fileSymbolsOf(path, source, tree), runners: tests.has(path) ? runnersOf(path, tree) : null }
     cache.facts.set(path, { hash, read: made })
     facts.push(made)
   }
@@ -126,7 +126,7 @@ export const projectResolverOf = async ({ root, paths, texts, hashes, resolveImp
     path,
     specs: [...entryAt(texts, path, 'the planning component').matchAll(componentImportPattern)].flatMap(([, , specifier]) => specifier ?? []),
   }))
-  const imports = [...facts.map(({ dg }) => ({ path: dg.path, specs: [...dg.stars, ...dg.edges.flatMap(({ to }) => ('specifier' in to ? [to.specifier] : []))] })), ...components]
+  const imports = [...facts.map(({ symbols }) => ({ path: symbols.path, specs: [...symbols.stars, ...symbols.edges.flatMap(({ to }) => ('specifier' in to ? [to.specifier] : []))] })), ...components]
   const resolved = new Map(
     await Promise.all(
       imports.flatMap(({ path, specs }) => {
@@ -150,14 +150,14 @@ export const setReached = ({ root, record, entries, resolver, cache, testFiles, 
   const { facts, resolve, fromComponents } = resolver
   const entryFiles = new Set([...resolveEntryPaths(root, entries), ...fromComponents])
   const roots = new Map<string, 'entry' | 'test'>()
-  for (const path of facts.map(({ dg }) => dg.path)) {
+  for (const path of facts.map(({ symbols }) => symbols.path)) {
     if (testFiles.has(path)) roots.set(path, 'test')
     else if (entryFiles.has(path) || configFilePattern.test(path)) roots.set(path, 'entry')
   }
 
-  const dg = dgOf({ files: facts.map((read) => read.dg), roots, resolve })
-  const runners = new Map(facts.flatMap((read) => (read.runners && roots.get(read.dg.path) === 'test' ? [[read.dg.path, read.runners] as const] : [])))
-  const reach = reachOf(dg, unusedOf({ dg, roots, runners }))
+  const symbols = symbolGraphOf({ files: facts.map((read) => read.symbols), roots, resolve })
+  const runners = new Map(facts.flatMap((read) => (read.runners && roots.get(read.symbols.path) === 'test' ? [[read.symbols.path, read.runners] as const] : [])))
+  const reach = reachOf(symbols, unusedOf({ symbols, roots, runners }))
   const changes = reachChangesOf(cache.last ?? { nodes: getReachNodes(record), edges: getReachEdges(record) }, reach)
   write(() => setReachChanges(record, changes))
   cache.last = reach

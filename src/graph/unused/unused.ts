@@ -1,7 +1,7 @@
 import type { reachAsks, reachKinds } from '../../crush.tables.ts'
-import { type Dg, reachedFrom } from '../dg/dg.ts'
-import type { DgBindingNode, DgNode } from '../dg/file.ts'
-import { fileKey, namespaceKey } from '../dg/keys.ts'
+import { type SymbolGraph, reachedFrom } from '../symbols/symbols.ts'
+import type { SymbolBindingNode, SymbolNode } from '../symbols/file.ts'
+import { fileKey, namespaceKey } from '../symbols/keys.ts'
 import type { Runners } from './tests.ts'
 
 // What the graph asks of a node: to remove what nothing reaches, to drop the `export` only its own file needs, to test a pattern exported to be tested, or to remove what only tests reach with its tests.
@@ -21,23 +21,23 @@ export type Unused = {
 // The questions, and the tests that read each exported pattern, asked about or not, which a removal keeps one of.
 export type UnusedOutput = { unused: Unused[]; patternTests: Map<string, string[]> }
 
-export type UnusedInput = { dg: Dg; roots: ReadonlyMap<string, 'entry' | 'test'>; runners: ReadonlyMap<string, Runners> }
+export type UnusedInput = { symbols: SymbolGraph; roots: ReadonlyMap<string, 'entry' | 'test'>; runners: ReadonlyMap<string, Runners> }
 
 // Matches a path inside a fixtures folder, whose files a test reads as data rather than runs.
 export const fixturePattern = /(^|\/)fixtures\//
 
 // The node every key the graph names stands for; a key it never made is a bug, which reads as a node of no file.
-const noNode: DgNode = { kind: 'file', key: '', file: '', name: '', line: 0, parsed: false }
+const noNode: SymbolNode = { kind: 'file', key: '', file: '', name: '', line: 0, parsed: false }
 
 // What the entries and tests leave unused, each question holding applied alone.
-export const unusedOf = ({ dg, roots, runners: declared }: UnusedInput): UnusedOutput => {
-  const { nodes, edges } = dg
-  const nodeAt = (key: string): DgNode => nodes.get(key) ?? noNode
+export const unusedOf = ({ symbols, roots, runners: declared }: UnusedInput): UnusedOutput => {
+  const { nodes, edges } = symbols
+  const nodeAt = (key: string): SymbolNode => nodes.get(key) ?? noNode
   const startsOf = (root: 'entry' | 'test'): string[] => [...roots].filter(([, kind]) => kind === root).map(([path]) => fileKey(path))
   const fromTests = reachedFrom(edges, startsOf('test'))
   const fromEntries = reachedFrom(edges, startsOf('entry'))
   const reached = new Set([...fromEntries, ...fromTests])
-  const bindingAt = (key: string): DgBindingNode | null => {
+  const bindingAt = (key: string): SymbolBindingNode | null => {
     const node = nodeAt(key)
     return node.kind === 'binding' ? node : null
   }
@@ -48,7 +48,7 @@ export const unusedOf = ({ dg, roots, runners: declared }: UnusedInput): UnusedO
   const isInTests = (key: string): boolean => roots.get(nodeAt(key).file) === 'test'
 
   // Who names each node, reached or not, apart from a namespace listing its own file's exports.
-  const namedBy = new Map<string, DgNode[]>()
+  const namedBy = new Map<string, SymbolNode[]>()
   for (const [from, out] of edges) {
     const namer = nodeAt(from)
     if (namer.kind === 'namespace') continue
@@ -60,7 +60,7 @@ export const unusedOf = ({ dg, roots, runners: declared }: UnusedInput): UnusedO
   }
   // An export a star passes on is no namer of its own, so it names its source only while something reads that name through it, by member or through the barrel's whole namespace.
   // The walk keeps its own stack, so a chain of barrels longer than the call stack is walked whole, and past the first star any namer holds the name.
-  const isNamedFrom = (key: string, isElsewhere: (from: DgNode) => boolean): boolean => {
+  const isNamedFrom = (key: string, isElsewhere: (from: SymbolNode) => boolean): boolean => {
     const seen = new Set<string>()
     const pending: string[] = []
     for (const from of namedBy.get(key) ?? []) {
@@ -81,26 +81,26 @@ export const unusedOf = ({ dg, roots, runners: declared }: UnusedInput): UnusedO
     return false
   }
   // A question must hold applied alone, so nothing is asked of a node something still names, even unreached code, which is asked about first.
-  const askOf = (node: DgNode): ReachAsk => {
+  const askOf = (node: SymbolNode): ReachAsk => {
     // A test's own code is the check, and a fixture is the data it reads, so neither is asked to go, and a file that did not parse is recorded but never asked about.
     if (roots.get(node.file) === 'test' || fixturePattern.test(node.file) || !isParsed(node.file)) return 'none'
-    const isOtherFile = (from: DgNode): boolean => from.file !== node.file
+    const isOtherFile = (from: SymbolNode): boolean => from.file !== node.file
     // Code only tests reach goes with those tests, so only a namer outside the tests holds it.
-    const isOutsideTests = (from: DgNode): boolean => isOtherFile(from) && roots.get(from.file) !== 'test'
+    const isOutsideTests = (from: SymbolNode): boolean => isOtherFile(from) && roots.get(from.file) !== 'test'
     const isTestOnly = !fromEntries.has(node.key) && fromTests.has(node.key)
     if (node.kind === 'file' && isTestOnly) return isNamedFrom(node.key, isOutsideTests) ? 'none' : 'tests'
     // An entry is reached from itself, and a test returned above.
     if (node.kind === 'file') return reached.has(node.key) || isNamedFrom(node.key, isOtherFile) ? 'none' : 'remove'
     if (!reached.has(fileKey(node.file))) return 'none'
     // An export leads only to a binding of its own file, so any export naming a binding is that binding's own.
-    const isNotExport = (from: DgNode): boolean => from.kind !== 'export'
+    const isNotExport = (from: SymbolNode): boolean => from.kind !== 'export'
     // Anything naming a binding holds it, its own export, each of several merged declarations' export, or a reader, and none of these is an export a star passes on.
     if (node.kind === 'binding') return !reached.has(node.owner) || namedBy.has(node.key) ? 'none' : 'remove'
     if (node.kind !== 'export' || !node.isOwn) return 'none'
     // A name merged from several declarations is used while any one of them is.
     const { bindings } = node
     const isReached = bindings.some((binding) => reached.has(binding))
-    const isNamedOutside = (isElsewhere: (from: DgNode) => boolean): boolean => bindings.some((binding) => isNamedFrom(binding, isElsewhere))
+    const isNamedOutside = (isElsewhere: (from: SymbolNode) => boolean): boolean => bindings.some((binding) => isNamedFrom(binding, isElsewhere))
     // An export of a file only tests reach is asked with its file, and one whose code the entries run, as a pattern exported to be tested, is no test-only code.
     if (isTestOnly) {
       // Whatever the entries run that reaches the binding names it, which the hold below sees.
@@ -182,10 +182,10 @@ export const unusedOf = ({ dg, roots, runners: declared }: UnusedInput): UnusedO
   }
   // The tests reaching code only tests reach, split into those reaching nothing else outside the tests, which go with it, and those also reaching live code, which only drop it.
   // Each file's nodes, grouped once, since a question of a file reads its own nodes alone.
-  let nodesByFile: Map<string, DgNode[]> | null = null
+  let nodesByFile: Map<string, SymbolNode[]> | null = null
   // A test file whose own top level reads the code, as a table of cases, drops it there rather than in any one test, so the holders at a test file's top level are listed once with what they name.
-  let testTopLevel: [DgNode, ReadonlySet<string>][] | null = null
-  const testTopLevelOf = (): [DgNode, ReadonlySet<string>][] => {
+  let testTopLevel: [SymbolNode, ReadonlySet<string>][] | null = null
+  const testTopLevelOf = (): [SymbolNode, ReadonlySet<string>][] => {
     if (testTopLevel) return testTopLevel
     testTopLevel = []
     for (const [from, out] of edges) {
@@ -196,7 +196,7 @@ export const unusedOf = ({ dg, roots, runners: declared }: UnusedInput): UnusedO
 
     return testTopLevel
   }
-  const testsOf = (node: DgNode): Pick<Unused, 'onlyTests' | 'sharedTests' | 'unnamedTests'> => {
+  const testsOf = (node: SymbolNode): Pick<Unused, 'onlyTests' | 'sharedTests' | 'unnamedTests'> => {
     nodesByFile ??= Map.groupBy(nodes.values(), ({ file }) => file)
     // A file's code is everything it declares, an export's what the export leads to, less what the entries still run.
     const led = node.kind === 'file' ? (nodesByFile.get(node.file) ?? []).map(({ key }) => key) : [...reachedFrom(edges, [node.key])]
@@ -279,14 +279,14 @@ export type ReachEdge = { fromKey: string; toKey: string }
 export type Reach = { nodes: ReachNode[]; edges: ReachEdge[] }
 
 // The graph and its questions as the record's rows, each list joined by `, ` for imports and by lines for tests.
-export const reachOf = (dg: Dg, { unused, patternTests }: UnusedOutput): Reach => {
+export const reachOf = (symbols: SymbolGraph, { unused, patternTests }: UnusedOutput): Reach => {
   const asked = new Map(unused.map((each) => [each.key, each]))
   const parsedOf = (file: string): boolean => {
-    const node = dg.nodes.get(fileKey(file))
+    const node = symbols.nodes.get(fileKey(file))
     return node?.kind === 'file' && node.parsed
   }
   return {
-    nodes: [...dg.nodes.values()].map((node) => {
+    nodes: [...symbols.nodes.values()].map((node) => {
       const question = asked.get(node.key)
       return {
         key: node.key,
@@ -303,7 +303,7 @@ export const reachOf = (dg: Dg, { unused, patternTests }: UnusedOutput): Reach =
         patternTests: (patternTests.get(node.key) ?? []).join('\n'),
       }
     }),
-    edges: [...dg.edges].flatMap(([fromKey, out]) => [...out].map((toKey) => ({ fromKey, toKey }))),
+    edges: [...symbols.edges].flatMap(([fromKey, out]) => [...out].map((toKey) => ({ fromKey, toKey }))),
   }
 }
 

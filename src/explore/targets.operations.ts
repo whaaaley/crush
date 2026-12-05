@@ -1,6 +1,6 @@
-import { encodeReachKey } from '../graph/dg/keys.ts'
+import { encodeReachKey } from '../graph/symbols/keys.ts'
 import { unitFieldsOf } from '../record/record.operations.ts'
-import { reachedFrom } from '../graph/dg/dg.ts'
+import { reachedFrom } from '../graph/symbols/symbols.ts'
 
 // Matches an edges folder, which Explore excludes from search.
 export const edgesPathPattern = /(^|\/)edges\//

@@ -120,7 +120,7 @@ describe('sourcesIn', () => {
     const hashes = new Map([...texts].map(([path, source]) => [path, hashOf(source)]))
     const { facts } = dataOf(await projectResolverOf({ root, paths, texts, hashes, resolveImport: async () => null, scanned: new Map(), cache: reachCacheOf() }))
     rmSync(root, { recursive: true, force: true })
-    expect({ planned, traced, reached: facts.map(({ dg }) => dg.path) }).toEqual({ planned: ['a.justify.ts', 'a.ts'], traced: true, reached: ['a.justify.ts', 'a.ts', 'fixtures/a.justify.ts'] })
+    expect({ planned, traced, reached: facts.map(({ symbols }) => symbols.path) }).toEqual({ planned: ['a.justify.ts', 'a.ts'], traced: true, reached: ['a.justify.ts', 'a.ts', 'fixtures/a.justify.ts'] })
   })
 
   it("plans a project's own sources, never a tool's config file such as vite.config.ts", { meta: { steps: 0 } }, () => {
