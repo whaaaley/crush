@@ -15,8 +15,7 @@ it('records one baseline before judgment and reads questions without running tes
   const plugin = join(import.meta.dirname, 'plugin.ts')
   const recordPath = recordPathOf(root)
   const run = (command: string): { status: number | null; output: string } => {
-    const reporter = command === 'questions' || command === 'stresses' ? [] : ['--reporter', join(import.meta.dirname, 'completion.reporter.ts')]
-    const { status, stdout, stderr, error } = spawnSync('vp', ['test', '--run', '--mode', command, '--project', command, ...reporter], { cwd: root, encoding: 'utf8', timeout: 30_000 })
+    const { status, stdout, stderr, error } = spawnSync('vp', ['test', '--run', '--mode', command, '--project', command], { cwd: root, encoding: 'utf8', timeout: 30_000 })
     expect(error).toBeUndefined()
     return { status, output: stdout + stderr }
   }
@@ -32,7 +31,8 @@ it('records one baseline before judgment and reads questions without running tes
       [
         `import { judgeProject, questionsProject, recordProject, stressesProject } from ${JSON.stringify(plugin)}`,
         'const projects = { judge: judgeProject, questions: questionsProject, record: recordProject, stresses: stressesProject }',
-        "export default ({mode}) => ({ test: { projects: [projects[mode]({ root: import.meta.dirname, include: ['src/*.test.ts'], entries: ['src/sign.ts'], steps: false })] } })",
+        `const reporters = { judge: [[${JSON.stringify(join(import.meta.dirname, 'completion.reporter.ts'))}, { timings: true }]], record: [[${JSON.stringify(join(import.meta.dirname, 'completion.reporter.ts'))}, { timings: true }]] }`,
+        "export default ({mode}) => ({ test: { reporters: reporters[mode] ?? ['default'], projects: [projects[mode]({ root: import.meta.dirname, include: ['src/*.test.ts'], entries: ['src/sign.ts'], steps: false })] } })",
       ].join('\n'),
     )
     writeFileSync(join(root, 'src/sign.ts'), 'export const sign = (value: number): string => value > 0 ? "positive" : "other"\n')

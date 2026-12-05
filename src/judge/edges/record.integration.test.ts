@@ -45,13 +45,14 @@ const recordAt = (root: string, forks: readonly ForkPlugin[], settings: object =
     "import { defineConfig } from 'vite-plus'",
     `import { judgeProject, questionsProject, recordProject } from ${JSON.stringify(join(import.meta.dirname, 'plugin.ts'))}`,
     '',
-    `export default defineConfig({ test: { projects: [judgeProject, questionsProject, recordProject].map((factory) => factory({ root: import.meta.dirname, include: ['src/**/*.test.ts'], entries: [], forks: ${JSON.stringify(forks)}, ...${JSON.stringify(settings)} })) } })`,
+    // The judge run asks the completion reporter for its timing line, which tests read reruns from.
+    `const timed = [[${JSON.stringify(join(import.meta.dirname, 'completion.reporter.ts'))}, { timings: true }]]`,
+    `export default defineConfig(({ mode }) => ({ test: { reporters: mode === 'judge' ? timed : ['default'], projects: [judgeProject, questionsProject, recordProject].map((factory) => factory({ root: import.meta.dirname, include: ['src/**/*.test.ts'], entries: [], forks: ${JSON.stringify(forks)}, ...${JSON.stringify(settings)} })) } }))`,
     '',
   ]
   writeFileSync(join(root, 'vite.config.ts'), config.join('\n'))
   const runs = ['judge', 'questions'].map((project) => {
-    const reporter = project === 'judge' ? ['--reporter', join(import.meta.dirname, 'completion.reporter.ts')] : []
-    return spawnSync('vp', ['test', '--run', '--project', project, ...reporter], { cwd: root, encoding: 'utf8', timeout: recordMs, maxBuffer: outputBytes })
+    return spawnSync('vp', ['test', '--run', '--mode', project, '--project', project], { cwd: root, encoding: 'utf8', timeout: recordMs, maxBuffer: outputBytes })
   })
   return {
     root,
