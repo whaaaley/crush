@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import { basisOf, basisPropertyPattern, duplicateOf, justifiedOf, refreshedSourceOf } from './justify.operations.ts'
+import { basisOf, duplicateOf, justifiedOf, refreshedSourceOf } from './justify.operations.ts'
 
 const id = "reach|src/a.ts|f|0|x = ''"
 const question = { id, file: 'src/a.ts', sites: ['s1'] }
@@ -75,20 +75,13 @@ describe('duplicateOf', () => {
   })
 })
 
-describe('basisPropertyPattern', () => {
-  it('matches a bare or quoted basis key holding refresh, never a hash', { meta: { steps: 0 } }, () => {
-    // Assert
-    expect([`basis: 'refresh'`, `"basis": "refresh"`, `basis: '${'0'.repeat(64)}'`].map((text) => basisPropertyPattern.test(text))).toEqual([true, true, false])
-  })
-})
-
 describe('refreshedSourceOf', () => {
   it('sets the refresh basis of the entry naming the id, keeping its quotes', { meta: { steps: 0 } }, () => {
     // Arrange
     const source = `describe('f', { meta: { justifies: [{ id: "${id}", basis: 'refresh', reason: 'Kept.' }] } }, () => {})`
 
     // Act
-    const refreshed = refreshedSourceOf({ source, id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
 
     // Assert
     expect(refreshed).toBe(source.replace('refresh', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'))
@@ -96,10 +89,10 @@ describe('refreshedSourceOf', () => {
 
   it('sets a JSON-quoted basis key', { meta: { steps: 0 } }, () => {
     // Arrange
-    const source = `[${JSON.stringify({ id, basis: 'refresh', reason: 'Kept.' })}]`
+    const source = `f({ meta: { justifies: [${JSON.stringify({ id, basis: 'refresh', reason: 'Kept.' })}] } })`
 
     // Act
-    const refreshed = refreshedSourceOf({ source, id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
 
     // Assert
     expect(refreshed).toBe(source.replace('refresh', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'))
@@ -109,21 +102,79 @@ describe('refreshedSourceOf', () => {
     // Arrange
     const other = JSON.stringify({ id: 'call|src/a.ts|g|0|g', basis: 'refresh', reason: 'Other.' })
     const mine = JSON.stringify({ id, basis: 'refresh', reason: 'Kept.' })
-    const source = `[${other}, ${mine}]`
+    const source = `f({ meta: { justifies: [${other}, ${mine}] } })`
 
     // Act
-    const refreshed = refreshedSourceOf({ source, id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
 
     // Assert
-    expect(refreshed).toBe(`[${other}, ${mine.replace('refresh', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')}]`)
+    expect(refreshed).toBe(`f({ meta: { justifies: [${other}, ${mine.replace('refresh', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')}] } })`)
+  })
+
+  it('sets the basis of an entry whose id holds braces', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const braced = 'tell|src/a.ts|f|0|{}'
+    const source = `f({ meta: { justifies: [${JSON.stringify({ id: braced, basis: 'refresh', reason: 'Kept.' })}] } })`
+
+    // Act
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id: braced, basis: 'a'.repeat(64) })
+
+    // Assert
+    expect(refreshed).toBe(source.replace('refresh', 'a'.repeat(64)))
+  })
+
+  it('sets the basis property, never basis text inside the reason', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const source = `f({ meta: { justifies: [{ id: "${id}", reason: "kept since basis: 'refresh' reads oddly", basis: 'refresh' }] } })`
+
+    // Act
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id, basis: 'a'.repeat(64) })
+
+    // Assert
+    expect(refreshed).toBe(`f({ meta: { justifies: [{ id: "${id}", reason: "kept since basis: 'refresh' reads oddly", basis: '${'a'.repeat(64)}' }] } })`)
+  })
+
+  it('sets the justification, never a fixture shaped like one before it', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const entry = JSON.stringify({ id, basis: 'refresh', reason: 'Kept.' })
+    const source = `const fixture = { meta: { justifies: [${entry}] } }\ndescribe('f', { meta: { justifies: [${entry}] } }, () => {})`
+
+    // Act
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id, basis: 'a'.repeat(64) })
+
+    // Assert
+    expect(refreshed).toBe(`const fixture = { meta: { justifies: [${entry}] } }\ndescribe('f', { meta: { justifies: [${entry.replace('refresh', 'a'.repeat(64))}] } }, () => {})`)
+  })
+
+  it('reads a TSX test file holding JSX', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const source = `const view = <div />\ndescribe('f', { meta: { justifies: [{ id: "${id}", basis: 'refresh', reason: 'Kept.' }] } }, () => {})`
+
+    // Act
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.tsx', id, basis: 'a'.repeat(64) })
+
+    // Assert
+    expect(refreshed).toBe(source.replace('refresh', 'a'.repeat(64)))
+  })
+
+  it('answers null when two entries name the id', { meta: { steps: 0 } }, () => {
+    // Arrange
+    const entry = JSON.stringify({ id, basis: 'refresh', reason: 'Kept.' })
+    const source = `describe('f', { meta: { justifies: [${entry}] } }, () => {})\ndescribe('g', { meta: { justifies: [${entry}] } }, () => {})`
+
+    // Act
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id, basis: 'a'.repeat(64) })
+
+    // Assert
+    expect(refreshed).toBeNull()
   })
 
   it('answers null when the entry naming the id holds a hash rather than refresh', { meta: { steps: 0 } }, () => {
     // Arrange
-    const source = `[${JSON.stringify({ id, basis: '0'.repeat(64), reason: 'Kept.' })}]`
+    const source = `f({ meta: { justifies: [${JSON.stringify({ id, basis: '0'.repeat(64), reason: 'Kept.' })}] } })`
 
     // Act
-    const refreshed = refreshedSourceOf({ source, id, basis: 'a'.repeat(64) })
+    const refreshed = refreshedSourceOf({ source, path: 'a.test.ts', id, basis: 'a'.repeat(64) })
 
     // Assert
     expect(refreshed).toBeNull()
@@ -131,7 +182,7 @@ describe('refreshedSourceOf', () => {
 
   it('answers null when no entry names the id', { meta: { steps: 0 } }, () => {
     // Act
-    const refreshed = refreshedSourceOf({ source: '[]', id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
+    const refreshed = refreshedSourceOf({ source: 'f({ meta: { justifies: [] } })', path: 'a.test.ts', id, basis: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
 
     // Assert
     expect(refreshed).toBeNull()

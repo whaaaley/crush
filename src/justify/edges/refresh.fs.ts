@@ -16,7 +16,7 @@ type RefreshEntryInput = {
 export const refreshEntry = ({ root, id, position, basis }: RefreshEntryInput): string | null => {
   const [file] = positionInput.parse(JSON.parse(position))
   const path = join(root, file)
-  const refreshed = refreshedSourceOf({ source: readFileSync(path, 'utf8'), id, basis })
+  const refreshed = refreshedSourceOf({ source: readFileSync(path, 'utf8'), path: file, id, basis })
   if (refreshed === null) return `no literal entry in ${file} names it, so set its basis by hand`
   writeFileSync(path, refreshed)
 

@@ -28,6 +28,7 @@ const stepsOf = ({ command, isPassed, isRelated, open }: HintsInput): Steps => {
   if (command === 'judge' && !isPassed) return { next: `step 2 of 3, judge: fix each failure printed above these lines, then run \`vp run judge${scope}\` again`, dont: [unedited] }
   if (command === 'judge') return { next: `step 3 of 3, questions: run \`vp run questions${scope}\` and answer each question from the top`, dont: ['answer from an earlier report, since judging may have settled or opened questions'] }
   if (command === 'explore') return { next: `step 3 of 3, questions: run \`vp run questions${scope}\` to read explore's findings with the other questions`, dont: ["gate a release on explore's findings, since explore is experimental"] }
+  if (!isPassed && !open) return { next: `step 3 of 3, questions: fix each failure printed above these lines, then run \`vp run questions${scope}\` again`, dont: [unedited] }
   if (!open) return { next: 'done: 0 questions are open; run `vp run judge:redundant` to find tests another test already catches', dont: ['add a test no question asked for'] }
 
   return {

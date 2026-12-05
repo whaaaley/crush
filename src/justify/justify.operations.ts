@@ -1,4 +1,5 @@
 import { hashOf } from '../record/record.operations.ts'
+import { type Node, parse, walk } from '../utils/ast.ts'
 import { entryAt } from '../utils/lookup.ts'
 import type { Justification, LocatedJustification } from './justify.schema.ts'
 
@@ -46,25 +47,42 @@ export const justifiedOf = ({ entries, questions, sourceHashes, bases }: Justifi
   return output
 }
 
-// Matches an entry's basis property, its key bare or quoted and its value `refresh` in any quote.
-export const basisPropertyPattern = /(["']?basis["']?\s*:\s*)(["'`])refresh\2/
+type RefreshInput = { source: string; path: string; id: string; basis: string }
 
-type RefreshInput = { source: string; id: string; basis: string }
+// A string written as a quoted literal or a template with no substitutions, the two forms an entry's id and basis take.
+const textOf = (node: Node): string | null => {
+  if (node.type === 'Literal') return typeof node.value === 'string' ? node.value : null
+  if (node.type !== 'TemplateLiteral' || node.expressions.length) return null
+  const [quasi] = node.quasis
+
+  return quasi ? quasi.value.cooked : null
+}
+
+const keyOf = (node: Node): string | null => (node.type === 'Identifier' ? node.name : textOf(node))
 
 // The test file's source with the `refresh` basis of the one entry naming the id set to the given one, or null when no such entry names it.
-// The entry runs from the brace before the id's string to the brace after it, so a reason holding a brace before the basis ends it early.
-export const refreshedSourceOf = ({ source, id, basis }: RefreshInput): string | null => {
-  const at = [JSON.stringify(id), `'${id}'`, `\`${id}\``].map((literal) => source.indexOf(literal)).find((index) => index >= 0)
-  if (at === undefined) return null
-  const start = source.lastIndexOf('{', at)
-  const end = source.indexOf('}', at)
-  if (start < 0 || end < 0) return null
-  const entry = source.slice(start, end)
-  const match = basisPropertyPattern.exec(entry)
-  if (!match) return null
-  const [, key, quote] = match
+// The entry is found in the parsed source as an element of a call's `meta.justifies` array, so braces or basis text inside a string, or a fixture shaped like an entry, never move it.
+export const refreshedSourceOf = ({ source, path, id, basis }: RefreshInput): string | null => {
+  const { data: parsed, error } = parse(source, path)
+  if (error) return null
+  const spans: { start: number; end: number }[] = []
+  walk(parsed.program, ({ node, parent, ancestors }) => {
+    if (node.type !== 'ObjectExpression' || parent.type !== 'ArrayExpression') return
+    const holder = ancestors.at(-2)
+    const meta = ancestors.at(-4)
+    if (holder?.type !== 'Property' || keyOf(holder.key) !== 'justifies') return
+    if (meta?.type !== 'Property' || keyOf(meta.key) !== 'meta') return
+    if (ancestors.at(-6)?.type !== 'CallExpression') return
+    const values = new Map(node.properties.flatMap((property) => (property.type === 'Property' && !property.computed ? [[keyOf(property.key), property.value] as const] : [])))
+    const named = values.get('id')
+    const held = values.get('basis')
+    if (named && held && textOf(named) === id && textOf(held) === 'refresh') spans.push(held)
+  })
+  // Two entries naming one id leave the one to write unknown, so neither is written.
+  const [span, second] = spans
+  if (!span || second) return null
 
-  return source.slice(0, start) + entry.replace(basisPropertyPattern, `${key}${quote}${basis}${quote}`) + source.slice(end)
+  return source.slice(0, span.start + 1) + basis + source.slice(span.end - 1)
 }
 
 export const duplicateOf = (entries: LocatedJustification[]): { id: string; paths: [string, string] } | null => {

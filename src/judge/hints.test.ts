@@ -81,6 +81,14 @@ describe('hintLinesOf', () => {
     expect(lastOf(lines)).toBe('next: done: 0 questions are open; run `vp run judge:redundant` to find tests another test already catches')
   })
 
+  it('ends a failed questions run with no question open with fixing its failures, never done', { meta: { steps: 0 } }, () => {
+    // Act
+    const lines = hintLinesOf({ command: 'questions', isPassed: false, isRelated: false, open: 0 })
+
+    // Assert
+    expect(lastOf(lines)).toBe('next: step 3 of 3, questions: fix each failure printed above these lines, then run `vp run questions` again')
+  })
+
   it("puts the command's hint and the skill line before the steps", { meta: { steps: 0 } }, () => {
     // Act
     const lines = hintLinesOf({ command: 'judge', isPassed: true, isRelated: false, open: 0 })
