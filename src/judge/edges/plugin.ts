@@ -537,6 +537,14 @@ export const judgeProject = (input: CrushProjectsInput): CrushProject => {
   }
 }
 
+type PluginProjectInput = CrushProjectsInput & { name: string; coordinator: string }
+
+// Another plugin's command, as explore's own is: its coordinator test runs under the plugin's mode against the planned record, with the counters loaded.
+export const pluginProject = ({ name, coordinator, ...options }: PluginProjectInput): CrushProject => {
+  const project = exploreProject(options)
+  return { ...project, test: { ...project.test, name, root: options.root, include: [coordinator], exclude: [] } }
+}
+
 export const exploreProject = ({ root, include, exclude, entries, jsx = false, removableTests = 'all', steps = true, forks = [], mutation: written = {}, explore = {} }: CrushProjectsInput): CrushProject => {
   const plugins = forkPluginsInput.parse(forks)
   const mutation = mutationSettingsInput.parse(written)

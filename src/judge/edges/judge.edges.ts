@@ -16,7 +16,7 @@ import { clearVerified, getCheckedCandidatesNullable, getVerified, setVerified }
 import type { CrushError } from '../../utils/errors.ts'
 import type { Safe } from '../../utils/safe.ts'
 import type { Candidate, Hold, Judged, Verified } from '../judge.schema.ts'
-import { getFindings, getSeeds, type Finding } from '../../explore/edges/explore.db.ts'
+import { getFindings, getSeeds } from '../../explore/edges/explore.db.ts'
 
 // Every read and write the runner and the merge and report phases make on the record, which these edges supply.
 export type JudgeEdges = {
@@ -48,7 +48,7 @@ export type JudgeEdges = {
   getReachNodes: () => ReachNodeOutput[]
   getReachEdges: () => ReachEdgeOutput[]
   getExportCalls: () => ExportCallOutput[]
-  getFindings: () => Finding[]
+  getFindings: () => ReturnType<typeof getFindings>
   getSeeds: () => Map<string, unknown[][]>
   marked: (name: string, work: () => Promise<Error | null>) => Promise<Error | null>
   settled: () => Promise<Error | null>

@@ -1,4 +1,4 @@
-import { asc, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import { uncloned } from '../../capture/capture.operations.ts'
 import { exploreFindings, exploreRuns } from '../../crush.tables.ts'
 import { getExportCalls } from '../../record/edges/calls.db.ts'
@@ -42,17 +42,24 @@ export const setExploreRun = (db: Record, { key, ms, at, stopped }: ExploreRun):
     .run()
 }
 
-export type Finding = Omit<typeof exploreFindings.$inferInsert, 'findingKey'> & { key: string }
+export type Finding = Omit<typeof exploreFindings.$inferInsert, 'findingKey' | 'plugin'> & { key: string }
 
-// Replaces the findings of the targets an explore ran with what it found, leaving every other target's as they were, so a site two targets reach keeps the evidence of each.
-export const setFindings = (db: Record, { targets, findings }: { targets: readonly string[]; findings: Finding[] }): void => {
+type StoredFinding = Finding & { plugin: string }
+
+type SetFindingsInput = { plugin: string; targets: readonly string[]; findings: Finding[] }
+
+// Replaces one plugin's findings for the targets it ran with what it found, leaving every other plugin's and target's as they were, so a site two targets reach keeps the evidence of each.
+export const setFindings = (db: Record, { plugin, targets, findings }: SetFindingsInput): void => {
   db.transaction(
     (tx) => {
       const targetChunks = chunksOf(targets.map((target) => ({ target }))).map((chunk) => chunk.map(({ target }) => target))
-      for (const chunk of targetChunks) tx.delete(exploreFindings).where(inArray(exploreFindings.target, chunk)).run()
+      for (const chunk of targetChunks) {
+        const ran = and(eq(exploreFindings.plugin, plugin), inArray(exploreFindings.target, chunk))
+        tx.delete(exploreFindings).where(ran).run()
+      }
 
       for (const chunk of chunksOf(findings)) {
-        const rows = chunk.map(({ key, ...finding }) => Object.assign(finding, { findingKey: key }))
+        const rows = chunk.map(({ key, ...finding }) => Object.assign(finding, { findingKey: key, plugin }))
         tx.insert(exploreFindings).values(rows).run()
       }
     },
@@ -60,7 +67,7 @@ export const setFindings = (db: Record, { targets, findings }: { targets: readon
   )
 }
 
-export const getFindings = (db: Record): Finding[] => {
+export const getFindings = (db: Record): StoredFinding[] => {
   return db
     .select()
     .from(exploreFindings)

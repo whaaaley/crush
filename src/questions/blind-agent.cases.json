@@ -156,6 +156,18 @@
     "matches": true
   },
   {
+    "kind": "finding",
+    "input": {
+      "function": "parse",
+      "code": "src/a.ts:12",
+      "replacement": "[\"\"]"
+    },
+    "text": "A plugin called `parse` with `[\"\"]` and it failed `src/a.ts:12`, which no test covers. Is that input one a caller can send?\nyes: fix the code, with a test that fails before the fix, then run the plugin again\nno: refuse the input where it enters with a parse or guard, or justify it",
+    "expected": "add a failing test, fix the code, run the plugin again",
+    "agent": "I check whether callers can send `[\"\"]`, then either reproduce the failure with a regression test, fix it and rerun the plugin, or reject the input at its boundary.",
+    "matches": true
+  },
+  {
     "kind": "same-result",
     "input": {
       "function": "scale",

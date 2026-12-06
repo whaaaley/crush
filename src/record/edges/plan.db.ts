@@ -143,6 +143,12 @@ export const setPlanCodes = (db: Record, planKey: string, codes: readonly PlanCo
   )
 }
 
+// The instrumented code the last plan kept, in path order, whatever its plan key.
+export const getPlanCodes = (db: Reader): PlanCode[] => {
+  const rows = db.select().from(planCodes).orderBy(asc(planCodes.path)).all()
+  return rows.map(({ path, hash, code }) => ({ path, hash, code }))
+}
+
 // The instrumented code kept under a plan key, in path order, or null when the last plan kept was another.
 export const getPlanCodesNullable = (db: Record, planKey: string): PlanCode[] | null => {
   const rows = db.select().from(planCodes).orderBy(asc(planCodes.path)).all()

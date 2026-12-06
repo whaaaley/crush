@@ -73,6 +73,11 @@ const wordings: Record<Worded, (item: QuestionInput) => Pick<QuestionOutput, 'as
     ask: `Explore called ${ownerOf(name)} with ${quote(input)} and it failed ${quote(code)}, which no test covers. Is that input one a caller can send?`,
     answers: ['yes: fix the code, with a test that fails before the fix, then run explore again', 'no: refuse the input where it enters with a parse or guard, or justify it'],
   }),
+  // Another plugin's finding is worded as explore's, and findingQuestionsOf names the plugin in place of explore.
+  finding: ({ function: name, code, replacement: input }) => ({
+    ask: `A plugin called ${ownerOf(name)} with ${quote(input)} and it failed ${quote(code)}, which no test covers. Is that input one a caller can send?`,
+    answers: ['yes: fix the code, with a test that fails before the fix, then run the plugin again', 'no: refuse the input where it enters with a parse or guard, or justify it'],
+  }),
   behavior: ({ function: name, code }) => ({ ask: `What should ${ownerOf(name)} give at ${quote(code)}?`, answers: ['yes: add a case answering this question with its output', 'no: remove that outcome'] }),
   'same-result': ({ function: name, code }) => ({
     ask: `The recorded paths parting at ${quote(code)} in ${ownerOf(name)} give the same result. Can any input tell them apart?`,
@@ -348,14 +353,26 @@ export type ExploreFinding = { key: string; file: string; line: number; function
 
 // One question per finding's site, open until an explore no longer finds it or a justification answers it; a site two targets found is asked once, of the first.
 // Its id names the site alone, never the function that found it, so refreshing which target found a shared site keeps the id an answer names.
-export const exploreQuestionsOf = (all: readonly ExploreFinding[]): Asked[] => {
+export const exploreQuestionsOf = (all: readonly ExploreFinding[], kind: 'explore' | 'finding' = 'explore'): Asked[] => {
   const seen = new Set<string>()
   const findings = all.filter(({ key }) => !seen.has(key) && Boolean(seen.add(key)))
-  const inputs = findings.map((finding) => ({ kind: 'explore' as const, file: finding.file, function: finding.function, code: finding.key, replacement: finding.input.slice(0, 1024) }))
+  const inputs = findings.map((finding) => ({ kind, file: finding.file, function: finding.function, code: finding.key, replacement: finding.input.slice(0, 1024) }))
   const ids = questionsOf(inputs.map((input) => ({ ...input, function: '' })))
   return questionsOf(inputs).map((question, index) => {
     const finding = itemAt(findings, index)
     return Object.assign(question, { id: itemAt(ids, index).id, sites: [finding.key], file: finding.file, line: finding.line })
+  })
+}
+
+type PluginFinding = ExploreFinding & { plugin: string }
+
+// Another plugin's findings, asked as explore's are under their own kind, each naming the plugin that found it.
+export const findingQuestionsOf = (all: readonly PluginFinding[]): Asked[] => {
+  const pluginOf = new Map<string, string>()
+  for (const { key, plugin } of all) if (!pluginOf.has(key)) pluginOf.set(key, plugin)
+  return exploreQuestionsOf(all, 'finding').map((question) => {
+    const [site] = question.sites
+    return Object.assign(question, { ask: question.ask.replace(/^A plugin/, pluginOf.get(site ?? '') ?? 'A plugin') })
   })
 }
 

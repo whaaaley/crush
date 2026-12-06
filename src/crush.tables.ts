@@ -469,9 +469,11 @@ export const exploreFindings = sqliteTable('explore_findings', {
   target: text().notNull(),
   // The hash of the file the finding asks at when explore found it, so an edit to that file drops the finding until an explore finds it again.
   sourceHash: text().notNull(),
+  // The plugin that saved it, which its question names, so another plugin's findings are asked of apart from explore's own.
+  plugin: text().notNull().default('explore'),
 }, (table) => [
   enumConstraint('explore_findings_kind_check', table.kind, findingKinds),
-  primaryKey({ columns: [table.target, table.findingKey] }),
+  primaryKey({ columns: [table.plugin, table.target, table.findingKey] }),
 ])
 
 // Each call a test file's baseline made to an exported function, up to the counters' limit per test and export, in the order the calls began: the test that made it, the kept call it ran inside and how many it ran under, its arguments, how it ended and with what, and where a throw came from.

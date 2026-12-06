@@ -13,6 +13,7 @@ import {
   type Counted,
   exploreCaughtOf,
   exploreQuestionsOf,
+  findingQuestionsOf,
   type Functions,
   generatedFolderPattern,
   type JudgedSite,
@@ -679,6 +680,22 @@ describe('testQuestionsOf', () => {
     const names = new Map([['two', { file: 'src/a.test.ts', groups: [], title: 'adds two' }]])
     const [question] = testQuestionsOf([{ key: 'two', firsts: 0, backups: [] }], names)
     expect([question?.id, question?.ask]).toEqual(['test|src/a.test.ts||0|adds two', '`adds two` catches no change first and is nowhere the only test. Remove it?'])
+  })
+})
+
+describe('findingQuestionsOf', () => {
+  it("asks of another plugin's finding by its site, naming the plugin that found it", { meta: { steps: 35 } }, () => {
+    const [question] = findingQuestionsOf([{ plugin: 'crush-fuzz', key: 'src/a.ts:4:11', file: 'src/a.ts', line: 4, function: 'check', input: '[{"n":100}]' }])
+    const ask = 'crush-fuzz called `check` with `[{"n":100}]` and it failed `src/a.ts:4:11`, which no test covers. Is that input one a caller can send?'
+    expect([question?.id, question?.ask]).toEqual(['finding|src/a.ts||0|src/a.ts:4:11', ask])
+  })
+})
+
+describe('findingQuestionsOf', () => {
+  it('names the plugin of the finding a shared site keeps', { meta: { steps: 35 } }, () => {
+    const first = { plugin: 'first-plugin', key: 'a.ts:7', file: 'a.ts', line: 7, function: 'first', input: '[1]' }
+    const [question] = findingQuestionsOf([first, { ...first, plugin: 'second-plugin', function: 'second', input: '[2]' }])
+    expect(question?.ask.startsWith('first-plugin called `first` with `[1]`')).toBe(true)
   })
 })
 

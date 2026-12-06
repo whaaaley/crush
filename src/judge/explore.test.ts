@@ -71,14 +71,14 @@ describe('crush:explore', () => {
           spent.set(key, (spent.get(key) ?? 0) + ms)
         }
         if (explored.finding) {
-          setFindings(record, { targets: [key], findings: [explored.finding] })
+          setFindings(record, { plugin: 'explore', targets: [key], findings: [explored.finding] })
           found.add(key)
         } else if (!reason && (explored.isSearched || budget.used() > used || now() - started >= limitMs)) again.push(target)
       }
       active = again
     }
 
-    setFindings(record, { targets: [...searched].filter((key) => !found.has(key)), findings: [] })
+    setFindings(record, { plugin: 'explore', targets: [...searched].filter((key) => !found.has(key)), findings: [] })
     await annotate(`${searched.size} of ${targets.length} targets explored from seed ${seed}, ${budget.used()} runs, ${found.size} findings`, 'explore')
     const isStopped = (key: string): boolean => stopped.some((each) => each.key === key)
     const unsearched = targets.map(({ key }) => key).filter((key) => !searched.has(key) && !isStopped(key))

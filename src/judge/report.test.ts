@@ -5,7 +5,7 @@ import { describe, expect, inject, it } from 'vite-plus/test'
 import { readJustifications } from '../justify/edges/load.ts'
 import { refreshEntry } from '../justify/edges/refresh.fs.ts'
 import { basisOf, justifiedOf, type JustifyProblem } from '../justify/justify.operations.ts'
-import { answerChoicesOf, answerProblemsOf, exploreCaughtOf, exploreQuestionsOf, pathQuestionsOf, siteQuestionsOf, stepsQuestionsOf, testQuestionsOf, unusedQuestionsOf } from '../questions/questions.operations.ts'
+import { answerChoicesOf, answerProblemsOf, exploreCaughtOf, exploreQuestionsOf, findingQuestionsOf, pathQuestionsOf, siteQuestionsOf, stepsQuestionsOf, testQuestionsOf, unusedQuestionsOf } from '../questions/questions.operations.ts'
 import { readJudgeEdges } from './edges/judge.edges.ts'
 import { hasRefusal, readJudgeSourceNullable } from './edges/judge.fs.ts'
 import { recordPathOf, questionsRelatedProvideKey, recordTestFilesProvideKey, removableTestsProvideKey, rootProvideKey, stepsProvideKey } from './edges/vitest.ts'
@@ -128,7 +128,8 @@ const reachNodes = edges.getReachNodes()
 const plannedTests = new Set(plan.tests.map(({ path }) => path))
 const unused = unusedQuestionsOf(reachNodes.filter(({ file }) => !plannedTests.has(file) && !testRootPattern.test(file)))
 const plannedHashOf = new Map([...plan.files, ...plan.tests].map(({ path, hash }) => [path, hash]))
-const explored = exploreQuestionsOf(edges.getFindings().filter(({ file, sourceHash }) => plannedHashOf.get(file) === sourceHash))
+const currentFindings = edges.getFindings().filter(({ file, sourceHash }) => plannedHashOf.get(file) === sourceHash)
+const explored = [...exploreQuestionsOf(currentFindings.filter(({ plugin }) => plugin === 'explore')), ...findingQuestionsOf(currentFindings.filter(({ plugin }) => plugin !== 'explore'))]
 const exportCalls = edges.getExportCalls()
 // The fork points that test a loop, which no-split never asks of, by the same key a call's steps name their site with.
 const loopSites = new Set(plan.files.flatMap(({ path, points }) => points.filter(({ kind }) => loopKinds.has(kind)).map(({ decision }) => pointKeyOf(path, decision))))

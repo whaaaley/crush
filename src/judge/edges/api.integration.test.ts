@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { hashOf } from '../../record/record.operations.ts'
-import { capturedCallsOf, countedOn, saveFindings, stateOf } from './api.ts'
+import { capturedCallsOf, countedOn, plannedSourcesOf, reachGraphOf, saveFindings, stateOf } from './api.ts'
 
 const source = 'export const sign = (value: number): string => (value > 0 ? "positive" : "other")\n'
 let root = ''
@@ -18,12 +18,16 @@ describe('All Api Tests', () => {
   beforeAll(() => {
     root = mkdtempSync(join(tmpdir(), 'crush-api-'))
     mkdirSync(join(root, 'src'))
-    symlinkSync(join(import.meta.dirname, '../../../node_modules'), join(root, 'node_modules'))
+    // A real folder of links lets a plugin install its coordinator here without writing into crush's own modules.
+    const modules = join(import.meta.dirname, '../../../node_modules')
+    mkdirSync(join(root, 'node_modules'))
+    for (const entry of readdirSync(modules)) symlinkSync(join(modules, entry), join(root, 'node_modules', entry))
     writeFileSync(join(root, 'package.json'), '{"name":"api","private":true,"type":"module"}')
     const plugin = JSON.stringify(join(import.meta.dirname, 'plugin.ts'))
     const config = [
-      `import { judgeProject, questionsProject, recordProject } from ${plugin}`,
-      'const projects = { judge: judgeProject, questions: questionsProject, record: recordProject }',
+      `import { judgeProject, pluginProject, questionsProject, recordProject } from ${plugin}`,
+      "const fuzz = (options) => pluginProject({ ...options, name: 'fuzz', coordinator: 'node_modules/crush-fuzz/coordinator.test.ts' })",
+      'const projects = { judge: judgeProject, questions: questionsProject, record: recordProject, fuzz }',
       "export default ({ mode }) => ({ test: { projects: [projects[mode]({ root: import.meta.dirname, include: ['src/*.test.ts'], entries: ['src/sign.ts'], steps: false })] } })",
     ]
     writeFileSync(join(root, 'vite.config.ts'), config.join('\n'))
@@ -46,6 +50,45 @@ describe('All Api Tests', () => {
     })
   })
 
+  describe('plannedSourcesOf', () => {
+    it('reads the code each source was instrumented with, by its path and source hash', { meta: { steps: 0 } }, () => {
+      // Arrange
+      const { data: planned, error } = plannedSourcesOf(root)
+      const sign = planned?.find(({ path }) => path === 'src/sign.ts')
+      const probeRoot = mkdtempSync(join(tmpdir(), 'crush-api-probe-'))
+      writeFileSync(join(probeRoot, 'planned.ts'), sign?.code ?? '')
+      const probe = [
+        `import { state } from ${JSON.stringify(join(import.meta.dirname, '../counters.ts'))}`,
+        "import { sign } from './planned.ts'",
+        'const started = state.ticks',
+        'const signed = sign(1)',
+        'console.log(JSON.stringify({ signed, isCounted: state.ticks > started }))',
+        '',
+      ]
+      writeFileSync(join(probeRoot, 'probe.ts'), probe.join('\n'))
+
+      // Act
+      const { stdout } = spawnSync('node', ['probe.ts'], { cwd: probeRoot, encoding: 'utf8', timeout: 60_000 })
+      rmSync(probeRoot, { recursive: true, force: true })
+
+      // Assert
+      const ran: unknown = JSON.parse(stdout || 'null')
+      expect({ error, path: sign?.path, hash: sign?.hash, ran }).toEqual({ error: null, path: 'src/sign.ts', hash: hashOf(source), ran: { signed: 'positive', isCounted: true } })
+    })
+  })
+
+  describe('reachGraphOf', () => {
+    it("reads the record's reach graph, with the export the test reaches", { meta: { steps: 0 } }, () => {
+      // Act
+      const { data: graph, error } = reachGraphOf(root)
+
+      // Assert
+      const fileOf = new Map(graph?.nodes.map(({ key, file }) => [key, file]))
+      const crossings = graph?.edges.filter(({ fromKey, toKey }) => fileOf.get(fromKey) === 'src/sign.test.ts' && fileOf.get(toKey) === 'src/sign.ts')
+      expect({ error, isTestReachingSign: Boolean(crossings?.length) }).toEqual({ error: null, isTestReachingSign: true })
+    })
+  })
+
   describe('countedOn', () => {
     it("runs a plugin's call on counters of its own and answers what it returned", { meta: { steps: 0 } }, () => {
       // Arrange
@@ -59,17 +102,45 @@ describe('All Api Tests', () => {
     })
   })
 
+  describe('pluginProject', () => {
+    it("runs a plugin's coordinator against the record, under the plugin's own mode", { meta: { steps: 0 } }, () => {
+      // Arrange
+      const api = JSON.stringify(join(import.meta.dirname, 'api.ts'))
+      const coordinator = [
+        "import { expect, it } from 'vite-plus/test'",
+        `import { capturedCallsOf, countedOn, counters } from ${api}`,
+        "import { sign } from '../../src/sign.ts'",
+        "it('reads the baseline calls', () => expect(capturedCallsOf(process.cwd()).data?.map(({ args }) => args)).toEqual([[1]]))",
+        'it("runs a call on the counters the instrumented code ticks", () => {',
+        '  const counts = new Map()',
+        '  const { data, ticks } = countedOn(counters)(counts, () => sign(-1), 0)',
+        "  expect([data, ticks > 0, counts.size > 0]).toEqual(['other', true, true])",
+        '})',
+        '',
+      ]
+      mkdirSync(join(root, 'node_modules/crush-fuzz'))
+      writeFileSync(join(root, 'node_modules/crush-fuzz/coordinator.test.ts'), coordinator.join('\n'))
+
+      // Act
+      const { status, stdout } = spawnSync('vp', ['test', '--run', '--mode', 'fuzz', '--project', 'fuzz', '--reporter', 'verbose'], { cwd: root, encoding: 'utf8', timeout: 120_000 })
+
+      // Assert
+      const ran = { status, isCoordinatorRun: stdout.includes('reads the baseline calls') && stdout.includes('runs a call on the counters the instrumented code ticks'), isSignTestRun: stdout.includes('signs a positive') }
+      expect(ran).toEqual({ status: 0, isCoordinatorRun: true, isSignTestRun: false })
+    })
+  })
+
   describe('saveFindings', () => {
     it("asks a plugin's saved finding as a question in the next questions run", { meta: { steps: 0 } }, () => {
       // Arrange
       const finding = { key: 'src/sign.ts:1', kind: 'throw' as const, file: 'src/sign.ts', line: 1, function: 'sign', input: '[0]', target: 'outside-plugin', sourceHash: hashOf(source) }
 
       // Act
-      const error = saveFindings({ root, targets: ['outside-plugin'], findings: [finding] })
+      const error = saveFindings({ root, plugin: 'outside', targets: ['outside-plugin'], findings: [finding] })
       const output = vp(['test', '--run', '--mode', 'questions', '--project', 'questions'])
 
       // Assert
-      expect({ error, isAsked: output.includes('explore|src/sign.ts') }).toEqual({ error: null, isAsked: true })
+      expect({ error, isAsked: output.includes('finding|src/sign.ts') }).toEqual({ error: null, isAsked: true })
     })
   })
 })

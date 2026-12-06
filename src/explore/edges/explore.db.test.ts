@@ -117,13 +117,13 @@ describe('All Explore Store Tests', () => {
       const record = openRecord(memoryPath)
       const kept = { key: 'b.ts:2', kind: 'throw' as const, target: 'b.ts#g', file: 'b.ts', line: 2, function: 'g', input: '[1]', sourceHash: 'h1' }
       const gone = { key: 'a.ts:1', kind: 'throw' as const, target: 'a.ts#f', file: 'a.ts', line: 1, function: 'f', input: '[1]', sourceHash: 'h2' }
-      setFindings(record, { targets: [], findings: [kept, gone] })
+      setFindings(record, { plugin: 'explore', targets: [], findings: [kept, gone] })
 
       // Act
-      setFindings(record, { targets: ['a.ts#f'], findings: [] })
+      setFindings(record, { plugin: 'explore', targets: ['a.ts#f'], findings: [] })
 
       // Assert
-      expect(getFindings(record)).toEqual([kept])
+      expect(getFindings(record)).toEqual([{ ...kept, plugin: 'explore' }])
     })
 
     it('keeps the finding a second target left at a shared site when the first reruns and finds nothing', { meta: { steps: 0 } }, () => {
@@ -131,13 +131,27 @@ describe('All Explore Store Tests', () => {
       const record = openRecord(memoryPath)
       const first = { key: 'a.ts:1', kind: 'throw' as const, target: 'a.ts#f', file: 'a.ts', line: 1, function: 'f', input: '[1]', sourceHash: 'h' }
       const second = { ...first, target: 'a.ts#g', function: 'g' }
-      setFindings(record, { targets: ['a.ts#f', 'a.ts#g'], findings: [first, second] })
+      setFindings(record, { plugin: 'explore', targets: ['a.ts#f', 'a.ts#g'], findings: [first, second] })
 
       // Act
-      setFindings(record, { targets: ['a.ts#f'], findings: [] })
+      setFindings(record, { plugin: 'explore', targets: ['a.ts#f'], findings: [] })
 
       // Assert
-      expect(getFindings(record)).toEqual([second])
+      expect(getFindings(record)).toEqual([{ ...second, plugin: 'explore' }])
+    })
+
+    it("keeps another plugin's findings for a target when one plugin reruns it", { meta: { steps: 0 } }, () => {
+      // Arrange
+      const record = openRecord(memoryPath)
+      const finding = { key: 'a.ts:1', kind: 'throw' as const, target: 'a.ts#f', file: 'a.ts', line: 1, function: 'f', input: '[1]', sourceHash: 'h' }
+      setFindings(record, { plugin: 'explore', targets: [], findings: [finding] })
+      setFindings(record, { plugin: 'crush-fuzz', targets: [], findings: [finding] })
+
+      // Act
+      setFindings(record, { plugin: 'crush-fuzz', targets: ['a.ts#f'], findings: [] })
+
+      // Assert
+      expect(getFindings(record)).toEqual([{ ...finding, plugin: 'explore' }])
     })
   })
 })
