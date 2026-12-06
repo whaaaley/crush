@@ -43,7 +43,6 @@ import {
 import { exploreLimitsInput, type ExploreLimits } from '../../explore/limits.operations.ts'
 import { clearExploreRuns } from '../../explore/edges/explore.db.ts'
 import type { ProvidedContext } from 'vite-plus/test'
-import type {} from '../task-meta.ts'
 import { markedExploreOf, missingVitestOf, staleExploreOf } from '../refusals.ts'
 
 // The judge folder, holding the counters, the runner and crush's merge and report tests.

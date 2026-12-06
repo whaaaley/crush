@@ -2,3 +2,4 @@ node_modules/
 .crush/
 bugs/
 dist/
+.env
