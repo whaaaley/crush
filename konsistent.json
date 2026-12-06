@@ -5,7 +5,7 @@
     {
       "name": "sources-tested",
       "description": "Each source keeps its tests beside it, outside the edges and the judge runner, which integration tests cover, and the files that hold no logic of their own.",
-      "paths": ["src/**/{name}.ts", "!src/**/*.test.ts", "!src/**/*.testing.ts", "!src/**/*.parity.ts", "!src/**/*.d.ts", "!src/**/*.tables.ts", "!src/**/edges/**", "!src/**/fixtures/**", "!src/judge/runner.ts"],
+      "paths": ["src/**/{name}.ts", "!src/**/*.test.ts", "!src/**/*.testing.ts", "!src/**/*.parity.ts", "!src/**/*.d.ts", "!src/**/*.tables.ts", "!src/**/edges/**", "!src/**/fixtures/**", "!src/judge/runner.ts", "!src/judge/task-meta.ts"],
       "must": { "haveType": "file", "haveFiles": ["${name}.test.ts"] }
     },
     {

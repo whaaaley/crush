@@ -1,5 +1,5 @@
 {
-  "name": "crush",
+  "name": "@whaaaley/crush",
   "version": "0.2.0",
   "description": "Mutation testing for TypeScript inside Vitest, built for agent loops",
   "license": "MIT",
@@ -7,15 +7,42 @@
     "type": "git",
     "url": "git+https://github.com/whaaaley/crush.git"
   },
-  "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/judge/edges/plugin.ts",
-    "./reporter": "./src/judge/edges/completion.reporter.ts",
-    "./hints": "./src/judge/edges/hints.reporter.ts",
-    "./api": "./src/judge/edges/api.ts"
+    ".": {
+      "types": "./dist/judge/edges/plugin.d.ts",
+      "default": "./dist/judge/edges/plugin.js"
+    },
+    "./reporter": {
+      "types": "./dist/judge/edges/completion.reporter.d.ts",
+      "default": "./dist/judge/edges/completion.reporter.js"
+    },
+    "./hints": {
+      "types": "./dist/judge/edges/hints.reporter.d.ts",
+      "default": "./dist/judge/edges/hints.reporter.js"
+    },
+    "./api": {
+      "types": "./dist/judge/edges/api.d.ts",
+      "default": "./dist/judge/edges/api.js"
+    },
+    "./task-meta": {
+      "types": "./dist/judge/task-meta.d.ts"
+    },
+    "./package.json": "./package.json"
   },
+  "files": [
+    "dist",
+    "migrations",
+    "src/graph/cfg/scopes/LICENSE",
+    "src/graph/cfg/code-paths/LICENSE",
+    "SKILL.md",
+    "references",
+    "THIRD_PARTY_NOTICES.md"
+  ],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "vp run build",
+    "prepack": "vp run build",
     "typecheck": "tsc -p .",
     "lint": "vp lint --deny-warnings --report-unused-disable-directives",
     "fmt": "vp fmt --check",
@@ -39,7 +66,6 @@
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.5",
     "oxc-parser": "^0.159.0",
-    "vite-plus": "^1.7.0",
     "weapon-regex": "^2.0.6",
     "zod": "^4.6.7"
   },
@@ -50,7 +76,16 @@
     "drizzle-kit": "1.0.0-rc.5",
     "eslint": "10.15.0",
     "eslint-scope": "9.1.2",
+    "jsr": "0.14.3",
     "konsistent": "1.0.0-beta.13",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.7.0"
+  },
+  "homepage": "https://github.com/whaaaley/crush#readme",
+  "bugs": {
+    "url": "https://github.com/whaaaley/crush/issues"
+  },
+  "peerDependencies": {
+    "vite-plus": "^1.0.0"
   }
 }

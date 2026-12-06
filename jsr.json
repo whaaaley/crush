@@ -1,0 +1,16 @@
+{
+  "name": "@whaaaley/crush",
+  "version": "0.2.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/judge/edges/plugin.ts",
+    "./reporter": "./src/judge/edges/completion.reporter.ts",
+    "./hints": "./src/judge/edges/hints.reporter.ts",
+    "./api": "./src/judge/edges/api.ts",
+    "./task-meta": "./src/judge/task-meta.ts"
+  },
+  "publish": {
+    "include": ["src", "migrations", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "SKILL.md", "references"],
+    "exclude": ["src/**/fixtures", "src/**/testing"]
+  }
+}

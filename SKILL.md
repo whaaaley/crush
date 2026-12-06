@@ -15,8 +15,8 @@ Crush runs inside Vitest and needs Vitest test registration to rerun each test a
 Add crush's projects to `vite.config.ts` as shown in [Consumer setup](references/consumer-setup.md)
 The normal project runs the suite, and record mode makes the instrumented projects available to the record tasks
 
-Include the checkout's `src/judge/task-meta.d.ts` in the consumer's TypeScript program when importing the plugin's source
-The declaration supplies both the `TaskMeta` fields used by tests and the `ProvidedContext` fields used by the plugin
+Extend the consumer's `TaskMeta` with `CrushTaskMeta` from `@whaaaley/crush/task-meta`, as [Consumer setup](references/consumer-setup.md) shows
+The declaration supplies the `meta` fields tests answer, justify and state steps with
 
 Run the project's type check before recording
 A type error can make a recorded failure look like a behavioral difference

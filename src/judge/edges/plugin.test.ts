@@ -48,6 +48,10 @@ describe('nativePattern', () => {
     const paths = ['/c/src/judge/counters.ts', '/c/src/judge/runner.ts', '/c/src/judge/runner.test.ts', '/c/src/judge/report.ts']
     expect(paths.map((path) => nativePattern.test(path))).toEqual([true, true, false, false])
   })
+
+  it("matches the counters and runner of crush's built copy, which carry `.js`", { meta: { steps: 0 } }, () => {
+    expect(['/c/dist/judge/counters.js', '/c/dist/judge/runner.js'].map((path) => nativePattern.test(path))).toEqual([true, true])
+  })
 })
 
 describe('sourcePattern', () => {
@@ -103,6 +107,9 @@ describe('relativeImportPattern', () => {
 
     // Assert
     expect(specifiers).toEqual(['./a.ts', '../b.tsx', './c.ts'])
+  })
+  it("matches a relative import of a JavaScript file, as crush's built copy writes them", { meta: { steps: 0 } }, () => {
+    expect([..."import { a } from './a.js'".matchAll(relativeImportPattern)].map(([, specifier]) => specifier)).toEqual(['./a.js'])
   })
 })
 
@@ -201,6 +208,10 @@ describe('command projects', () => {
     const projects = [recordProject(options), judgeProject(options), exploreProject(options), questionsProject(options)]
     const limits = projects.map(({ test }) => [test.pool, test.isolate, test.maxWorkers])
     expect(new Set(limits.map((each) => JSON.stringify(each))).size).toBe(1)
+  })
+
+  it("excludes nothing from the judge beyond its coordinators, which sit under the project's node_modules once crush is installed", { meta: { steps: 0 } }, () => {
+    expect(judgeProject(options).test.exclude).toEqual([])
   })
 
   it('passes the removable test setting to explore', { meta: { steps: 0 } }, () => {

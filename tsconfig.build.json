@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.testing.ts", "src/**/fixtures", "src/**/testing"],
+  "files": ["src/judge/judge.test.ts", "src/judge/judge.shard-1.test.ts", "src/judge/judge.shard-2.test.ts", "src/judge/report.test.ts", "src/judge/stresses.test.ts", "src/judge/explore.test.ts"]
+}

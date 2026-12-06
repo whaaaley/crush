@@ -19,20 +19,14 @@ It runs on Node and Vitest through Vite+, parsing with oxc and keeping its recor
 ## Install
 
 You need Node, Vite+ (`vp`) and a project under git, whose tests run in Vitest.
-crush ships as TypeScript source, which Node won't strip inside `node_modules`, so a project takes it as a git submodule and links it rather than installing it from a registry or a git URL.
 
-1. Add crush at a release tag, from your project's root, replacing `v0.2.<n>` with the latest tag on the repository's Releases page:
+```sh
+npm install --save-dev @whaaaley/crush
+jsr add --dev @whaaaley/crush
+```
 
-   ```sh
-   git submodule add https://github.com/whaaaley/crush vendor/crush
-   git -C vendor/crush checkout v0.2.<n>
-   ```
-
-2. Install crush's own dependencies, from `vendor/crush`: `vp install`.
-3. Link it, from your project's root: `vp add link:./vendor/crush`.
-4. Add crush's projects to your `vite.config.ts`, importing them from `crush`, and its tasks to your `package.json`, with `--reporter crush/reporter`, as [references/consumer-setup.md](references/consumer-setup.md) shows.
-
-crush leaves the submodule out of what it judges, since a folder with its own `.git` is another project.
+crush uses your project's own `vite-plus`, which it names as a peer dependency, so its tests and yours register with one Vitest.
+Add crush's projects to your `vite.config.ts`, importing them from `@whaaaley/crush`, and its tasks to your `package.json`, with `--reporter @whaaaley/crush/reporter`, as [references/consumer-setup.md](references/consumer-setup.md) shows.
 
 ## Usage
 
@@ -167,17 +161,13 @@ Load the skill for each kind of change:
 
 Nothing has been proposed and declined yet.
 
-## Common issues
-
-- **`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` when Vitest loads `vite.config.ts`.** crush was installed into `node_modules`, from a registry or a git URL, where Node strips no TypeScript. Install it as a submodule and link it, as Install shows.
-
 ## Contributing
 
 1. Clone crush and run `vp install` at its root.
 2. Run the checks in Testing instructions before each commit.
 3. Write the commit message as a Conventional Commits subject.
 
-A pull request runs `.github/workflows/check.yaml`, and each push to `main` runs `.github/workflows/release.yaml`, which tags a release `v0.2.<run>` once those checks pass.
+A pull request runs `.github/workflows/check.yaml`, and each push to `main` runs `.github/workflows/release.yaml`, which publishes to npm and JSR and tags a release once those checks pass, all at package.json's major and minor with the run number as the patch, as `scripts/ci/release-version.sh` prints it.
 
 ## License
 

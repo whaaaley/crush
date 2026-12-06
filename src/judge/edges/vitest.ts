@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 
 // The keys the command projects provide, which Vitest hands their workers alone, so no process a test spawns inherits them.
 // The project's `vite-plus/test`, the copy its tests register with.
@@ -38,8 +38,11 @@ export const judgeRedundantProvideKey = 'crushJudgeRedundant'
 // How many of the judge command's coordinators judge, as many as run at once, since a shard waits for every other at the end of each pass.
 export const judgeShardsProvideKey = 'crushJudgeShards'
 
+// The extension crush's own files carry where it runs, `.ts` from its source or `.js` once built, so every file it hands Vitest by name exists.
+export const ownExtension = extname(import.meta.filename)
+
 // The judge command's coordinator test files, one for each shard, each judging its share of the project's test files beside the others.
-export const judgeCoordinators = ['judge.test.ts', 'judge.shard-1.test.ts', 'judge.shard-2.test.ts'] as const
+export const judgeCoordinators = ['judge', 'judge.shard-1', 'judge.shard-2'].map((name) => `${name}.test${ownExtension}`)
 
 // Where crush keeps its working files and record, beside the project's own files.
 export const crushFolderOf = (root: string): string => join(root, '.crush')

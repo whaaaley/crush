@@ -30,6 +30,7 @@ import {
   judgeRelatedProvideKey,
   questionsRelatedProvideKey,
   judgeShardsProvideKey,
+  ownExtension,
   phaseProvideKey,
   recordTestFilesProvideKey,
   recordPathOf,
@@ -42,16 +43,20 @@ import {
 import { exploreLimitsInput, type ExploreLimits } from '../../explore/limits.operations.ts'
 import { clearExploreRuns } from '../../explore/edges/explore.db.ts'
 import type { ProvidedContext } from 'vite-plus/test'
-import type {} from '../task-meta.d.ts'
+import type {} from '../task-meta.ts'
 import { markedExploreOf, missingVitestOf, staleExploreOf } from '../refusals.ts'
 
 // The judge folder, holding the counters, the runner and crush's merge and report tests.
 const judgeFolder = join(import.meta.dirname, '..')
-const countersPath = join(judgeFolder, 'counters.ts')
-const commandTests = [...judgeCoordinators, 'report.test.ts', 'stresses.test.ts', 'explore.test.ts'].map((name) => join(judgeFolder, name))
+const countersPath = join(judgeFolder, `counters${ownExtension}`)
+const runnerPath = join(judgeFolder, `runner${ownExtension}`)
+const reportTest = `report.test${ownExtension}`
+const stressesTest = `stresses.test${ownExtension}`
+const exploreTest = `explore.test${ownExtension}`
+const commandTests = [...judgeCoordinators, reportTest, stressesTest, exploreTest].map((name) => join(judgeFolder, name))
 
 // Matches crush's counters and runner, which Vitest must load natively rather than through Vite: the counters so each test file's run and its runner share one copy, the runner so what it imports is never instrumented, even when crush checks itself.
-export const nativePattern = /\/judge\/(counters|runner)\.ts$/
+export const nativePattern = /\/judge\/(counters|runner)\.[jt]s$/
 
 // Matches a source crush never gates: one in an edges or fixtures folder, which the project tests by integration, or one that loads natively and never runs instrumented.
 export const ungatedPattern = new RegExp(`(^|/)(edges|fixtures)/|${nativePattern.source}`)
@@ -85,11 +90,11 @@ export const planKeyOf = (byPath: Planned['byPath']): string => hashOf(JSON.stri
 // What the plan step hands the whole-project graph beside each source's scan and the record, with the settings its cached code is keyed by.
 type ReachSetup = { entries: string[]; jsx: boolean; resolveImport: ResolveImport; cache: ReachCache; plugins: readonly ForkPlugin[]; steps: boolean; mutation: MutationSettings }
 
-// Matches the relative specifier of a static import or re-export, as `from './x.ts'`.
-export const relativeImportPattern = /from '(\.{1,2}\/[^']+\.tsx?)'/g
+// Matches the relative specifier of a static import or re-export, as `from './x.ts'`, or `from './x.js'` in crush's built copy.
+export const relativeImportPattern = /from '(\.{1,2}\/[^']+\.(?:tsx?|js))'/g
 
 // The files record and judge load first: the plugin, the runner and counters, and the coordinators that judge.
-const judgingEntries = ['judge/edges/plugin.ts', 'judge/runner.ts', 'judge/counters.ts', ...judgeCoordinators.map((name) => `judge/${name}`)]
+const judgingEntries = ['judge/edges/plugin', 'judge/runner', 'judge/counters'].map((name) => `${name}${ownExtension}`).concat(judgeCoordinators.map((name) => `judge/${name}`))
 
 // Every source the judging entries reach by import, so an edit to reporting code a verdict never reads leaves every basis standing.
 export const toolSourcesIn = (folder: string): string[] => {
@@ -368,7 +373,7 @@ export const crushPlugin = ({ root, entries, jsx, plugins, steps, mutation, expl
         const markers = getWorking(db).length
         if (markers) throw new Error(markedExploreOf(markers))
         const initial = await (planning ?? planned ?? replan())
-        if (vitest.config.related) vitest.config.related = [...new Set([...vitest.config.related, join(judgeFolder, 'explore.test.ts')])]
+        if (vitest.config.related) vitest.config.related = [...new Set([...vitest.config.related, join(judgeFolder, exploreTest)])]
         defineCacheKeyGenerator?.(() => (planned ?? initial).hash)
         clearExploreRuns(db)
         return
@@ -464,13 +469,13 @@ export const questionsProject = ({ root, include, exclude, removableTests = 'all
     projectVitestPlugin(root, discoverTestsOf({ root, include, exclude })),
     {
       name: 'crush:questions-related',
-      configureVitest: ({ vitest, project }: VitestContext): void => project.provide(questionsRelatedProvideKey, relatedPathsOf({ vitest, root, own: [join(judgeFolder, 'report.test.ts')] })),
+      configureVitest: ({ vitest, project }: VitestContext): void => project.provide(questionsRelatedProvideKey, relatedPathsOf({ vitest, root, own: [join(judgeFolder, reportTest)] })),
     },
   ],
   test: {
     name: 'questions',
     root: judgeFolder,
-    include: ['report.test.ts'],
+    include: [reportTest],
     provide: { [rootProvideKey]: root, [removableTestsProvideKey]: removableTests, [stepsProvideKey]: steps },
     ...workers,
   },
@@ -481,7 +486,7 @@ export const stressesProject = ({ root }: CrushProjectsInput): CrushProject => (
   test: {
     name: 'stresses',
     root: judgeFolder,
-    include: ['stresses.test.ts'],
+    include: [stressesTest],
     provide: { [rootProvideKey]: root },
     ...workers,
   },
@@ -497,7 +502,7 @@ const recordProjectWithTests = ({ root, include, entries, jsx = false, exclude =
       root,
       include,
       exclude: ['**/node_modules/**', ...exclude, ...commandTests],
-      runner: join(judgeFolder, 'runner.ts'),
+      runner: runnerPath,
       ...workers,
       provide: { [phaseProvideKey]: 'record', [rulesProvideKey]: rulesKeyOf({ version: recordVersion, tool: toolHashOf(), settings: { steps, forks: plugins, mutation } }), [removableTestsProvideKey]: removableTests },
     },
@@ -528,7 +533,8 @@ export const judgeProject = (input: CrushProjectsInput): CrushProject => {
         },
       },
     ],
-    test: { ...project.test, name: 'judge', include: coordinators, exclude: ['**/node_modules/**'], provide: { ...Object(project.test.provide), [phaseProvideKey]: 'judge', [judgeRelatedProvideKey]: [] } },
+    // The coordinators live in crush's own folder, under the project's `node_modules` once crush is installed, so the judge excludes nothing beyond the files it names.
+    test: { ...project.test, name: 'judge', include: coordinators, exclude: [], provide: { ...Object(project.test.provide), [phaseProvideKey]: 'judge', [judgeRelatedProvideKey]: [] } },
   }
 }
 
@@ -540,8 +546,8 @@ export const exploreProject = ({ root, include, exclude, entries, jsx = false, r
     test: {
       name: 'explore',
       root: judgeFolder,
-      include: ['explore.test.ts'],
-      runner: join(judgeFolder, 'runner.ts'),
+      include: [exploreTest],
+      runner: runnerPath,
       ...workers,
       provide: {
         [rootProvideKey]: root,
