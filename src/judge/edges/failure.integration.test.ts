@@ -10,8 +10,8 @@ import { z } from 'zod'
 // One project of two test files reaching the same sites, where one fails as it loads in the judge phase of a related record that names only the other.
 
 const crushRoot = join(import.meta.dirname, '../../..')
-const crushPackage = z.object({ dependencies: z.object({ 'vite-plus': z.string() }) }).parse(JSON.parse(readFileSync(join(crushRoot, 'package.json'), 'utf8')))
-const vitePlusRange = crushPackage.dependencies['vite-plus']
+const crushPackage = z.object({ devDependencies: z.object({ 'vite-plus': z.string() }) }).parse(JSON.parse(readFileSync(join(crushRoot, 'package.json'), 'utf8')))
+const vitePlusRange = crushPackage.devDependencies['vite-plus']
 
 const runKeys: ReadonlySet<string> = new Set(['HOME', 'TMPDIR'])
 

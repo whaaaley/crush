@@ -31,7 +31,8 @@ it('runs the command each printed next line names, from record through a related
     mkdirSync(join(root, 'src'))
     mkdirSync(join(root, 'node_modules'))
     for (const entry of readdirSync(join(crush, 'node_modules'))) symlinkSync(join(crush, 'node_modules', entry), join(root, 'node_modules', entry))
-    symlinkSync(crush, join(root, 'node_modules/crush'))
+    mkdirSync(join(root, 'node_modules/@whaaaley'))
+    symlinkSync(crush, join(root, 'node_modules/@whaaaley/crush'))
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'consumer', private: true, type: 'module', scripts: z.record(z.string(), z.string()).parse(JSON.parse(scripts)) }))
     const consumerConfig = config
       .replace("['src/index.ts']", "['src/sign file.ts']")

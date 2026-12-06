@@ -11,6 +11,6 @@
   },
   "publish": {
     "include": ["src", "migrations", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "SKILL.md", "references"],
-    "exclude": ["src/**/fixtures", "src/**/testing", "src/**/*.d.ts"]
+    "exclude": ["src/**/fixtures", "src/**/testing", "src/**/*.d.ts", "src/judge/provided.ts", "src/judge/edges/plugin.npm.ts"]
   }
 }

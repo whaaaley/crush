@@ -10,8 +10,8 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/judge/edges/plugin.d.ts",
-      "default": "./dist/judge/edges/plugin.js"
+      "types": "./dist/judge/edges/plugin.npm.d.ts",
+      "default": "./dist/judge/edges/plugin.npm.js"
     },
     "./reporter": {
       "types": "./dist/judge/edges/completion.reporter.d.ts",

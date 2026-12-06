@@ -1,4 +1,3 @@
-import 'vite-plus/test'
 import type { ExploreTarget } from '../explore/edges/explore.ts'
 import {
   exploreLimitsProvideKey,
@@ -21,7 +20,7 @@ import type { RemovableTests } from './judge.schema.ts'
 import { type BaselineSpeed, type JudgeSpeed, type PlanSpeed, planSpeedKey } from './edges/speed.ts'
 import type { CrushTaskMeta } from './task-meta.ts'
 
-// JSR refuses a published module that extends another package's types, so this lives in a declaration file no export imports.
+// JSR refuses a published module that extends another package's types, so only the npm entry imports this and jsr.json excludes it.
 declare module 'vite-plus/test' {
   interface TestContext {
     crushExploreProperties?: ExploreTarget[]

@@ -15,8 +15,8 @@ import { z } from 'zod'
 // One project in a temporary folder goes from a record that leaves questions, through a record whose tests pass a gold order and an explore that finds its planted bug, to an edit that makes the record stale.
 
 const crushRoot = join(import.meta.dirname, '../../..')
-const crushPackage = z.object({ dependencies: z.object({ 'vite-plus': z.string() }) }).parse(JSON.parse(readFileSync(join(crushRoot, 'package.json'), 'utf8')))
-const vitePlusRange = crushPackage.dependencies['vite-plus']
+const crushPackage = z.object({ devDependencies: z.object({ 'vite-plus': z.string() }) }).parse(JSON.parse(readFileSync(join(crushRoot, 'package.json'), 'utf8')))
+const vitePlusRange = crushPackage.devDependencies['vite-plus']
 
 const runKeys: ReadonlySet<string> = new Set(['HOME', 'TMPDIR'])
 

@@ -12,15 +12,15 @@ import { z } from 'zod'
 // Each test runs a real record of a project in a temporary folder, which crush writes to that project's own record file, so the record cannot be in memory.
 
 const crushRoot = join(import.meta.dirname, '../../..')
-const crushPackage = z.object({ dependencies: z.object({ 'vite-plus': z.string() }) }).parse(JSON.parse(readFileSync(join(crushRoot, 'package.json'), 'utf8')))
-const vitePlusRange = crushPackage.dependencies['vite-plus']
+const crushPackage = z.object({ devDependencies: z.object({ 'vite-plus': z.string() }) }).parse(JSON.parse(readFileSync(join(crushRoot, 'package.json'), 'utf8')))
+const vitePlusRange = crushPackage.devDependencies['vite-plus']
 
 it('types test metadata in a consumer importing the plugin', () => {
   const root = mkdtempSync(join(tmpdir(), 'crush-consumer-types-'))
   const config = { extends: join(crushRoot, 'tsconfig.json'), files: ['consumer.ts'], include: [] }
   const source = [
     "import { it } from 'vite-plus/test'",
-    `import { recordProject } from ${JSON.stringify(join(import.meta.dirname, 'plugin.ts'))}`,
+    `import { recordProject } from ${JSON.stringify(join(import.meta.dirname, 'plugin.npm.ts'))}`,
     "recordProject({ root: import.meta.dirname, include: ['*.test.ts'], entries: [] })",
     "it('answers a question', { meta: { steps: 1, stepsReason: 'reads one item', answers: 'a question', keeps: 'covers the API' } }, () => {})",
   ]
