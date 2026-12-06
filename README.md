@@ -1,5 +1,10 @@
 # crush
 
+[![Release](https://github.com/whaaaley/crush/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/crush/actions/workflows/release.yaml)
+[![npm](https://img.shields.io/npm/v/@whaaaley/crush)](https://www.npmjs.com/package/@whaaaley/crush)
+[![JSR](https://jsr.io/badges/@whaaaley/crush)](https://jsr.io/@whaaaley/crush)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 crush is a mutation engine for TypeScript, built for agent loops: every piece of code stands only while a test holds it up, and every doubtful piece becomes a question an agent answers with a test, simpler code or a justification.
 It's a Vite plugin with Vitest projects: you add its projects to your `vite.config.ts`, its plugin instruments your sources as Vite transforms them, and its commands are plain `vp test` runs of your own tests.
 In crush's own repository, `package.json` defines the tasks and `vite.config.ts` the lint, format and test settings and the Vitest projects each command runs.
