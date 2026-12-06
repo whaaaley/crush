@@ -325,14 +325,6 @@ export const testFileOutside = sqliteTable('test_file_outside', {
   primaryKey({ columns: [table.testFile, table.path] }),
 ])
 
-// Each property a test file's tests declare for explore, by the export name its `meta.explores` gives, which a clean record reads to credit an answer to it.
-export const testFileProperties = sqliteTable('test_file_properties', {
-  testFile: integer().notNull().references(() => testFiles.id, { onDelete: 'cascade' }),
-  name: text().notNull(),
-}, (table) => [
-  primaryKey({ columns: [table.testFile, table.name] }),
-])
-
 // Each source a test file's run loaded that changed during it, whose stale plan left the file's sites unjudged.
 export const testFileChanged = sqliteTable('test_file_changed', {
   testFile: integer().notNull().references(() => testFiles.id, { onDelete: 'cascade' }),
@@ -448,31 +440,22 @@ export const reachEdges = sqliteTable('reach_edges', {
 
 export const findingKinds = ['throw', 'property'] as const
 
-// When explore last ran each export or property and how long it spent, which orders the next budget and leaves the rest of the cap to the throw-only pass.
-export const exploreRuns = sqliteTable('explore_runs', {
-  targetKey: text().primaryKey(),
-  ms: integer().notNull(),
-  exploredAt: integer({ mode: 'timestamp_ms' }).notNull(),
-  // Why the target's search stopped short, as a call past its tick limit, null for a search that ran its course.
-  stopped: text(),
-})
-
-// Each finding: a throw site no test covered, or a property a varied input failed, with the input that showed it and where to ask.
-export const exploreFindings = sqliteTable('explore_findings', {
+// Each finding a plugin saved: a throw site no test covered, or a property a varied input failed, with the input that showed it and where to ask.
+export const pluginFindings = sqliteTable('plugin_findings', {
   findingKey: text().notNull(),
   kind: text({ enum: findingKinds }).notNull(),
   file: text().notNull(),
   line: integer().notNull(),
   function: text().notNull(),
   input: text().notNull(),
-  // The export or property whose explore found it, whose next explore replaces it; two targets reaching one site each keep their own row.
+  // The export or property whose search found it, whose next search replaces it; two targets reaching one site each keep their own row.
   target: text().notNull(),
-  // The hash of the file the finding asks at when explore found it, so an edit to that file drops the finding until an explore finds it again.
+  // The hash of the file the finding asks at when it was found, so an edit to that file drops the finding until a search finds it again.
   sourceHash: text().notNull(),
-  // The plugin that saved it, which its question names, so another plugin's findings are asked of apart from explore's own.
-  plugin: text().notNull().default('explore'),
+  // The plugin that saved it, which its question names and whose rerun alone replaces it.
+  plugin: text().notNull(),
 }, (table) => [
-  enumConstraint('explore_findings_kind_check', table.kind, findingKinds),
+  enumConstraint('plugin_findings_kind_check', table.kind, findingKinds),
   primaryKey({ columns: [table.plugin, table.target, table.findingKey] }),
 ])
 

@@ -1,6 +1,6 @@
 import { encodedOf, snapshotOf } from '../../capture/capture.operations.ts'
 import type { ExportCallOutput } from '../../capture/capture.schema.ts'
-import { type Finding, setFindings } from '../../explore/edges/explore.db.ts'
+import { type Finding, setFindings } from '../../record/edges/findings.db.ts'
 import { getExportCalls } from '../../record/edges/calls.db.ts'
 import type { ReachEdgeOutput, ReachNodeOutput } from '../../graph/symbols/symbols.schema.ts'
 import { getPlanCodes } from '../../record/edges/plan.db.ts'
@@ -12,7 +12,7 @@ import { recordPathOf } from './vitest.ts'
 
 // What another plugin reads and writes of a project's record, as a fuzzer outside crush needs: the captured calls to seed from, the counters to run a call on, and the findings `vp run questions` asks about.
 export { countedOn, countersOf, limitedRun, state as counters, stateOf, stepLimitOf } from '../counters.ts'
-export { exploreLimitsProvideKey, explorePathsProvideKey, exploreSeedProvideKey, rootProvideKey } from './vitest.ts'
+export { rootProvideKey } from './vitest.ts'
 export { testFilePattern } from './plugin.ts'
 export { throwLocationOf, uncloned } from '../../capture/capture.operations.ts'
 export { hashOf, unitFieldsOf, unitKeyOf } from '../../record/record.operations.ts'

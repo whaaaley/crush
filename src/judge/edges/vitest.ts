@@ -20,12 +20,7 @@ export const removableTestsProvideKey = 'crushRemovableTests'
 export const stepsProvideKey = 'crushSteps'
 export const recordTestFilesProvideKey = 'crushRecordTestFiles'
 
-export const explorePathsProvideKey = 'crushExplorePaths'
-export const exploreLimitsProvideKey = 'crushExploreLimits'
-
-export const exploreSeedProvideKey = 'crushExploreSeed'
-
-// The meta key a plugin's tests declare, whose files the runner loads for its coordinator, or null for explore's own run.
+// The meta key a plugin's tests declare, whose files the runner loads for its coordinator.
 export const pluginMetaKeyProvideKey = 'crushPluginMetaKey'
 
 export const judgeFilesProvideKey = 'crushJudgeFiles'

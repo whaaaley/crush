@@ -203,7 +203,6 @@ describe('crush tables', () => {
     expect(checked.toSorted()).toEqual(
       [
         'candidates_forced_check',
-        'explore_findings_kind_check',
         'export_call_steps_side_check',
         'export_calls_outcome_check',
         'hits_side_check',
@@ -213,6 +212,7 @@ describe('crush tables', () => {
         'plan_crushes_side_check',
         'plan_points_kind_check',
         'plan_switches_mutator_check',
+        'plugin_findings_kind_check',
         'reach_nodes_ask_check',
         'reach_nodes_kind_check',
         'side_passes_side_check',

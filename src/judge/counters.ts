@@ -463,7 +463,7 @@ export const countersOf = (state: CounterState): Counters => {
     return result
   }
 
-  // Keeps a generator's call by its arguments alone: its body runs as the caller iterates, after the call returns, so no side it takes is its own and its path is cut, which keeps it out of the path checks while explore still seeds from it.
+  // Keeps a generator's call by its arguments alone: its body runs as the caller iterates, after the call returns, so no side it takes is its own and its path is cut, which keeps it out of the path checks while a plugin still seeds from it.
   // The generator is called as it is, so its body, its `finally` and its `arguments` stay as they were.
   const __g = <R>(key: string, args: ArrayLike<unknown>, run: () => R): R => {
     const kept = state.isCapturing ? begun(key, args) : null

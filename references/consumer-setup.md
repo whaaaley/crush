@@ -77,7 +77,6 @@ declare module 'vite-plus/test' {
 ```
 
 crush's declaration gives `steps` a numeric type, `answers` a string or a list of strings, and `keeps` and `stepsReason` string types.
-Revisions that support explore also declare `explores` as a string.
 
 ## Justifications
 

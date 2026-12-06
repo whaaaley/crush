@@ -116,7 +116,7 @@ describe('countedOn', () => {
     expect([error instanceof Error, isPastLimit, own.limit, own.isLimitHit]).toEqual([true, true, 0, false])
   })
 
-  it('keeps no call capture would record while an explored call runs, turning capture back on after', { meta: { steps: 0 } }, () => {
+  it('keeps no call capture would record while a plugin call runs, turning capture back on after', { meta: { steps: 0 } }, () => {
     // Arrange
     const own = stateOf()
     own.isCapturing = true

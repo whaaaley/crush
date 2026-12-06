@@ -2,9 +2,9 @@ import { relative } from 'node:path'
 import type { Reporter, TestModule, TestRunEndReason, Vitest } from 'vite-plus/test/node'
 import { hintLinesOf } from '../hints.ts'
 
-type HintCommand = 'record' | 'judge' | 'questions' | 'explore'
+type HintCommand = 'record' | 'judge' | 'questions'
 
-const commands: ReadonlySet<string> = new Set(['record', 'judge', 'questions', 'explore'])
+const commands: ReadonlySet<string> = new Set(['record', 'judge', 'questions'])
 
 const isHintCommand = (name: string): name is HintCommand => commands.has(name)
 
@@ -27,7 +27,7 @@ export const runHintsOf = ({ ctx, modules, reason }: RunHintsInput): string[] =>
   return hintLinesOf({ command: project.name, isPassed: reason === 'passed', related, open, firstFile })
 }
 
-// Ends a questions or explore run with the hint, skill and next-step lines, after Vitest's own report.
+// Ends a record, judge or questions run with the hint, skill and next-step lines, after Vitest's own report.
 export default class HintsReporter implements Reporter {
   ctx: Vitest | undefined
 

@@ -15,7 +15,7 @@ const lastOf = (lines: string[]): string => lines.at(-1) ?? ''
 describe('hintLinesOf', () => {
   it('ends every command in every state with a next line naming a vp command', { meta: { steps: 0 } }, () => {
     // Arrange
-    const inputs = (['record', 'judge', 'questions', 'explore'] as const).flatMap((command) => [true, false].flatMap((isPassed) => [0, 2].map((open) => ({ command, isPassed, related: [], open, firstFile: open ? 'src/a.ts' : null }))))
+    const inputs = (['record', 'judge', 'questions'] as const).flatMap((command) => [true, false].flatMap((isPassed) => [0, 2].map((open) => ({ command, isPassed, related: [], open, firstFile: open ? 'src/a.ts' : null }))))
 
     // Act
     const lasts = inputs.map((input) => lastOf(hintLinesOf(input)))
@@ -62,14 +62,6 @@ describe('hintLinesOf', () => {
 
     // Assert
     expect(lastOf(lines)).toBe('next: step 2 of 3, judge: fix each failure printed above these lines, then run `vp run judge` again')
-  })
-
-  it('ends explore with reading its findings as questions', { meta: { steps: 0 } }, () => {
-    // Act
-    const lines = hintLinesOf({ command: 'explore', isPassed: true, related: [], open: 0, firstFile: null })
-
-    // Assert
-    expect(lastOf(lines)).toBe("next: step 3 of 3, questions: run `vp run questions` to read explore's findings with the other questions")
   })
 
   it('ends questions with answering the first open question in its file while any is open', { meta: { steps: 0 } }, () => {
@@ -130,7 +122,7 @@ describe('hintLinesOf', () => {
     const [, scripts = '{}'] = scriptsBlockPattern.exec(setup) ?? []
     const tasks = new Set(Object.keys(z.record(z.string(), z.string()).parse(JSON.parse(scripts))))
     const scopes: string[][] = [[], ['src/a.ts']]
-    const inputs = (['record', 'judge', 'questions', 'explore'] as const).flatMap((command) => scopes.flatMap((related) => [0, 2].map((open) => ({ command, isPassed: !open, related, open, firstFile: open ? 'src/a.ts' : null }))))
+    const inputs = (['record', 'judge', 'questions'] as const).flatMap((command) => scopes.flatMap((related) => [0, 2].map((open) => ({ command, isPassed: !open, related, open, firstFile: open ? 'src/a.ts' : null }))))
 
     // Act
     const named = inputs.flatMap((input) => [...lastOf(hintLinesOf(input)).matchAll(namedTaskPattern)].map(([, task]) => task))

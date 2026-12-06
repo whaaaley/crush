@@ -20,8 +20,6 @@ import type { z } from 'zod'
 import { CrushError, failed, thrownToVitest } from '../utils/errors.ts'
 import { type Safe, safeAsync } from '../utils/safe.ts'
 import { clearedCalls, isLiteralJustification, loadId, setObservations, state, stepLimitOf } from './counters.ts'
-import { exploreProperty, exploresMeta, type ExploreTarget } from '../explore/edges/explore.ts'
-import { explorableOf, graphOf } from '../explore/targets.operations.ts'
 import {
   type AnsweredSite,
   answerSitesOf,
@@ -61,7 +59,6 @@ import { mergeJudged } from './edges/merge.ts'
 import { browserModuleOutput, runnerModuleOutput, workerStateOutput } from './edges/vitest.schema.ts'
 import { type BaselineSpeed, type JudgeSpeed, judgeSpeedOf, now } from './edges/speed.ts'
 import {
-  explorePathsProvideKey,
   pluginMetaKeyProvideKey,
   judgeCoordinators,
   judgeFilesProvideKey,
@@ -479,8 +476,6 @@ type RunnerSession = {
   keys: Map<string, string>
   displaySeen: Map<string, number>
   unfound: string[]
-  // The properties this file's tests declare for explore, through `{ meta: { explores } }`.
-  properties: { meta: z.infer<typeof exploresMeta>; key: string }[]
   // The ticks this file's modules took to load, which bound a forced fresh run's load.
   loadTicks: number
   // A refused file's failure, rethrown once the file is reported and the counters are cleared for the next file in this worker.
@@ -526,7 +521,6 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     keys: new Map<string, string>(),
     displaySeen: new Map<string, number>(),
     unfound: [],
-    properties: [],
     loadTicks: 0,
     refusal: null,
     staleLoads: new Map(),
@@ -573,7 +567,6 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     session.keys = testKeysIn(runner.config.root, files)
     session.displaySeen.clear()
     session.unfound = []
-    session.properties = []
   }
 
   // A suite's `beforeAll` and `afterAll` run under the suite's own id, which judging credits to every test under it.
@@ -640,16 +633,9 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
   const onBeforeRunTask = async (task: RunnerTestCase): Promise<void> => {
     await base.onBeforeRunTask(task)
     if (phase === 'property') {
-      const metaKey = inject(pluginMetaKeyProvideKey)
-      if (metaKey !== null) {
-        const { data: loaded, error: loadError } = await loadTestFilesDeclaring(metaKey)
-        if (loadError) thrownToVitest(loadError)
-        task.context.crushLoadedTestFiles = loaded
-        return
-      }
-      const { data, error } = await exploreProperties()
-      if (error) thrownToVitest(error)
-      task.context.crushExploreProperties = data
+      const { data: loaded, error: loadError } = await loadTestFilesDeclaring(inject(pluginMetaKeyProvideKey))
+      if (loadError) thrownToVitest(loadError)
+      task.context.crushLoadedTestFiles = loaded
       return
     }
     if (judgeFiles && !session.isRunningPass) {
@@ -672,12 +658,6 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     // A count no answer could close would ask forever, so a test stating one is refused here, where its meta enters.
     const { data: stated, error: refusal } = metaOf(task.meta)
     if (refusal) thrownToVitest(new CrushError(`${key}: ${refusal.message}`))
-    // A property's declaration is refused here, where its meta enters, so a misspelled one never explores in silence.
-    if (task.meta.explores !== undefined) {
-      const declared = exploresMeta.safeParse(task.meta)
-      if (!declared.success) thrownToVitest(new CrushError(`${key}: its explore meta is no property declaration: ${declared.error.message}`))
-      session.properties.push({ meta: declared.data, key })
-    }
     const fn: ReturnType<typeof TestRunner.getTestFn> | undefined = TestRunner.getTestFn(task)
     // The copy that registered the test hands its function back, so another copy gives none.
     if (fn === undefined) {
@@ -1094,7 +1074,6 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
       assignees: [],
       sequence: { generation: 0, units: [] },
       failure: fileFailureOf(testFile),
-      properties: session.properties.map(({ meta }) => meta.explores),
     }
   }
 
@@ -1561,7 +1540,6 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
         assignees: [],
         sequence: { generation, units: [] },
         failure: refusal.message,
-        properties: session.properties.map(({ meta }) => meta.explores),
       },
       { calls: [], clearVerification: false, clearFailure: session.pass === 'record' && session.ran.size > 0 },
     )
@@ -1602,42 +1580,6 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     if (loadError) return { data: null, error: loadError }
 
     return { data: files, error: null }
-  }
-
-  // Collects declarations from eligible recorded test modules without executing their tests.
-  const exploreProperties = async (): Promise<Safe<ExploreTarget[]>> => {
-    const { data: edges, error } = currentEdgesOf()
-    if (error) return { data: null, error }
-    const targets: ExploreTarget[] = []
-    const graph = graphOf({ nodes: edges.getReachNodes(), edges: edges.getReachEdges() })
-    const paths = inject(explorePathsProvideKey)
-    const related = paths === null ? null : new Set(paths)
-    const seedsOf = edges.getSeeds()
-    // Vitest's shared runner collects one file at a time, so the files load in turn, stopping at the first that cannot.
-    const collectTargets = async ({ file, properties }: Judged): Promise<Error | null> => {
-      const keys = properties.map((name) => unitKeyOf(file, name)).filter((key) => seedsOf.has(key))
-      const allowed = new Set(explorableOf({ ...graph, keys, paths: related }).map(({ key }) => key))
-      if (!allowed.size) return null
-      const { data: loaded, error: loadError } = await loadTestFile(file)
-      if (loadError) return loadError
-      const { source, module } = loaded
-      for (const task of loaded.tests) {
-        const declaration = exploresMeta.safeParse(task.meta)
-        if (!declaration.success) continue
-        const meta = declaration.data
-        const key = unitKeyOf(file, meta.explores)
-        if (!allowed.has(key)) continue
-        if (meta.twin && !explorableOf({ ...graph, keys: [unitKeyOf(file, meta.twin.related)], paths: null }).length) continue
-        const seeds = entryAt(seedsOf, key, 'the recorded property arguments')
-        targets.push({ key, search: exploreProperty({ file, source, module, meta, seeds, seed: runner.config.sequence.seed }) })
-      }
-
-      return null
-    }
-    const collectError = await firstInOrder(edges.getJudged({ withHits: false }), collectTargets)
-    if (collectError) return { data: null, error: collectError }
-
-    return { data: targets, error: null }
   }
 
   // Reruns this file's passing tests with every candidate crush forced together, and when one fails, keeps the candidates one at a time in order, dropping each that a test fails with.

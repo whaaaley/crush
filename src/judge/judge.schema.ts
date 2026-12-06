@@ -130,8 +130,6 @@ export const judgedInput = z.object({
   outside: z.array(keyInput),
   // The sources this file's run loaded that changed during it, whose stale plan left every site of the part unjudged and its tests' steps unmeasured.
   changed: z.array(keyInput),
-  // The exports this file's tests declare as explore properties, by name.
-  properties: z.array(z.string().min(1)),
   // Why the file failed outside its tests, as a throwing suite hook, null when it did not, so a record whose file failed never passes.
   failure: z.string().max(65_536).nullable(),
   // The test file judging each source this file's run reached, as the run found it, so a partial record knows when that has moved.

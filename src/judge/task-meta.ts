@@ -8,7 +8,4 @@ export type CrushTaskMeta = {
   keeps?: string
   steps?: number
   stepsReason?: string
-  // A test names the export of its own file that explore's capture explores as a property, with its two sides for a two-run one.
-  explores?: string
-  twin?: { first: string; second: string; related: string }
 }

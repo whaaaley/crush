@@ -1,27 +1,26 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite-plus'
-import { exploreProject, judgeProject, questionsProject, recordProject, stressesProject } from './src/judge/edges/plugin.ts'
+import { judgeProject, questionsProject, recordProject, stressesProject } from './src/judge/edges/plugin.ts'
 import { parityProvideKey, strykerParityProvideKey } from './src/parity/edges/vitest.ts'
 
 const include = ['src/**/*.test.ts']
 const integration = 'src/**/*.integration.test.ts'
 
 // Vite+ and the project runner load these files by path.
-const entries = ['src/judge/edges/{plugin,completion.reporter,hints.reporter}.ts', 'src/judge/{counters,runner,judge.test,report.test,stresses.test,explore.test}.ts', 'src/parity/**/*.parity.ts', 'src/record/edges/parts.writer.ts']
+const entries = ['src/judge/edges/{plugin,completion.reporter,hints.reporter}.ts', 'src/judge/{counters,runner,judge.test,report.test,stresses.test}.ts', 'src/parity/**/*.parity.ts', 'src/record/edges/parts.writer.ts']
 
 const projects: object[] = [
-  { test: { name: 'unit', include, exclude: ['**/node_modules/**', integration, 'src/judge/{judge,judge.shard-*,report,stresses,explore,runner}.test.ts'] } },
+  { test: { name: 'unit', include, exclude: ['**/node_modules/**', integration, 'src/judge/{judge,judge.shard-*,report,stresses,runner}.test.ts'] } },
   { test: { name: 'integration', include: [integration], exclude: ['**/node_modules/**'] } },
 ]
 
-// crush's own settings for its parity and explore tasks, set here rather than in the environment: point a parity folder at a corpus to check it, or bound an explore.
+// crush's own settings for its parity tasks, set here rather than in the environment: point a parity folder at a corpus to check it.
 const settings = {
   parityFolder: 'src',
   parityPorts: 'src',
   strykerFolder: 'src',
   strykerPorts: 'src',
   strykerEvery: 'false',
-  explore: { maxTotalTime: 0, runs: -1 },
 }
 
 // A folder is resolved from this config's own folder, since the parity files import the ports from theirs.
@@ -37,7 +36,6 @@ const parityProjects = [
 
 const projectsOf = (mode: string): object[] => {
   const options = { root: import.meta.dirname, include, entries, jsx: false, exclude: [integration], steps: true }
-  if (mode === 'explore') return [exploreProject({ ...options, explore: settings.explore })]
   if (mode === 'record') return [recordProject(options)]
   if (mode === 'judge') return [judgeProject(options)]
   if (mode === 'redundant') return [judgeProject({ ...options, redundant: true })]

@@ -1,4 +1,4 @@
-type HintCommand = 'record' | 'judge' | 'questions' | 'explore'
+type HintCommand = 'record' | 'judge' | 'questions'
 
 export type HintsInput = {
   command: HintCommand
@@ -15,7 +15,6 @@ const hints: Record<HintCommand, string> = {
   judge: 'hint: questions lists each open question with its printed answers, and one answer near the top can settle questions farther down',
   questions:
     "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer; ask the user, with the question's id and both readings, when the code's intent is unknown",
-  explore: 'hint: each finding is a question, answered by a test that pins the input explore found',
 }
 
 // Matches a path a shell reads as one word with no quoting.
@@ -35,7 +34,6 @@ const stepsOf = ({ command, isPassed, related, open, firstFile }: HintsInput): S
   if (command === 'record') return { next: `step 2 of 3, judge: run \`vp run judge${scope}\``, dont: ['read questions before judging, since they come from the judged record'] }
   if (command === 'judge' && !isPassed) return { next: `step 2 of 3, judge: fix each failure printed above these lines, then run \`vp run judge${scope}\` again`, dont: [unedited] }
   if (command === 'judge') return { next: `step 3 of 3, questions: run \`vp run questions${scope}\` and answer each question from the top`, dont: ['answer from an earlier report, since judging may have settled or opened questions'] }
-  if (command === 'explore') return { next: `step 3 of 3, questions: run \`vp run questions${scope}\` to read explore's findings with the other questions`, dont: ["gate a release on explore's findings, since explore is experimental"] }
   if (!isPassed && !open) return { next: `step 3 of 3, questions: fix each failure printed above these lines, then run \`vp run questions${scope}\` again`, dont: [unedited] }
   if (!open) return { next: 'done: 0 questions are open; run `vp run judge:redundant` to find tests another test already catches', dont: ['add a test no question asked for'] }
 

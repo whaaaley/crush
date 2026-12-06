@@ -5,12 +5,12 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   configFilePattern,
-  exploreProject,
   judgeProject,
   leavesUninstrumented,
   markedOutside,
   nativePattern,
   planKeyOf,
+  pluginProject,
   questionsProject,
   recordProject,
   sourcePattern,
@@ -22,7 +22,7 @@ import {
   ungatedPattern,
 } from './plugin.ts'
 import { readJudgeSources } from './judge.fs.ts'
-import { removableTestsProvideKey, rootProvideKey, stepsProvideKey } from './vitest.ts'
+import { pluginMetaKeyProvideKey, removableTestsProvideKey, rootProvideKey, stepsProvideKey } from './vitest.ts'
 import { projectResolverOf, reachCacheOf, reachPathsOf } from './reach.ts'
 import { dataOf } from '../../utils/safe.testing.ts'
 
@@ -188,6 +188,7 @@ describe('planKeyOf', () => {
 
 describe('command projects', () => {
   const options = { root: '/p', include: ['**/*.test.ts'], entries: [] }
+  const pluginOptions = { ...options, name: 'fuzz', coordinator: '/c/coordinator.test.ts', metaKey: 'explores' }
 
   it('asks step questions unless disabled', { meta: { steps: 0 } }, () => {
     const defaults: unknown = Reflect.get(Object(questionsProject(options).test.provide), stepsProvideKey)
@@ -198,14 +199,14 @@ describe('command projects', () => {
   it('sets up each command as one project with its own settings', { meta: { steps: 0 } }, () => {
     const record = recordProject(options)
     const judge = judgeProject(options)
-    const explore = exploreProject(options)
+    const plugin = pluginProject(pluginOptions)
     const questions = questionsProject({ ...options, removableTests: 'all' })
-    expect([record.test.name, judge.test.name, explore.test.name, questions.test.name]).toEqual(['record', 'judge', 'explore', 'questions'])
+    expect([record.test.name, judge.test.name, plugin.test.name, questions.test.name]).toEqual(['record', 'judge', 'fuzz', 'questions'])
     expect(questions.test.provide).toEqual({ [rootProvideKey]: '/p', [removableTestsProvideKey]: 'all', [stepsProvideKey]: true })
   })
 
   it('runs every command with the same pool, isolation and workers', { meta: { steps: 0 } }, () => {
-    const projects = [recordProject(options), judgeProject(options), exploreProject(options), questionsProject(options)]
+    const projects = [recordProject(options), judgeProject(options), pluginProject(pluginOptions), questionsProject(options)]
     const limits = projects.map(({ test }) => [test.pool, test.isolate, test.maxWorkers])
     expect(new Set(limits.map((each) => JSON.stringify(each))).size).toBe(1)
   })
@@ -214,23 +215,10 @@ describe('command projects', () => {
     expect(judgeProject(options).test.exclude).toEqual([])
   })
 
-  it('passes the removable test setting to explore', { meta: { steps: 0 } }, () => {
-    const explore = exploreProject({ ...options, removableTests: 'all' })
-    const removable: unknown = Reflect.get(Object(explore.test.provide), removableTestsProvideKey)
-    expect(removable).toBe('all')
-  })
-
-  it('refuses a record project selected under explore mode', { meta: { steps: 0 } }, () => {
-    const plugin = recordProject(options).plugins.find((each) => 'name' in each && each.name === 'crush')
-    const configResolved = plugin && 'configResolved' in plugin ? plugin.configResolved : undefined
-    expect(typeof configResolved).toBe('function')
-    if (typeof configResolved !== 'function') return
-    const resolve = (mode: string): void => {
-      Reflect.apply(configResolved, plugin, [{ root: '/p', mode, resolve: { alias: [] } }])
-    }
-
-    expect(() => resolve('explore')).toThrow('use exploreProject')
-    expect(() => resolve('record')).not.toThrow()
+  it("passes the removable test setting and the plugin's meta key to its project", { meta: { steps: 0 } }, () => {
+    const plugin = pluginProject({ ...pluginOptions, removableTests: 'all' })
+    const provided = [removableTestsProvideKey, pluginMetaKeyProvideKey].map((key): unknown => Reflect.get(Object(plugin.test.provide), key))
+    expect(provided).toEqual(['all', 'explores'])
   })
 })
 

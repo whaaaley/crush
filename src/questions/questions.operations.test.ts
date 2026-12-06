@@ -11,8 +11,7 @@ import {
   answerChoicesOf,
   answerProblemsOf,
   type Counted,
-  exploreCaughtOf,
-  exploreQuestionsOf,
+  findingCaughtOf,
   findingQuestionsOf,
   type Functions,
   generatedFolderPattern,
@@ -622,15 +621,15 @@ describe('answerProblemsOf', () => {
     expect(answerProblemsOf([{ test: 't', id: reach }], asked, evidenceOf(new Map(), new Map([['s2', new Set(['t'])]])))).toEqual([])
   })
 
-  it('accepts a test whose own call threw from the site an explore finding asks at', { meta: { steps: 46 } }, () => {
-    const asked = exploreQuestionsOf([{ key: 'a.ts:7', file: 'a.ts', line: 7, function: 'f', input: '[1]' }])
-    const caughtBy = exploreCaughtOf({ calls: [{ exportKey: 'a.ts#f', testKey: 't', thrownAt: 'a.ts:7' }], properties: new Set() })
+  it('accepts a test whose own call threw from the site a finding asks at', { meta: { steps: 46 } }, () => {
+    const asked = findingQuestionsOf([{ plugin: 'p', key: 'a.ts:7', file: 'a.ts', line: 7, function: 'f', input: '[1]' }])
+    const caughtBy = findingCaughtOf({ calls: [{ exportKey: 'a.ts#f', testKey: 't', thrownAt: 'a.ts:7' }], properties: new Set() })
     expect(answerProblemsOf([{ test: 't', id: itemAt(asked, 0).id }], asked, evidenceOf(caughtBy, new Map()))).toEqual([])
   })
 
-  it('accepts a test that calls the property an explore finding names', { meta: { steps: 46 } }, () => {
-    const asked = exploreQuestionsOf([{ key: 'a.test.ts#p', file: 'a.test.ts', line: 3, function: 'p', input: '{}' }])
-    const caughtBy = exploreCaughtOf({ calls: [{ exportKey: 'a.test.ts#p', testKey: 't', thrownAt: null }], properties: new Set(['a.test.ts#p']) })
+  it('accepts a test that calls the property a finding names', { meta: { steps: 46 } }, () => {
+    const asked = findingQuestionsOf([{ plugin: 'p', key: 'a.test.ts#p', file: 'a.test.ts', line: 3, function: 'p', input: '{}' }])
+    const caughtBy = findingCaughtOf({ calls: [{ exportKey: 'a.test.ts#p', testKey: 't', thrownAt: null }], properties: new Set(['a.test.ts#p']) })
     expect(answerProblemsOf([{ test: 't', id: itemAt(asked, 0).id }], asked, evidenceOf(caughtBy, new Map()))).toEqual([])
   })
 
@@ -684,48 +683,30 @@ describe('testQuestionsOf', () => {
 })
 
 describe('findingQuestionsOf', () => {
-  it("asks of another plugin's finding by its site, naming the plugin that found it", { meta: { steps: 35 } }, () => {
+  it('asks of a finding by its throw site, naming the plugin, the input and the function it failed in', { meta: { steps: 35 } }, () => {
     const [question] = findingQuestionsOf([{ plugin: 'crush-fuzz', key: 'src/a.ts:4:11', file: 'src/a.ts', line: 4, function: 'check', input: '[{"n":100}]' }])
-    const ask = 'crush-fuzz called `check` with `[{"n":100}]` and it failed `src/a.ts:4:11`, which no test covers. Is that input one a caller can send?'
-    expect([question?.id, question?.ask]).toEqual(['finding|src/a.ts||0|src/a.ts:4:11', ask])
-  })
-})
-
-describe('findingQuestionsOf', () => {
-  it('names the plugin of the finding a shared site keeps', { meta: { steps: 35 } }, () => {
-    const first = { plugin: 'first-plugin', key: 'a.ts:7', file: 'a.ts', line: 7, function: 'first', input: '[1]' }
-    const [question] = findingQuestionsOf([first, { ...first, plugin: 'second-plugin', function: 'second', input: '[2]' }])
-    expect(question?.ask.startsWith('first-plugin called `first` with `[1]`')).toBe(true)
-  })
-})
-
-describe('exploreQuestionsOf', () => {
-  it('keeps a shared site question id whichever target is listed first', { meta: { steps: 74 } }, () => {
-    const f = { key: 'a.ts:7', file: 'a.ts', line: 7, function: 'f', input: '[1]' }
-    const g = { ...f, function: 'g' }
-    expect(exploreQuestionsOf([g, f]).map(({ id }) => id)).toEqual(exploreQuestionsOf([f, g]).map(({ id }) => id))
-  })
-
-  it('asks once of a site two targets found, at the first finding', { meta: { steps: 72 } }, () => {
-    const findings = [
-      { key: 'a.ts:7', file: 'a.ts', line: 7, function: 'f', input: '[1]' },
-      { key: 'a.ts:7', file: 'a.ts', line: 7, function: 'g', input: '[2]' },
-    ]
-    expect(exploreQuestionsOf(findings).map(({ id }) => id)).toEqual(exploreQuestionsOf(findings.slice(0, 1)).map(({ id }) => id))
-  })
-
-  it('asks of a finding by its throw site, naming the input and the function it failed in', { meta: { steps: 35 } }, () => {
-    const [question] = exploreQuestionsOf([{ key: 'src/a.ts:4:11', file: 'src/a.ts', line: 4, function: 'check', input: '[{"n":100}]' }])
     expect([question?.id, question?.line, question?.ask]).toEqual([
-      'explore|src/a.ts||0|src/a.ts:4:11',
+      'finding|src/a.ts||0|src/a.ts:4:11',
       4,
-      'Explore called `check` with `[{"n":100}]` and it failed `src/a.ts:4:11`, which no test covers. Is that input one a caller can send?',
+      'crush-fuzz called `check` with `[{"n":100}]` and it failed `src/a.ts:4:11`, which no test covers. Is that input one a caller can send?',
     ])
   })
 
+  it('keeps a shared site question id whichever target is listed first', { meta: { steps: 74 } }, () => {
+    const f = { plugin: 'p', key: 'a.ts:7', file: 'a.ts', line: 7, function: 'f', input: '[1]' }
+    const g = { ...f, function: 'g' }
+    expect(findingQuestionsOf([g, f]).map(({ id }) => id)).toEqual(findingQuestionsOf([f, g]).map(({ id }) => id))
+  })
+
+  it('asks once of a site two targets found, at the first finding, naming its plugin', { meta: { steps: 72 } }, () => {
+    const first = { plugin: 'first-plugin', key: 'a.ts:7', file: 'a.ts', line: 7, function: 'first', input: '[1]' }
+    const asked = findingQuestionsOf([first, { ...first, plugin: 'second-plugin', function: 'second', input: '[2]' }])
+    expect([asked.length, asked[0]?.ask.startsWith('first-plugin called `first` with `[1]`')]).toEqual([1, true])
+  })
+
   it('shows at most a capped length of a long input, keeping the id the same', { meta: { steps: 35 } }, () => {
-    const [question] = exploreQuestionsOf([{ key: 's', file: 'a.ts', line: 1, function: 'f', input: 'x'.repeat(2000) }])
-    expect([question?.id, question?.ask.includes('x'.repeat(1025))]).toEqual(['explore|a.ts||0|s', false])
+    const [question] = findingQuestionsOf([{ plugin: 'p', key: 's', file: 'a.ts', line: 1, function: 'f', input: 'x'.repeat(2000) }])
+    expect([question?.id, question?.ask.includes('x'.repeat(1025))]).toEqual(['finding|a.ts||0|s', false])
   })
 })
 

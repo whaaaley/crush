@@ -19,7 +19,7 @@ const caseInput = z.object({
 
 const cases = z.array(caseInput).parse(JSON.parse(readFileSync(join(import.meta.dirname, 'blind-agent.cases.json'), 'utf8')))
 
-const commandInput = z.object({ command: z.enum(['record', 'judge', 'questions', 'explore']), isPassed: z.boolean(), related: z.array(z.string()), open: z.number(), firstFile: z.string().nullable() })
+const commandInput = z.object({ command: z.enum(['record', 'judge', 'questions']), isPassed: z.boolean(), related: z.array(z.string()), open: z.number(), firstFile: z.string().nullable() })
 
 const wordedKind = z.enum(questionKinds).exclude(['steps', 'answers'])
 

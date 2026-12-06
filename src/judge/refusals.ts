@@ -19,6 +19,6 @@ export const failedJudgingOf = (count: number): string => `${count} test files f
 
 export const missingVitestOf = (root: string): string => `crush found no vite-plus/test from ${root}; install it with \`vp add -D vite-plus\``
 
-export const staleExploreOf = (named: string): string => `the record was made from other sources than these, so explore stops; run \`vp run record:related ${named}\` first`
+export const stalePluginOf = (name: string, named: string): string => `the record was made from other sources than these, so ${name} stops; run \`vp run record:related ${named}\` first`
 
-export const markedExploreOf = (markers: number): string => `a record still holds ${markers} ${markers === 1 ? 'marker' : 'markers'}, so explore stops; let it finish, or run \`vp run record\` if it stopped`
+export const markedPluginOf = (name: string, markers: number): string => `a record still holds ${markers} ${markers === 1 ? 'marker' : 'markers'}, so ${name} stops; let it finish, or run \`vp run record\` if it stopped`

@@ -5,7 +5,7 @@ import { describe, expect, inject, it } from 'vite-plus/test'
 import { readJustifications } from '../justify/edges/load.ts'
 import { refreshEntry } from '../justify/edges/refresh.fs.ts'
 import { basisOf, justifiedOf, type JustifyProblem } from '../justify/justify.operations.ts'
-import { answerChoicesOf, answerProblemsOf, exploreCaughtOf, exploreQuestionsOf, findingQuestionsOf, pathQuestionsOf, siteQuestionsOf, stepsQuestionsOf, testQuestionsOf, unusedQuestionsOf } from '../questions/questions.operations.ts'
+import { answerChoicesOf, answerProblemsOf, findingCaughtOf, findingQuestionsOf, pathQuestionsOf, siteQuestionsOf, stepsQuestionsOf, testQuestionsOf, unusedQuestionsOf } from '../questions/questions.operations.ts'
 import { readJudgeEdges } from './edges/judge.edges.ts'
 import { hasRefusal, readJudgeSourceNullable } from './edges/judge.fs.ts'
 import { recordPathOf, questionsRelatedProvideKey, recordTestFilesProvideKey, removableTestsProvideKey, rootProvideKey, stepsProvideKey } from './edges/vitest.ts'
@@ -31,7 +31,7 @@ import { phaseRootInput, removableTestsInput, stepsSettingInput } from './judge.
 import { testRootPattern } from './edges/reach.ts'
 import { reachedFrom } from '../graph/symbols/symbols.ts'
 import { fileKey } from '../graph/symbols/keys.ts'
-import { hashOf, unitFieldsOf, unitKeyOf } from '../record/record.operations.ts'
+import { hashOf, unitFieldsOf } from '../record/record.operations.ts'
 import { entryAt, itemAt } from '../utils/lookup.ts'
 import { noSplitsOf, sameResultsOf, uncomparedOf } from '../record/path-checks.operations.ts'
 import { loopKinds } from '../decisions/kinds.ts'
@@ -129,7 +129,7 @@ const plannedTests = new Set(plan.tests.map(({ path }) => path))
 const unused = unusedQuestionsOf(reachNodes.filter(({ file }) => !plannedTests.has(file) && !testRootPattern.test(file)))
 const plannedHashOf = new Map([...plan.files, ...plan.tests].map(({ path, hash }) => [path, hash]))
 const currentFindings = edges.getFindings().filter(({ file, sourceHash }) => plannedHashOf.get(file) === sourceHash)
-const explored = [...exploreQuestionsOf(currentFindings.filter(({ plugin }) => plugin === 'explore')), ...findingQuestionsOf(currentFindings.filter(({ plugin }) => plugin !== 'explore'))]
+const findingQuestions = findingQuestionsOf(currentFindings)
 const exportCalls = edges.getExportCalls()
 // The fork points that test a loop, which no-split never asks of, by the same key a call's steps name their site with.
 const loopSites = new Set(plan.files.flatMap(({ path, points }) => points.filter(({ kind }) => loopKinds.has(kind)).map(({ decision }) => pointKeyOf(path, decision))))
@@ -149,7 +149,7 @@ const pathFindingsOf = (): ReturnType<typeof pathQuestionsOf> => {
   )
 }
 const pathQuestions = pathFindingsOf()
-const all = [...judged.all, ...unused.all, ...explored, ...pathQuestions]
+const all = [...judged.all, ...unused.all, ...findingQuestions, ...pathQuestions]
 
 // A justification answers its question without a test while it carries the basis the question rests on now: its source's text and every file its verdicts read.
 // The basis is written in the entry, so an edit to any of those files asks the question again, whatever the record holds, until the entry's basis is set to the one printed.
@@ -171,7 +171,7 @@ const acceptedEntries = [...justified.accepted, ...justified.stale.filter(({ id 
 const staleEntries = justified.stale.filter(({ id }) => !refreshedIds.has(id))
 const acceptedIds = new Set(acceptedEntries.map(({ id }) => id))
 const staleIds = new Set(staleEntries.map(({ id }) => id))
-const asked = [...judged.openWith(acceptedIds), ...unused.open, ...explored, ...pathQuestions]
+const asked = [...judged.openWith(acceptedIds), ...unused.open, ...findingQuestions, ...pathQuestions]
 const open = asked.filter(({ id }) => !acceptedIds.has(id))
 const acceptedQuestions = asked.filter(({ id }) => acceptedIds.has(id))
 const reasonOf = new Map([...acceptedEntries, ...staleEntries].map(({ id, reason }) => [id, reason]))
@@ -179,7 +179,7 @@ const positions = new Map(entries.map(({ id, position, path }) => [id, position 
 const basisFor = (question: (typeof all)[number]): string => basisOf({ question, sourceHashes, bases, position: positions.get(question.id) })
 // An entry for a question a test or an edit already closed settles nothing, so it is asked to go.
 // A question folded under a fork whose entry went stale is still live, so its own entry is kept.
-const liveIds = new Set([...judged.openWith(new Set([...acceptedIds, ...staleIds])), ...unused.open, ...explored, ...pathQuestions].map(({ id }) => id))
+const liveIds = new Set([...judged.openWith(new Set([...acceptedIds, ...staleIds])), ...unused.open, ...findingQuestions, ...pathQuestions].map(({ id }) => id))
 const justifyProblems = [...justified.problems, ...refreshProblems, ...[...acceptedEntries, ...staleEntries].filter(({ id }) => !liveIds.has(id)).map(({ id }) => ({ id, problem: 'justifies a question no longer open, so remove it' }))]
 
 // Which tests caught each site and which reached it, read from every file's run, for checking each test's answer.
@@ -207,11 +207,9 @@ for (const run of runs) {
 // A catch in any part counts, even when another test supplied the merged verdict.
 const catchingTests = new Set(caughtBy.values().flatMap((catchers) => catchers.values()))
 
-// A test answers an explore finding by throwing from its site, or by calling its property, in its own baseline.
-// A property counts as one once explore has run it, as its run's time or a finding of it shows.
-// A property counts as one where its test file declares it, which the record holds from the file's own tests, so a clean record credits an answer to it as a warm one does.
-const properties = new Set(runs.flatMap(({ file, properties: declared }) => declared.map((name) => unitKeyOf(file, name))))
-for (const [key, tests] of exploreCaughtOf({ calls: exportCalls, properties })) for (const test of tests) note(caughtBy, key, test)
+// A test answers a finding by throwing from its site, or by calling its property, in its own baseline.
+const properties = new Set(currentFindings.flatMap(({ key, kind }) => (kind === 'property' ? [key] : [])))
+for (const [key, tests] of findingCaughtOf({ calls: exportCalls, properties })) for (const test of tests) note(caughtBy, key, test)
 
 const answers = runs.flatMap(({ file, tests }) => tests.flatMap(({ key, answers: ids }) => ids.map((id) => ({ test: key, id, file }))))
 // A test answering a graph question reaches its node from the test's own file through the graph.

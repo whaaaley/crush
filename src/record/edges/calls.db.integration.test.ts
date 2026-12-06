@@ -30,7 +30,6 @@ const judgedOf = (file: string, hash: string): Judged => ({
   assignees: [],
   sequence: { generation: 1, units: [] },
   failure: null,
-  properties: [],
 })
 
 // One call of `a.ts#f` with `n` its one argument, straight from the test, which took the planned point's true side twice at step `n + 1`.

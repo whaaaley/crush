@@ -9,7 +9,7 @@ import { ensureRecordFolder, recordFileExists, removeRecordFile } from './record
 import { unreadableRecordOf } from '../../judge/refusals.ts'
 
 // The record's shape; a record of any other version is deleted and rebuilt, since every row can be recorded again.
-export const recordVersion = '58'
+export const recordVersion = '59'
 
 // How long a connection waits on the record while another holds its write lock, as every test file's worker writes its own part at once.
 const busyMs = 30_000

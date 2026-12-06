@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql, sum } from 'drizzle-orm'
 import type { ExportCallInput } from '../../capture/capture.schema.ts'
-import { entries, hits, judgedState, partAssignees, readSequences, sidePasses, sites, testFileChanged, testFileOutside, testFileProperties, testFileReads, testFiles, testRuns, verdicts, verifiedFiles } from '../../crush.tables.ts'
+import { entries, hits, judgedState, partAssignees, readSequences, sidePasses, sites, testFileChanged, testFileOutside, testFileReads, testFiles, testRuns, verdicts, verifiedFiles } from '../../crush.tables.ts'
 import type { Judged } from '../../judge/judge.schema.ts'
 import { byPath, hitTextOf, partFrom, partTextOf } from '../parts.operations.ts'
 import { entryAt, itemAt } from '../../utils/lookup.ts'
@@ -77,7 +77,6 @@ const partOf = (db: Reader, testFile: number): string => {
     reads: db.select({ path: testFileReads.path, hash: testFileReads.hash }).from(testFileReads).where(eq(testFileReads.testFile, testFile)).all(),
     outside: db.select({ path: testFileOutside.path }).from(testFileOutside).where(eq(testFileOutside.testFile, testFile)).all(),
     changed: db.select({ path: testFileChanged.path }).from(testFileChanged).where(eq(testFileChanged.testFile, testFile)).all(),
-    properties: db.select({ name: testFileProperties.name }).from(testFileProperties).where(eq(testFileProperties.testFile, testFile)).all(),
   })
 }
 
@@ -87,7 +86,7 @@ export type CapturedPart = { calls: ExportCallInput[]; clearVerification: boolea
 
 export const setJudged = (
   db: Record,
-  { file, hash, reused, tests, justifications, failure, properties, hits: taken, entered, verdicts: judged, reads, rerunFailing, passes, outside, changed, assignees, sequence }: Judged,
+  { file, hash, reused, tests, justifications, failure, hits: taken, entered, verdicts: judged, reads, rerunFailing, passes, outside, changed, assignees, sequence }: Judged,
   captured?: CapturedPart,
 ): void => {
   const calls = captured && prepareExportCalls(captured.calls)
@@ -142,7 +141,7 @@ export const setJudged = (
           .where(and(eq(readSequences.testFile, file), notInArray(readSequences.generation, kept)))
           .run()
       }
-      if (before?.hash === hash && partOf(tx, testFile) === partFrom({ runs, taken, entered, reads, passes, outside, changed, properties, siteOf })) {
+      if (before?.hash === hash && partOf(tx, testFile) === partFrom({ runs, taken, entered, reads, passes, outside, changed, siteOf })) {
         // Every test key is already this file's, so the upsert only moves each test's timing.
         for (const chunk of chunksOf(testRows)) {
           tx.insert(testRuns)
@@ -163,9 +162,6 @@ export const setJudged = (
       tx.delete(sidePasses).where(eq(sidePasses.testFile, testFile)).run()
       tx.delete(testFileOutside).where(eq(testFileOutside.testFile, testFile)).run()
       for (const chunk of chunksOf(outside.map((path) => ({ testFile, path })))) tx.insert(testFileOutside).values(chunk).run()
-      tx.delete(testFileProperties).where(eq(testFileProperties.testFile, testFile)).run()
-      // Two tests may declare one property, which the file holds once.
-      for (const chunk of chunksOf([...new Set(properties)].map((name) => ({ testFile, name })))) tx.insert(testFileProperties).values(chunk).run()
       tx.delete(testFileChanged).where(eq(testFileChanged.testFile, testFile)).run()
       for (const chunk of chunksOf(changed.map((path) => ({ testFile, path })))) tx.insert(testFileChanged).values(chunk).run()
       tx.delete(testFileReads).where(eq(testFileReads.testFile, testFile)).run()
@@ -298,15 +294,6 @@ const partsIn = (db: Record, { withHits, path: only }: PartsInput): Judged[] => 
         .all(),
       ({ testFile }) => testFile,
     )
-    const declared = Map.groupBy(
-      tx
-        .select()
-        .from(testFileProperties)
-        .where(fileId === null ? undefined : eq(testFileProperties.testFile, fileId))
-        .orderBy(asc(testFileProperties.name))
-        .all(),
-      ({ testFile }) => testFile,
-    )
     const changedDuring = Map.groupBy(
       tx
         .select()
@@ -413,7 +400,6 @@ const partsIn = (db: Record, { withHits, path: only }: PartsInput): Judged[] => 
         passes: (counted.get(id) ?? []).map(({ site, side, passes: count }) => ({ siteKey: entryAt(keyOf, site, 'a passed site'), side, passes: count })),
         outside: (loadedOutside.get(id) ?? []).map(({ path: loaded }) => loaded),
         changed: (changedDuring.get(id) ?? []).map(({ path: source }) => source),
-        properties: (declared.get(id) ?? []).map(({ name }) => name),
         assignees: (judgedUnder.get(id) ?? []).map(({ source, assignee }) => ({ source, assignee })),
       }))
     return byPath(parts)

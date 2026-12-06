@@ -123,7 +123,6 @@ const judgedOf = (rows: number, ns: number): Judged => {
     assignees: [],
     sequence: { generation: 1, units: keysOf(rows, 'u') },
     failure: null,
-    properties: [],
   }
 }
 

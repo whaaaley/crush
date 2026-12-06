@@ -5,12 +5,12 @@ type PartRows = Parameters<typeof partTextOf>[0]
 type Part = Parameters<typeof partFrom>[0]
 
 const rowsWith = (changed: Partial<PartRows>): PartRows => {
-  return { runs: [], taken: [], entered: [], passes: [], reads: [], outside: [], changed: [], properties: [], ...changed }
+  return { runs: [], taken: [], entered: [], passes: [], reads: [], outside: [], changed: [], ...changed }
 }
 
 const partWith = (changed: Partial<Part>): Part => {
   const runs = [{ testKey: 't', ns: 1 }]
-  return { runs, taken: [], entered: [], reads: [], passes: [], outside: [], changed: [], properties: [], siteOf: new Map([['planned', 1]]), ...changed }
+  return { runs, taken: [], entered: [], reads: [], passes: [], outside: [], changed: [], siteOf: new Map([['planned', 1]]), ...changed }
 }
 
 describe('All Part Tests', () => {
@@ -82,15 +82,9 @@ describe('All Part Tests', () => {
         { reads: [{ path: 'a.ts', hash: '2' }] },
         { outside: ['a.ts'] },
         { changed: ['a.ts'] },
-        { properties: ['p'] },
-        { properties: ['q'] },
       ]
       const texts = new Set(parts.map((each) => partFrom(partWith(each))))
       expect([texts.size, texts.has(empty)]).toEqual([parts.length, false])
-    })
-
-    it('counts a property named twice once', { meta: { steps: 4 } }, () => {
-      expect(partFrom(partWith({ properties: ['p', 'p'] }))).toBe(partFrom(partWith({ properties: ['p'] })))
     })
   })
 })

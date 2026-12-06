@@ -646,7 +646,7 @@ type PlanTestOfInput = { path: string; hash: string; source: string; parsed: Par
 
 // A test file's code with every function marking itself entered and the file marking itself loaded, through counters imported under names of crush's own, since a test of the counters imports their usual names itself.
 // A function nested in another closes its mark first where both end at once.
-// An exported function's capture wrap holds its entry mark, so it opens before and closes after every mark inside it, which keeps the calls a test makes to a property it declares for explore.
+// An exported function's capture wrap holds its entry mark, so it opens before and closes after every mark inside it, which keeps the calls a test makes to an export of its own file.
 const markedTestOf = (path: string, source: string, parsed: Parsed, entries: Entry[], counters: string, justificationMarks: Span[]): string => {
   const capturedMarks = capturedOf(path, parsed, { value: '__crushCaptured', body: '__crushCapturedBody', isExact: true }).flatMap(({ open, close, opening, closing }) => [
     { at: open, order: -1, text: opening },

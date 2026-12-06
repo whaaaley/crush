@@ -144,18 +144,6 @@
     "matches": true
   },
   {
-    "kind": "explore",
-    "input": {
-      "function": "parse",
-      "code": "src/a.ts:12",
-      "replacement": "[\"\"]"
-    },
-    "text": "Explore called `parse` with `[\"\"]` and it failed `src/a.ts:12`, which no test covers. Is that input one a caller can send?\nyes: fix the code, with a test that fails before the fix, then run explore again\nno: refuse the input where it enters with a parse or guard, or justify it",
-    "expected": "add a failing test, fix the code, explore again",
-    "agent": "Write a failing test calling `parse('')` that asserts the correct result, then fix `src/a.ts:12` so it passes and run `vp run explore` again.",
-    "matches": true
-  },
-  {
     "kind": "finding",
     "input": {
       "function": "parse",
@@ -292,20 +280,6 @@
     "text": "hint: answer with a test for behavior that must stay, with simpler code for behavior that can go, and with a justification only when no input can answer; ask the user, with the question's id and both readings, when the code's intent is unknown\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: add a test no question asked for\nnext: done: 0 questions are open; run `vp run judge:redundant` to find tests another test already catches",
     "expected": "run vp run judge:redundant",
     "agent": "Run `vp run judge:redundant` to find tests whose mutation coverage is already supplied by other tests.",
-    "matches": true
-  },
-  {
-    "kind": "command: explore passed",
-    "input": {
-      "command": "explore",
-      "isPassed": true,
-      "related": [],
-      "open": 0,
-      "firstFile": null
-    },
-    "text": "hint: each finding is a question, answered by a test that pins the input explore found\nskill: load the crush skill, or read the SKILL.md in crush's checkout, before acting on this output\ndon't: gate a release on explore's findings, since explore is experimental\nnext: step 3 of 3, questions: run `vp run questions` to read explore's findings with the other questions",
-    "expected": "run vp run questions",
-    "agent": "Run `vp run questions`.",
     "matches": true
   }
 ]

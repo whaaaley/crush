@@ -44,8 +44,6 @@ Run each from the root of the project crush is set up in, waiting for one to fin
 - `vp run judge:redundant` judges as `vp run judge` does, then reruns the other tests of each catch to find a second catcher, which is what shows a test redundant and asks whether it can go.
 - `vp run questions` lists the open questions.
 - `vp run questions:related <paths>` lists only the questions of the sources those paths reach.
-- `vp run explore` searches a property for inputs that break it, seeded from the record. Explore is experimental in 0.1: its findings can change between releases, and it may move to a plugin of its own.
-- `vp run explore:related <paths>` searches only the exports those paths reach.
 - `vp run stresses` prints how many tests each mutator and the crushes drive.
 
 A question no test can answer takes an inline literal `meta: { justifies: [{ id, basis, reason }] }` on the function's `describe` in its test file:
@@ -107,7 +105,7 @@ Simpler code is the fourth answer: had both sides of a question behaved the same
 
 ### What each command prints last
 
-Record, judge, questions and explore end with a blank line, then a `hint:` line, a `skill:` line, one or more `don't:` lines and a `next:` line, which names one command to run as printed.
+Record, judge and questions end with a blank line, then a `hint:` line, a `skill:` line, one or more `don't:` lines and a `next:` line, which names one command to run as printed.
 Stresses prints none, since its output is the work.
 A related run names the related task, as `vp run judge:related <paths>` after `vp run record:related <paths>`.
 
@@ -117,7 +115,6 @@ A related run names the related task, as `vp run judge:related <paths>` after `v
 | record, passed               | `vp run judge`                                                                                                                            |
 | judge, a test failed         | fixing each failure, then `vp run judge` again                                                                                            |
 | judge, passed                | `vp run questions`                                                                                                                        |
-| explore                      | `vp run questions`                                                                                                                        |
 | questions, some open         | answering the first open question, in its file, then `vp run record:related <file>`, `vp run judge:related <file>` and `vp run questions` |
 | questions, open, no file     | answering them from the top, then `vp run record`, `vp run judge` and `vp run questions`                                                  |
 | questions, none open, failed | fixing each failure printed, then `vp run questions` again                                                                                |
@@ -125,16 +122,12 @@ A related run names the related task, as `vp run judge:related <paths>` after `v
 
 The questions hint names asking the user, with the question's id and both readings, when the code's intent is unknown, and a `don't:` line says not to stop at such a question but to note it for the user and take the next.
 
-### Explore and mutation
+### Plugins
 
 Judging checks whether your tests notice a change to your code: a mutant no test catches, or a branch no test needs, becomes a question.
 It can't find a bug the code and its tests agree on, as an input no test passes that the code gets wrong.
-Explore looks for those, with inputs generated from the calls your tests made, in two ways:
-
-- **Exports:** it calls each export with generated inputs, and a throw from a place no test covers becomes a question.
-- **Properties:** it calls a property, and each input it fails becomes a question. A property is an exported function in a test file that returns `'passed'`, `'discarded'` or `'failed'` for an input, a throw counting as failed, such as "decoding what was encoded gives back the input". A Vitest test names it in `meta: { explores }`.
-
-Properties pay off mostly for parsers, encoders and state machines, so judging alone is enough for most code.
+A plugin such as crush-fuzz looks for those through `@whaaaley/crush/api`, and each finding it saves becomes a question that names the plugin.
+A plugin declares `@whaaaley/crush` as a peer on the crush minor it was built against, so a crush minor that changes the API refuses the install.
 
 ## Why
 
@@ -170,14 +163,13 @@ crush can judge some code wrong, or not at all, in these cases:
 - **Module state between reruns:** a mutant's rerun can leave module state a later test reads, so a later site can read survived where a fresh load would catch it.
 - **Tests that leak globals:** a project's test files share one process per run with no isolation between files, so a test that sets a global and never restores it, as hono's `global.fetch` mock does, can change later files' verdicts.
 - **Unsteady tests:** a test whose work differs between runs with nothing forced, as one deciding with `Math.random`, gives verdicts that can differ between judges; crush marks it unsteady and asks about its steps.
-- **Generators:** an exported generator expression is captured by its arguments alone, since its body runs as the caller iterates, so explore seeds from its calls but the path checks never see them; an exported generator declaration isn't captured at all.
+- **Generators:** an exported generator expression is captured by its arguments alone, since its body runs as the caller iterates, so a plugin can seed from its calls but the path checks never see them; an exported generator declaration isn't captured at all.
 - **Captured async exports:** reading an async export's result attaches a handler, so in crush's baseline a rejection the test leaves unhandled isn't reported; the project's own `vp test` still reports it.
-- **Explore is experimental:** its search, its findings and how it reports them may change, and nothing should gate on its output yet.
 - **ES modules only:** every file but a `.cjs` one is read as an ES module, as ESLint does, and CommonJS isn't supported.
 
 ## Project structure
 
-- `src/`: The engine, one folder per stage: `decisions/`, `crushes/`, `mutators/`, `graph/`, `collapse/`, `capture/`, `instrument/`, `record/`, `judge/`, `questions/`, `justify/`, `forks/`, `stresses/`, `explore/` and `parity/`, with shared helpers in `utils/`.
+- `src/`: The engine, one folder per stage: `decisions/`, `crushes/`, `mutators/`, `graph/`, `collapse/`, `capture/`, `instrument/`, `record/`, `judge/`, `questions/`, `justify/`, `forks/`, `stresses/` and `parity/`, with shared helpers in `utils/`.
 - `docs/` and `references/`: The docs this README links and the consumer setup `SKILL.md` points to.
 - `scripts/`: The CI scripts the workflows run, and `check`, the format, lint and test gate.
 - `tools.config.json`: The settings crush's own tools read, such as the reviewer saga runs.

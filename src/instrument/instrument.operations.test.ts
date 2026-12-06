@@ -249,7 +249,7 @@ describe('planFileOf', () => {
     expect([code, plan.units.map(({ index, name }) => `${index} ${name}`)]).toEqual([marked, ['0 ', '1 <top>/0', '2 f', '3 f/0']])
   })
 
-  it('wraps an exported function of a test file for capture under its own name, which keeps the calls to a property explore reads', { meta: { steps: 1497 } }, () => {
+  it('wraps an exported function of a test file for capture under its own name, which keeps the calls to an export of its own file', { meta: { steps: 1497 } }, () => {
     const source = 'export const p = (x) => x\n'
     const { code } = dataOf(planTestOf({ path: 'a.test.ts', hash: 'h', source, parsed: parsedOf(source, 'a.test.ts'), unitBase: 0, counters: 'c' }))
     const wrapped =

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { changedDuringRunOf, failedJudgingOf, markedExploreOf, missingVitestOf, refusedJudge, staleExploreOf, stalePlanOf, stillWorkingOf, unreadableRecordOf } from './refusals.ts'
+import { changedDuringRunOf, failedJudgingOf, markedPluginOf, missingVitestOf, refusedJudge, stalePluginOf, stalePlanOf, stillWorkingOf, unreadableRecordOf } from './refusals.ts'
 
 describe('refusals', () => {
   it('names a vp command in every refusal', { meta: { steps: 0 } }, () => {
@@ -12,8 +12,8 @@ describe('refusals', () => {
       changedDuringRunOf(['a.ts']),
       failedJudgingOf(1),
       missingVitestOf('/p'),
-      staleExploreOf('src/a.ts'),
-      markedExploreOf(1),
+      stalePluginOf('fuzz', 'src/a.ts'),
+      markedPluginOf('fuzz', 1),
     ]
 
     // Assert

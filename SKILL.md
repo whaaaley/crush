@@ -162,26 +162,11 @@ A related run keeps untouched results. Delete `.crush/record.db` when the check 
 Finish the record loop with passing report tests and no open questions, invalid answers, invalid justifications, failing baselines, or tests failing their rerun
 The project report checks those items together, while coverage and mutation figures alone miss failures
 
-Declare an explore property through `meta.explores` on a Vitest test when the installed crush revision supports explore, naming the exported property function in that test module
-Explore uses the name to call the property with inputs generated from recorded calls
+Reproduce a plugin's finding with a regression test before recording again
+The finding supplies an input that breaks the code, and the regression test keeps that input checked on later runs
 
-Run `vp run explore` after a record, when the installed crush revision supports explore and the project defines the task
-Explore searches from whatever the record holds, and its findings come back as more questions
-
-Set `explore: { maxTotalTime, runs }` in `exploreProject` to bound Explore by seconds or target calls
-The defaults are `0` seconds and `-1` runs, leaving both limits open. When both are set, the first one reached ends the run
-
-In crush's own checkout set `explore.maxTotalTime` or `explore.runs` in the settings of its `vite.config.ts` before `vp run explore` or `vp run explore:related`
-Those tasks read the limits from the config, as a consumer's `exploreProject` settings set them
-
-Stop an unbounded run with Ctrl-C and read saved findings with `vp run questions`
-Explore saves each finding as it is found, so Questions can show those already found when the run stops
-
-Reproduce an explore finding with a regression test before recording again
-The finding supplies an input that breaks the property, and the regression test keeps that input checked on later runs
-
-Remove an explore finding's id from `meta.answers` once the finding closes
-Crush refuses a closed explore id because only open explore findings enter answer validation
+Remove a finding's id from `meta.answers` once the finding closes
+Crush refuses a closed finding id because only open findings enter answer validation
 
 Keep the worktree's `.crush/record.db` between runs
 Related runs reuse its evidence, and `vp run record` automatically rebuilds it when the version in `src/record/edges/record.db.ts` changes

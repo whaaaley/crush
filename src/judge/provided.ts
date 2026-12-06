@@ -1,8 +1,4 @@
-import type { ExploreTarget } from '../explore/edges/explore.ts'
 import {
-  exploreLimitsProvideKey,
-  explorePathsProvideKey,
-  exploreSeedProvideKey,
   pluginMetaKeyProvideKey,
   judgeRedundantProvideKey,
   judgeFilesProvideKey,
@@ -24,7 +20,6 @@ import type { CrushTaskMeta } from './task-meta.ts'
 // JSR refuses a published module that extends another package's types, so only the npm entry imports this and jsr.json excludes it.
 declare module 'vite-plus/test' {
   interface TestContext {
-    crushExploreProperties?: ExploreTarget[]
     crushLoadedTestFiles?: LoadedTestFile[]
   }
   interface TaskMeta extends CrushTaskMeta {
@@ -34,7 +29,7 @@ declare module 'vite-plus/test' {
     crushOpenIn?: string
   }
 
-  // The runner injects the command project settings, including the selected files for judge and the seed and paths for explore.
+  // The runner injects the command project settings, including the selected files for judge and the meta key a plugin's tests declare.
   interface ProvidedContext {
     [vitestProvideKey]: string
     [phaseProvideKey]: 'record' | 'judge' | 'verify' | 'property'
@@ -43,10 +38,7 @@ declare module 'vite-plus/test' {
     [removableTestsProvideKey]: RemovableTests
     [stepsProvideKey]: boolean
     [recordTestFilesProvideKey]: string[]
-    [explorePathsProvideKey]: string[] | null
-    [exploreSeedProvideKey]: number
-    [pluginMetaKeyProvideKey]: string | null
-    [exploreLimitsProvideKey]: { maxTotalTime: number; runs: number }
+    [pluginMetaKeyProvideKey]: string
     [judgeFilesProvideKey]: string[]
     [judgeShardsProvideKey]: number
     [judgeRelatedProvideKey]: string[]

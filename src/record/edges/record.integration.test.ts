@@ -64,7 +64,6 @@ const judgedOf = (file: string, hash: string): Judged => ({
   assignees: [],
   sequence: { generation: 1, units: ['a.ts#'] },
   failure: null,
-  properties: [],
 })
 
 describe('openCurrentRecord', () => {
@@ -408,18 +407,17 @@ describe('setJudged', () => {
     expect(getJudged(record, { withHits: true })).toEqual([judgedOf('a.test.ts', 'a'), judgedOf('b.test.ts', 'new')])
   })
 
-  it('keeps the properties a part declares and why its file failed outside its tests', () => {
+  it('keeps why a file failed outside its tests', () => {
     // Arrange
     const record = recordOf()
     setPlan(record, planned, [])
-    const judged = { ...judgedOf('a.test.ts', 'a'), properties: ['p', 'q'] }
 
     // Act
-    setJudged(record, judged)
+    setJudged(record, judgedOf('a.test.ts', 'a'))
     setFileFailure(record, 'a.test.ts', 'verify hook')
 
     // Assert
-    expect(getJudged(record, { withHits: false }).map(({ properties, failure }) => [properties, failure])).toEqual([[['p', 'q'], 'verify hook']])
+    expect(getJudged(record, { withHits: false }).map(({ failure }) => failure)).toEqual(['verify hook'])
   })
 
   it('keeps the first failure a record found when a later phase rewrites the part, until its judging reruns the file', () => {
@@ -437,31 +435,6 @@ describe('setJudged', () => {
 
     // Assert
     expect([kept, afterFilteredRun, getJudged(record, { withHits: false }).map(({ failure }) => failure)]).toEqual([['judge hook'], ['judge hook'], [null]])
-  })
-
-  it('holds a property two tests declare once', () => {
-    // Arrange
-    const record = recordOf()
-    setPlan(record, planned, [])
-
-    // Act
-    setJudged(record, { ...judgedOf('a.test.ts', 'a'), properties: ['p', 'p'] })
-
-    // Assert
-    expect(getJudged(record, { withHits: false }).map(({ properties }) => properties)).toEqual([['p']])
-  })
-
-  it('rewrites the declared properties of an unchanged part when a declaration goes', () => {
-    // Arrange
-    const record = recordOf()
-    setPlan(record, planned, [])
-    setJudged(record, { ...judgedOf('a.test.ts', 'a'), properties: ['p'] })
-
-    // Act
-    setJudged(record, judgedOf('a.test.ts', 'a'))
-
-    // Assert
-    expect(getJudged(record, { withHits: false }).map(({ properties }) => properties)).toEqual([[]])
   })
 
   it('keeps the test runs of a part whose tests, hits and verdicts are unchanged, writing only its new timings', () => {

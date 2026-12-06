@@ -54,8 +54,6 @@
     "judge": "vp test --run --mode judge --project judge --reporter ./src/judge/edges/completion.reporter.ts",
     "judge:related": "vp test related --run --mode judge --project judge --reporter ./src/judge/edges/completion.reporter.ts",
     "judge:redundant": "vp test --run --mode redundant --project judge --reporter ./src/judge/edges/completion.reporter.ts",
-    "explore": "vp test --run --mode explore --project explore --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
-    "explore:related": "vp test related --run --mode explore --project explore --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
     "questions": "vp test --run --mode questions --project questions --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
     "questions:related": "vp test related --run --mode questions --project questions --reporter default --reporter ./src/judge/edges/hints.reporter.ts",
     "stresses": "vp test --run --mode stresses --project stresses",

@@ -21,10 +21,7 @@ import { cachedImportsOf, jsxFilePattern, projectResolverOf, type ReachCache, re
 import { type ForkPlugin, forkPluginsInput } from '../../forks/forks.schema.ts'
 import { type PlanSpeed, planSpeedKey } from './speed.ts'
 import {
-  exploreLimitsProvideKey,
-  explorePathsProvideKey,
   pluginMetaKeyProvideKey,
-  exploreSeedProvideKey,
   judgeFilesProvideKey,
   judgeCoordinators,
   judgeRedundantProvideKey,
@@ -41,10 +38,8 @@ import {
   stepsProvideKey,
   vitestProvideKey,
 } from './vitest.ts'
-import { exploreLimitsInput, type ExploreLimits } from '../../explore/limits.operations.ts'
-import { clearExploreRuns } from '../../explore/edges/explore.db.ts'
 import type { ProvidedContext } from 'vite-plus/test'
-import { markedExploreOf, missingVitestOf, staleExploreOf } from '../refusals.ts'
+import { markedPluginOf, missingVitestOf, stalePluginOf } from '../refusals.ts'
 
 // The judge folder, holding the counters, the runner and crush's merge and report tests.
 const judgeFolder = join(import.meta.dirname, '..')
@@ -52,8 +47,7 @@ const countersPath = join(judgeFolder, `counters${ownExtension}`)
 const runnerPath = join(judgeFolder, `runner${ownExtension}`)
 const reportTest = `report.test${ownExtension}`
 const stressesTest = `stresses.test${ownExtension}`
-const exploreTest = `explore.test${ownExtension}`
-const commandTests = [...judgeCoordinators, reportTest, stressesTest, exploreTest].map((name) => join(judgeFolder, name))
+const commandTests = [...judgeCoordinators, reportTest, stressesTest].map((name) => join(judgeFolder, name))
 
 // Matches crush's counters and runner, which Vitest must load natively rather than through Vite: the counters so each test file's run and its runner share one copy, the runner so what it imports is never instrumented, even when crush checks itself.
 export const nativePattern = /\/judge\/(counters|runner)\.[jt]s$/
@@ -123,9 +117,9 @@ export const toolHashOf = (): string => {
   return toolHash
 }
 
-// An explore serves the code its record was planned with and writes no row the record owns, so a source edited since refuses it, naming the record that catches it up.
-// An explore reads what the record's tests passed and threw, so it refuses a record made from other sources than these: a planned one, or any file a test file loaded, an edges file its sources import among them.
-const exploredPlanOf = (root: string, record: CrushRecord, kept: { path: string; hash: string; code: string }[] | null, fileHashes: ReadonlyMap<string, string>): Safe<Planned, CrushError> => {
+// A plugin's run serves the code its record was planned with and writes no row the record owns, so a source edited since refuses it, naming the record that catches it up.
+// A plugin reads what the record's tests passed and threw, so it refuses a record made from other sources than these: a planned one, or any file a test file loaded, an edges file its sources import among them.
+const pluginPlanOf = (name: string, root: string, record: CrushRecord, kept: { path: string; hash: string; code: string }[] | null, fileHashes: ReadonlyMap<string, string>): Safe<Planned, CrushError> => {
   const isChanged = ({ path, hash }: { path: string; hash: string }): boolean => {
     const known = fileHashes.get(path)
     if (known !== undefined) return known !== hash
@@ -139,14 +133,14 @@ const exploredPlanOf = (root: string, record: CrushRecord, kept: { path: string;
     const changedPlanned = getPlan(record).files.flatMap((file) => (isChanged(file) ? [file.path] : []))
     const changed = [...new Set([...changedPlanned, ...changedReads])]
     const named = changed.length ? changed.join(' ') : '<paths>'
-    return failed(staleExploreOf(named))
+    return failed(stalePluginOf(name, named))
   }
 
   const served = new Map(kept.map(({ path, hash, code }) => [path, { code, plan: { hash } }]))
   return { data: { byPath: served, hash: planKeyOf(served), cached: true }, error: null }
 }
 
-const plannedOf = async (root: string, record: CrushRecord, reach: ReachSetup, write: MeasureWrite, explore: boolean, testFiles: ReadonlySet<string>): Promise<Safe<Planned, CrushError>> => {
+const plannedOf = async (root: string, record: CrushRecord, reach: ReachSetup, write: MeasureWrite, plugin: PluginRun | null, testFiles: ReadonlySet<string>): Promise<Safe<Planned, CrushError>> => {
   const byPath = new Map<string, { code: string; plan: PlanFileInput }>()
   let pointBase = 0
   let siteBase = 0
@@ -169,7 +163,7 @@ const plannedOf = async (root: string, record: CrushRecord, reach: ReachSetup, w
   const plugins = hashOf(JSON.stringify(resolver ? [reach.plugins, resolver.basis] : reach.plugins))
   const cacheKey = planCacheKeyOf({ files, settings, plugins, tool: `${toolHashOf()}|${countersPath}` })
   const kept = getPlanCodesNullable(record, cacheKey)
-  if (explore) return exploredPlanOf(root, record, kept, fileHashes)
+  if (plugin) return pluginPlanOf(plugin.name, root, record, kept, fileHashes)
   const reached = async (): Promise<CrushError | null> => {
     const { data, error } = resolver ? { data: resolver, error: null } : await resolve()
     if (error) return error
@@ -247,15 +241,12 @@ type VitestContext = {
 
 type VitestPlugin = { name: string; enforce: 'pre'; configureVitest: (context: VitestContext) => Promise<void>; resolveId: (source: string, importer?: string) => string | null }
 
-type ResolvedConfig = { mode: string }
-
 type Transformed = { code: string; map: null } | null
 
 type CrushPlugin = {
   name: string
   enforce: 'pre'
   config: () => { test: { server: { deps: { external: RegExp[] } } } }
-  configResolved: (config: ResolvedConfig) => void
   watchChange: () => void
   configureVitest: (context: VitestContext) => Promise<void>
   transform: (source: string, id: string) => Promise<Transformed>
@@ -283,31 +274,17 @@ const projectVitestPlugin = (root: string, discoverTests?: DiscoverTests): Vites
   }
 }
 
-// The paths a related explore names, from the project's root, leaving out the phases crush adds to Vitest's filter, or null for a full explore.
-// Vitest starts every project's configureVitest together, so each reads the paths off the filter itself rather than waiting on another.
-const namedPathsOf = (root: string, related: string[] | undefined): string[] | null => {
-  if (!related) return null
-  const named = related.map((path) => resolve(root, path)).filter((path) => !path.startsWith(judgeFolder))
-  return named.map((path) => relative(root, path))
-}
-
-// Hands the explore project Vitest's `--sequence.seed`, which its search draws from, so a seed given on the command line repeats a run, and the paths a related explore names.
-const exploreSeedPlugin = (root: string): { name: string; configureVitest: (context: VitestContext) => void } => ({
-  name: 'crush:explore-seed',
-  configureVitest: ({ vitest, project }: VitestContext) => {
-    project.provide(exploreSeedProvideKey, vitest.config.sequence.seed)
-    project.provide(explorePathsProvideKey, namedPathsOf(root, vitest.config.related))
-  },
-})
-
 // Plans every project source as Vitest starts the project, then serves each one's instrumented code as it loads, planning again whenever a source's text has changed.
 // The counters and runner load natively, never through Vite.
 // A cached transform is reused only while the plan it was built from holds, since its counter numbers come from that plan.
 // The graph's facts outlive each replan, so a changed source rereads only itself.
 // `root` is the project's own folder, where its record lives, which a phase project rooted in crush's tree does not share.
-type CrushPluginInput = { root: string; entries: string[]; jsx: boolean; plugins: readonly ForkPlugin[]; steps: boolean; mutation: MutationSettings; explore: boolean; discoverTests: DiscoverTests }
+// `plugin` names another plugin's run and its coordinator, which reads the record rather than writing it, or null for crush's own commands.
+type PluginRun = { name: string; coordinator: string }
 
-export const crushPlugin = ({ root, entries, jsx, plugins, steps, mutation, explore, discoverTests }: CrushPluginInput): CrushPlugin => {
+type CrushPluginInput = { root: string; entries: string[]; jsx: boolean; plugins: readonly ForkPlugin[]; steps: boolean; mutation: MutationSettings; plugin: PluginRun | null; discoverTests: DiscoverTests }
+
+export const crushPlugin = ({ root, entries, jsx, plugins, steps, mutation, plugin, discoverTests }: CrushPluginInput): CrushPlugin => {
   let planned: Planned | null = null
   let planning: Promise<Planned> | null = null
   let record: CrushRecord | null = null
@@ -316,7 +293,7 @@ export const crushPlugin = ({ root, entries, jsx, plugins, steps, mutation, expl
   let publish = (): void => {}
   const recordOf = (): CrushRecord => {
     if (record) return record
-    if (!explore) {
+    if (!plugin) {
       record = write(() => openRecord(recordPathOf(root)))
       return record
     }
@@ -332,7 +309,7 @@ export const crushPlugin = ({ root, entries, jsx, plugins, steps, mutation, expl
   const replan = (): Promise<Planned> => {
     if (planning) return planning
     const started = performance.now()
-    planning = plannedOf(root, recordOf(), { entries, jsx, resolveImport: imports.resolve, cache, plugins, steps, mutation }, write, explore, testFiles)
+    planning = plannedOf(root, recordOf(), { entries, jsx, resolveImport: imports.resolve, cache, plugins, steps, mutation }, write, plugin, testFiles)
       .then(({ data, error }) => {
         const ms = performance.now() - started
         if (data?.cached) {
@@ -357,25 +334,20 @@ export const crushPlugin = ({ root, entries, jsx, plugins, steps, mutation, expl
     name: 'crush',
     enforce: 'pre',
     config: (): ReturnType<CrushPlugin['config']> => ({ test: { server: { deps: { external: [nativePattern] } } } }),
-    configResolved: (config: ResolvedConfig): void => {
-      // A config that selects the record project for explore would run a record under `--mode explore`, which reads as an explore that found nothing, so that run is refused.
-      if (config.mode === 'explore' && !explore) throw new Error('crush ran under --mode explore with record projects; use exploreProject')
-    },
     watchChange: (): void => imports?.clear(),
     configureVitest: async ({ vitest, project, defineCacheKeyGenerator }: VitestContext): Promise<void> => {
-      if (!explore) root = project.config.root
+      if (!plugin) root = project.config.root
       imports = cachedImportsOf((id, importer) => project.vite.pluginContainer.resolveId(id, importer, { ssr: true }))
       testFiles = new Set(await discoverTests(project))
       publish = (): void => project.provide(planSpeedKey, { ...speed })
       // A part stands only while its test file does, so a deleted file's part goes before anything reads the parts, and the sites it caught fall to the files left.
       const db = recordOf()
-      if (explore) {
+      if (plugin) {
         const markers = getWorking(db).length
-        if (markers) throw new Error(markedExploreOf(markers))
+        if (markers) throw new Error(markedPluginOf(plugin.name, markers))
         const initial = await (planning ?? planned ?? replan())
-        if (vitest.config.related) vitest.config.related = [...new Set([...vitest.config.related, join(judgeFolder, exploreTest)])]
+        if (vitest.config.related) vitest.config.related = [...new Set([...vitest.config.related, plugin.coordinator])]
         defineCacheKeyGenerator?.(() => (planned ?? initial).hash)
-        clearExploreRuns(db)
         return
       }
       clearGoneTestFiles(db, root, write)
@@ -438,7 +410,6 @@ type CrushProjectsInput = {
   redundant?: boolean
   forks?: ForkPlugin[]
   mutation?: Mutation
-  explore?: ExploreLimits
 }
 
 // Every command runs in the project's own pool, since a test may change the working folder only in a process of its own.
@@ -448,6 +419,14 @@ const workers = { isolate: false, maxWorkers: judgeCoordinators.length } as cons
 const discoverTestsOf = ({ root, include, exclude = [] }: Pick<CrushProjectsInput, 'root' | 'include' | 'exclude'>): DiscoverTests => {
   let files: Promise<string[]> | undefined
   return (project) => (files ??= project.globFiles(include, ['**/node_modules/**', ...exclude, ...commandTests], root).then((paths) => paths.map((path) => relative(root, path).replaceAll('\\', '/')).toSorted()))
+}
+
+// The paths a related command names, from the project's root, leaving out the phases crush adds to Vitest's filter, or null for a full run.
+// Vitest starts every project's configureVitest together, so each reads the paths off the filter itself rather than waiting on another.
+const namedPathsOf = (root: string, related: string[] | undefined): string[] | null => {
+  if (!related) return null
+  const named = related.map((path) => resolve(root, path)).filter((path) => !path.startsWith(judgeFolder))
+  return named.map((path) => relative(root, path))
 }
 
 // A related command names its paths through Vitest's own `related` filter, which would leave out crush's own test files, so each is added to the filter and the named paths are read off it.
@@ -496,7 +475,7 @@ const recordProjectWithTests = ({ root, include, entries, jsx = false, exclude =
   const plugins = forkPluginsInput.parse(forks)
   const mutation = mutationSettingsInput.parse(written)
   return {
-    plugins: [projectVitestPlugin(root), crushPlugin({ root, entries, jsx, plugins, steps, mutation, explore: false, discoverTests })],
+    plugins: [projectVitestPlugin(root), crushPlugin({ root, entries, jsx, plugins, steps, mutation, plugin: null, discoverTests })],
     test: {
       name: 'record',
       root,
@@ -540,28 +519,23 @@ export const judgeProject = (input: CrushProjectsInput): CrushProject => {
 
 type PluginProjectInput = CrushProjectsInput & { name: string; coordinator: string; metaKey: string }
 
-// Another plugin's command, as explore's own is: its coordinator test runs under the plugin's mode against the planned record, with the counters loaded.
-export const pluginProject = ({ name, coordinator, metaKey, ...options }: PluginProjectInput): CrushProject => {
-  const project = exploreProject(options)
-  return { ...project, test: { ...project.test, name, root: options.root, include: [coordinator], exclude: [], provide: { ...Object(project.test.provide), [pluginMetaKeyProvideKey]: metaKey } } }
-}
-
-export const exploreProject = ({ root, include, exclude, entries, jsx = false, removableTests = 'all', steps = true, forks = [], mutation: written = {}, explore = {} }: CrushProjectsInput): CrushProject => {
+// Another plugin's command: its coordinator test runs under the plugin's mode against the planned record, with the counters loaded and every recorded test file declaring its meta key on the test context.
+export const pluginProject = ({ name, coordinator, metaKey, root, include, exclude, entries, jsx = false, removableTests = 'all', steps = true, forks = [], mutation: written = {} }: PluginProjectInput): CrushProject => {
   const plugins = forkPluginsInput.parse(forks)
   const mutation = mutationSettingsInput.parse(written)
   return {
-    plugins: [projectVitestPlugin(root), crushPlugin({ root, entries, jsx, plugins, steps, mutation, explore: true, discoverTests: discoverTestsOf({ root, include, exclude }) }), exploreSeedPlugin(root)],
+    plugins: [projectVitestPlugin(root), crushPlugin({ root, entries, jsx, plugins, steps, mutation, plugin: { name, coordinator }, discoverTests: discoverTestsOf({ root, include, exclude }) })],
     test: {
-      name: 'explore',
-      root: judgeFolder,
-      include: [exploreTest],
+      name,
+      root,
+      include: [coordinator],
+      exclude: [],
       runner: runnerPath,
       ...workers,
       provide: {
         [rootProvideKey]: root,
         [phaseProvideKey]: 'property',
-        [pluginMetaKeyProvideKey]: null,
-        [exploreLimitsProvideKey]: exploreLimitsInput.parse(explore),
+        [pluginMetaKeyProvideKey]: metaKey,
         [removableTestsProvideKey]: removableTests,
         [rulesProvideKey]: rulesKeyOf({ version: recordVersion, tool: toolHashOf(), settings: { steps, forks: plugins, mutation } }),
       },
