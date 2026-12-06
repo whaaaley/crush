@@ -57,6 +57,54 @@ A justification whose code moves is reported apart from new questions; setting i
 
 The answer stands while its position, source and the code read by its verdicts stay the same, and a justified crush is never collapsed.
 
+### A worked example
+
+This `clamp` takes a range whose callers keep `min <= max`, and has one test below the range and one inside it:
+
+```ts
+export const clamp = (value: bigint, min: bigint, max: bigint): bigint => {
+  if (value < min) return min
+  if (value > max) return max
+  return value
+}
+```
+
+After `vp run record` and `vp run judge`, `vp run questions` asks two questions about `src/clamp.ts` and one about each test's steps, each with the answers that settle it, shown here for the file and the first test:
+
+```
+↳ 1. src/clamp.ts:2  Can any input tell `value < min` from `(value <= min)` in `clamp`?
+id: tell|src/clamp.ts|clamp|0|value < min
+yes: add that input
+no: use `(value <= min)`
+↳ 2. src/clamp.ts:3  Can any input make `value > max` true in `clamp`?
+id: side|src/clamp.ts|clamp|1|value > max
+yes: add that input
+no: remove what runs when it is true
+↳ 1. `raises a value below the range to its minimum` took 1 steps and its test states no count. Is that the work it needs?
+yes: write `steps: 1` in the test's meta, then record again
+no: make the code `raises a value below the range to its minimum` runs do less work
+```
+
+Each takes a different answer:
+
+- **A test:** no test passes a value above the range, so question 2 is answered by one that does, `expect(clamp(15n, 0n, 10n)).toBe(10n)`.
+- **Steps:** each test states the work it takes as `meta: { steps: 1 }`, so a later change that makes it slower is asked about.
+- **A justification:** at `value` equal to `min` both `<` and `<=` return `min`, and a `bigint` has no `-0` to tell them apart as a `number` would, so no input in the contract `min <= max` can answer question 1, and the same holds for `>` against `>=` at `max`, which judging asks once the test above reaches it. Each goes on the `describe` as written under Usage:
+
+```ts
+describe('clamp', {
+  meta: {
+    justifies: [
+      { id: 'tell|src/clamp.ts|clamp|0|value < min', basis: 'refresh', reason: 'Callers keep min <= max, and at value equal to min both sides return min with no -0 in a bigint, so no such input tells < from <=.' },
+      { id: 'tell|src/clamp.ts|clamp|0|value > max', basis: 'refresh', reason: 'At value equal to max both sides return max, and a bigint has no -0, so no input tells > from >=.' },
+    ],
+  },
+}, () => {
+```
+
+A fresh record, judge and questions then prints that no question is open, and `vp run questions` has written each justification's basis in place of `refresh`.
+Simpler code is the fourth answer: had both sides of a question behaved the same for every input that matters, as `no:` offers, the code would change to the one the question names instead.
+
 ### What each command prints last
 
 Record, judge, questions and explore end with a blank line, then a `hint:` line, a `skill:` line, one or more `don't:` lines and a `next:` line, which names one command to run as printed.
