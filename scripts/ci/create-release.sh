@@ -18,4 +18,9 @@ LINKS=$(printf '%s\n' \
   "JSR: https://jsr.io/$NAME@$VERSION")
 
 # The tag goes on the commit the checks ran on, never on whatever main points to once the release step runs.
-gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Release v$VERSION" --notes "$(printf '%s\n\n%s\n' "$LINKS" "$NOTES")"
+FLAGS=()
+if [[ "$VERSION" == *-next.* ]]; then
+  FLAGS+=(--prerelease)
+fi
+
+gh release create "v$VERSION" "${FLAGS[@]}" --target "$GITHUB_SHA" --title "Release v$VERSION" --notes "$(printf '%s\n\n%s\n' "$LINKS" "$NOTES")"

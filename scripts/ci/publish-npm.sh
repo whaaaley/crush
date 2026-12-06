@@ -22,5 +22,11 @@ fi
 # The published manifest carries the release version, which this job's checkout alone holds.
 npm pkg set version="$VERSION"
 
+# A prerelease goes under the next tag, so an install without a version keeps the last release.
+TAG=latest
+if [[ "$VERSION" == *-next.* ]]; then
+  TAG=next
+fi
+
 # prepack builds dist first, and provenance records which commit and workflow built the package.
-npm publish --access public --provenance
+npm publish --access public --provenance --tag "$TAG"

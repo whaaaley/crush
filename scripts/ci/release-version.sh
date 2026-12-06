@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Prints the version a release run ships: package.json's major and minor, with the workflow's run number as the patch.
+# Prints the version a release run ships: package.json's major and minor, with the workflow's run number as the patch, or as a `next` prerelease of that minor on the next branch.
 # GitHub keeps a run's number and commit on a rerun, so a version always names one commit, and the tag and both registries share it.
 
 if [ -z "${GITHUB_RUN_NUMBER:-}" ]; then
@@ -10,4 +10,9 @@ if [ -z "${GITHUB_RUN_NUMBER:-}" ]; then
 fi
 
 MINOR=$(jq -r '.version | split(".")[0:2] | join(".")' package.json)
-echo "$MINOR.$GITHUB_RUN_NUMBER"
+
+if [ "${GITHUB_REF_NAME:-}" = "next" ]; then
+  echo "$MINOR.0-next.$GITHUB_RUN_NUMBER"
+else
+  echo "$MINOR.$GITHUB_RUN_NUMBER"
+fi
