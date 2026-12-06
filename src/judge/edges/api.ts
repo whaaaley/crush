@@ -11,7 +11,9 @@ import { safe, type Safe } from '../../utils/safe.ts'
 import { recordPathOf } from './vitest.ts'
 
 // What another plugin reads and writes of a project's record, as a fuzzer outside crush needs: the captured calls to seed from, the counters to run a call on, and the findings `vp run questions` asks about.
-export { countedOn, state as counters, stateOf, stepLimitOf } from '../counters.ts'
+export { countedOn, countersOf, limitedRun, state as counters, stateOf, stepLimitOf } from '../counters.ts'
+export { exploreLimitsProvideKey, explorePathsProvideKey, exploreSeedProvideKey, rootProvideKey } from './vitest.ts'
+export { testFilePattern } from './plugin.ts'
 export { throwLocationOf, uncloned } from '../../capture/capture.operations.ts'
 export { hashOf, unitFieldsOf, unitKeyOf } from '../../record/record.operations.ts'
 export { encodeReachKey } from '../../graph/symbols/keys.ts'
