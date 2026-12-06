@@ -23,6 +23,7 @@ import { type PlanSpeed, planSpeedKey } from './speed.ts'
 import {
   exploreLimitsProvideKey,
   explorePathsProvideKey,
+  pluginMetaKeyProvideKey,
   exploreSeedProvideKey,
   judgeFilesProvideKey,
   judgeCoordinators,
@@ -537,12 +538,12 @@ export const judgeProject = (input: CrushProjectsInput): CrushProject => {
   }
 }
 
-type PluginProjectInput = CrushProjectsInput & { name: string; coordinator: string }
+type PluginProjectInput = CrushProjectsInput & { name: string; coordinator: string; metaKey: string }
 
 // Another plugin's command, as explore's own is: its coordinator test runs under the plugin's mode against the planned record, with the counters loaded.
-export const pluginProject = ({ name, coordinator, ...options }: PluginProjectInput): CrushProject => {
+export const pluginProject = ({ name, coordinator, metaKey, ...options }: PluginProjectInput): CrushProject => {
   const project = exploreProject(options)
-  return { ...project, test: { ...project.test, name, root: options.root, include: [coordinator], exclude: [] } }
+  return { ...project, test: { ...project.test, name, root: options.root, include: [coordinator], exclude: [], provide: { ...Object(project.test.provide), [pluginMetaKeyProvideKey]: metaKey } } }
 }
 
 export const exploreProject = ({ root, include, exclude, entries, jsx = false, removableTests = 'all', steps = true, forks = [], mutation: written = {}, explore = {} }: CrushProjectsInput): CrushProject => {
@@ -559,6 +560,7 @@ export const exploreProject = ({ root, include, exclude, entries, jsx = false, r
       provide: {
         [rootProvideKey]: root,
         [phaseProvideKey]: 'property',
+        [pluginMetaKeyProvideKey]: null,
         [exploreLimitsProvideKey]: exploreLimitsInput.parse(explore),
         [removableTestsProvideKey]: removableTests,
         [rulesProvideKey]: rulesKeyOf({ version: recordVersion, tool: toolHashOf(), settings: { steps, forks: plugins, mutation } }),

@@ -10,6 +10,7 @@ import { reachedFrom } from '../graph/symbols/symbols.ts'
 import { basisOf, hashOf, unitFieldsOf, unitKeyOf } from '../record/record.operations.ts'
 import { measureWritesOf } from '../record/edges/record.db.ts'
 import type { CapturedPart } from '../record/edges/parts.db.ts'
+import type { LoadedTestFile } from './judge.schema.ts'
 import type { SiteVerdict } from '../record/edges/site-verdicts.db.ts'
 import type { JudgePass } from '../record/edges/passes.db.ts'
 import { judgePasses } from '../crush.tables.ts'
@@ -61,6 +62,7 @@ import { browserModuleOutput, runnerModuleOutput, workerStateOutput } from './ed
 import { type BaselineSpeed, type JudgeSpeed, judgeSpeedOf, now } from './edges/speed.ts'
 import {
   explorePathsProvideKey,
+  pluginMetaKeyProvideKey,
   judgeCoordinators,
   judgeFilesProvideKey,
   judgeRedundantProvideKey,
@@ -638,6 +640,13 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
   const onBeforeRunTask = async (task: RunnerTestCase): Promise<void> => {
     await base.onBeforeRunTask(task)
     if (phase === 'property') {
+      const metaKey = inject(pluginMetaKeyProvideKey)
+      if (metaKey !== null) {
+        const { data: loaded, error: loadError } = await loadTestFilesDeclaring(metaKey)
+        if (loadError) thrownToVitest(loadError)
+        task.context.crushLoadedTestFiles = loaded
+        return
+      }
       const { data, error } = await exploreProperties()
       if (error) thrownToVitest(error)
       task.context.crushExploreProperties = data
@@ -1559,12 +1568,47 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     return refusal
   }
 
+  // Loads one test file through Vitest's own loader without running its tests, so a plugin reads each test's meta and calls what the module exports.
+  // Vitest's shared runner collects one file at a time, so a caller loads files in turn.
+  const loadTestFile = async (file: string): Promise<Safe<LoadedTestFile>> => {
+    const root = inject(rootProvideKey)
+    const path = join(root, file)
+    const { data: files, error: collectError } = await safeAsync(() => collectTests([path], runner))
+    if (collectError) return { data: null, error: collectError }
+    const loaded = itemAt(files, 0)
+    const failure = runFailureOf(loaded)
+    if (failure) return { data: null, error: new CrushError(failure) }
+    // The module was just collected by the same Vitest loader, so importing it again loads nothing new.
+    const { data: module, error: loadError } = await safeAsync(async (): Promise<unknown> => await runner.importFile(path, 'collect'))
+    if (loadError) return { data: null, error: loadError }
+    const tests = testsOf(loaded).map(({ name, meta }) => ({ name, meta }))
+    return { data: { file, source: readJudgeSource(root, file), module, tests }, error: null }
+  }
+
+  // Loads each recorded test file whose source names a plugin's meta key, in turn, for that plugin's coordinator to read.
+  const loadTestFilesDeclaring = async (metaKey: string): Promise<Safe<LoadedTestFile[]>> => {
+    const { data: edges, error } = currentEdgesOf()
+    if (error) return { data: null, error }
+    const root = inject(rootProvideKey)
+    const files: LoadedTestFile[] = []
+    const loadDeclaring = async ({ file }: Judged): Promise<Error | null> => {
+      if (!readJudgeSource(root, file).includes(metaKey)) return null
+      const { data: loaded, error: loadError } = await loadTestFile(file)
+      if (loadError) return loadError
+      files.push(loaded)
+      return null
+    }
+    const loadError = await firstInOrder(edges.getJudged({ withHits: false }), loadDeclaring)
+    if (loadError) return { data: null, error: loadError }
+
+    return { data: files, error: null }
+  }
+
   // Collects declarations from eligible recorded test modules without executing their tests.
   const exploreProperties = async (): Promise<Safe<ExploreTarget[]>> => {
     const { data: edges, error } = currentEdgesOf()
     if (error) return { data: null, error }
     const targets: ExploreTarget[] = []
-    const root = inject(rootProvideKey)
     const graph = graphOf({ nodes: edges.getReachNodes(), edges: edges.getReachEdges() })
     const paths = inject(explorePathsProvideKey)
     const related = paths === null ? null : new Set(paths)
@@ -1574,17 +1618,10 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
       const keys = properties.map((name) => unitKeyOf(file, name)).filter((key) => seedsOf.has(key))
       const allowed = new Set(explorableOf({ ...graph, keys, paths: related }).map(({ key }) => key))
       if (!allowed.size) return null
-      const path = join(root, file)
-      const { data: files, error: collectError } = await safeAsync(() => collectTests([path], runner))
-      if (collectError) return collectError
-      const loaded = itemAt(files, 0)
-      const failure = runFailureOf(loaded)
-      if (failure) return new CrushError(failure)
-      // The module was just collected by the same Vitest loader, so importing it again loads nothing new.
-      const { data: module, error: loadError } = await safeAsync(async (): Promise<Parameters<typeof exploreProperty>[0]['module']> => await runner.importFile(path, 'collect'))
+      const { data: loaded, error: loadError } = await loadTestFile(file)
       if (loadError) return loadError
-      const source = readJudgeSource(root, file)
-      for (const task of testsOf(loaded)) {
+      const { source, module } = loaded
+      for (const task of loaded.tests) {
         const declaration = exploresMeta.safeParse(task.meta)
         if (!declaration.success) continue
         const meta = declaration.data

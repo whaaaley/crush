@@ -5,16 +5,13 @@ import { parseSync } from 'oxc-parser'
 import { z } from 'zod'
 import { encodedOf, snapshotOf, throwLocationOf } from '../../capture/capture.operations.ts'
 import { hashOf, unitFieldsOf, unitKeyOf } from '../../record/record.operations.ts'
-import { limitedRun, state, type stateOf, stepLimitOf } from '../../judge/counters.ts'
+import { countedOn, state, stepLimitOf } from '../../judge/counters.ts'
 import { type Safe, safe, ThrownValue } from '../../utils/safe.ts'
 import { locate } from '../../utils/ast.ts'
 import { itemAt } from '../../utils/lookup.ts'
 import { drawsOf } from '../utils/draws.ts'
 import { seededDraw } from './random.ts'
 import { searchOf, type Target, type Verdict } from '../explore.operations.ts'
-
-// The id the counters credit an explored call's sides to, so a run reads its sides off the passes as a test's baseline does.
-const exploreId = 'crush:explore'
 
 // A finding as the record keeps it: what failed, where to ask, and the input that showed it.
 export type Finding = { key: string; kind: 'throw' | 'property'; target: string; file: string; line: number; function: string; input: string; sourceHash: string }
@@ -48,36 +45,6 @@ const isPromised = (data: unknown): boolean => {
 export type Explored = { finding: Finding | null; isSearched: boolean; stopped: string | null }
 export type ExploreSlice = { limitMs: number; now: () => number; takeRun?: () => boolean }
 export type ExploreTarget = { key: string; search: (slice: ExploreSlice) => Explored | Error }
-
-// Runs a call with the counters crediting its sides to explore, copying the passes it made into the counts the search reads, and puts the counters back whether the call returns or throws.
-// A throwing input's sides are its run's sides too, so they are counted before the throw is handed on.
-// The counters are handed in, so a test runs this on counters of its own rather than the ones crush's runner judges with.
-// A counted call's outcome, with how many ticks it took and whether it ran past its tick limit, which stopped it.
-type Counted<T> = Safe<T, Error> & { ticks: number; isPastLimit: boolean }
-
-// `limit` is the most ticks the call may take, as a rerun's is, 0 for none, so a call that would run past the cap stops.
-export const countedOn = (counters: ReturnType<typeof stateOf>) => {
-  return <T>(counts: Map<string, number>, call: () => T, limit: number): Counted<T> => {
-    const { current, isCapturing, isLimitHit } = counters
-    const started = counters.ticks
-    // The counters go back however the call ends, so a judging run after it credits its own test and captures again.
-    using restored = new DisposableStack()
-    restored.defer(() => {
-      counters.passes.clear()
-      counters.current = current
-      counters.isCapturing = isCapturing
-      counters.isLimitHit = isLimitHit
-    })
-    counters.current = exploreId
-    // An explored call is no test's, so capture keeps none of the calls it makes.
-    counters.isCapturing = false
-    counters.passes.clear()
-    counters.isLimitHit = false
-    const result = safe(() => limitedRun(counters, limit, call))
-    for (const [key, passes] of counters.passes) counts.set(String(key), passes)
-    return Object.assign(result, { ticks: counters.ticks - started, isPastLimit: counters.isLimitHit })
-  }
-}
 
 const counted = countedOn(state)
 

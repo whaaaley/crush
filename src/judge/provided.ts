@@ -3,6 +3,7 @@ import {
   exploreLimitsProvideKey,
   explorePathsProvideKey,
   exploreSeedProvideKey,
+  pluginMetaKeyProvideKey,
   judgeRedundantProvideKey,
   judgeFilesProvideKey,
   judgeRelatedProvideKey,
@@ -16,7 +17,7 @@ import {
   stepsProvideKey,
   vitestProvideKey,
 } from './edges/vitest.ts'
-import type { RemovableTests } from './judge.schema.ts'
+import type { LoadedTestFile, RemovableTests } from './judge.schema.ts'
 import { type BaselineSpeed, type JudgeSpeed, type PlanSpeed, planSpeedKey } from './edges/speed.ts'
 import type { CrushTaskMeta } from './task-meta.ts'
 
@@ -24,6 +25,7 @@ import type { CrushTaskMeta } from './task-meta.ts'
 declare module 'vite-plus/test' {
   interface TestContext {
     crushExploreProperties?: ExploreTarget[]
+    crushLoadedTestFiles?: LoadedTestFile[]
   }
   interface TaskMeta extends CrushTaskMeta {
     crushBaselineSpeed?: BaselineSpeed
@@ -43,6 +45,7 @@ declare module 'vite-plus/test' {
     [recordTestFilesProvideKey]: string[]
     [explorePathsProvideKey]: string[] | null
     [exploreSeedProvideKey]: number
+    [pluginMetaKeyProvideKey]: string | null
     [exploreLimitsProvideKey]: { maxTotalTime: number; runs: number }
     [judgeFilesProvideKey]: string[]
     [judgeShardsProvideKey]: number

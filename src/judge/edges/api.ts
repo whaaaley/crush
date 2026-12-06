@@ -1,3 +1,4 @@
+import { encodedOf, snapshotOf } from '../../capture/capture.operations.ts'
 import type { ExportCallOutput } from '../../capture/capture.schema.ts'
 import { type Finding, setFindings } from '../../explore/edges/explore.db.ts'
 import { getExportCalls } from '../../record/edges/calls.db.ts'
@@ -10,9 +11,16 @@ import { safe, type Safe } from '../../utils/safe.ts'
 import { recordPathOf } from './vitest.ts'
 
 // What another plugin reads and writes of a project's record, as a fuzzer outside crush needs: the captured calls to seed from, the counters to run a call on, and the findings `vp run questions` asks about.
-export { countedOn } from '../../explore/edges/explore.ts'
-export { state as counters, stateOf } from '../counters.ts'
+export { countedOn, state as counters, stateOf, stepLimitOf } from '../counters.ts'
+export { throwLocationOf, uncloned } from '../../capture/capture.operations.ts'
+export { hashOf, unitFieldsOf, unitKeyOf } from '../../record/record.operations.ts'
+export { encodeReachKey } from '../../graph/symbols/keys.ts'
+export { reachedFrom } from '../../graph/symbols/symbols.ts'
 export type { ExportCallOutput, Finding }
+export type { LoadedTestFile } from '../judge.schema.ts'
+
+// A value as crush's questions print it, the form a finding's input takes.
+export const encodedValueOf = (value: unknown): string => encodedOf(snapshotOf(value))
 
 // Every call the record's baseline captured to an exported function, with its arguments and how it ended.
 export const capturedCallsOf = (root: string): Safe<ExportCallOutput[], CrushError> => readCurrentRecord(recordPathOf(root), getExportCalls)

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { hashOf } from '../../record/record.operations.ts'
-import { capturedCallsOf, countedOn, plannedSourcesOf, reachGraphOf, saveFindings, stateOf } from './api.ts'
+import { capturedCallsOf, countedOn, encodedValueOf, plannedSourcesOf, reachGraphOf, saveFindings, stateOf } from './api.ts'
 
 const source = 'export const sign = (value: number): string => (value > 0 ? "positive" : "other")\n'
 let root = ''
@@ -26,13 +26,14 @@ describe('All Api Tests', () => {
     const plugin = JSON.stringify(join(import.meta.dirname, 'plugin.ts'))
     const config = [
       `import { judgeProject, pluginProject, questionsProject, recordProject } from ${plugin}`,
-      "const fuzz = (options) => pluginProject({ ...options, name: 'fuzz', coordinator: 'node_modules/crush-fuzz/coordinator.test.ts' })",
+      "const fuzz = (options) => pluginProject({ ...options, name: 'fuzz', coordinator: 'node_modules/crush-fuzz/coordinator.test.ts', metaKey: 'fuzzes' })",
       'const projects = { judge: judgeProject, questions: questionsProject, record: recordProject, fuzz }',
       "export default ({ mode }) => ({ test: { projects: [projects[mode]({ root: import.meta.dirname, include: ['src/*.test.ts'], entries: ['src/sign.ts'], steps: false })] } })",
     ]
     writeFileSync(join(root, 'vite.config.ts'), config.join('\n'))
     writeFileSync(join(root, 'src/sign.ts'), source)
     writeFileSync(join(root, 'src/sign.test.ts'), ["import { expect, it } from 'vite-plus/test'", "import { sign } from './sign.ts'", "it('signs a positive', () => expect(sign(1)).toBe('positive'))", ''].join('\n'))
+    writeFileSync(join(root, 'src/sign.property.test.ts'), ["import { it } from 'vite-plus/test'", "it('fuzzes sign', { meta: { fuzzes: 'sign' } }, () => {})", ''].join('\n'))
     vp(['test', '--run', '--mode', 'judge', '--project', 'judge'])
   }, 240_000)
 
@@ -89,6 +90,12 @@ describe('All Api Tests', () => {
     })
   })
 
+  describe('encodedValueOf', () => {
+    it('prints a value as a finding input, tagging what JSON cannot hold', { meta: { steps: 0 } }, () => {
+      expect(encodedValueOf([{ n: 100 }, 1n, undefined])).toBe('[{"n":100},{"$crush":"bigint","value":"1"},{"$crush":"undefined"}]')
+    })
+  })
+
   describe('countedOn', () => {
     it("runs a plugin's call on counters of its own and answers what it returned", { meta: { steps: 0 } }, () => {
       // Arrange
@@ -116,6 +123,10 @@ describe('All Api Tests', () => {
         '  const { data, ticks } = countedOn(counters)(counts, () => sign(-1), 0)',
         "  expect([data, ticks > 0, counts.size > 0]).toEqual(['other', true, true])",
         '})',
+        "it('loads the test files declaring its meta key without running them', ({ crushLoadedTestFiles }) => {",
+        '  const loaded = crushLoadedTestFiles?.map(({ file, tests }) => [file, tests.map(({ name, meta }) => [name, meta.fuzzes])])',
+        "  expect(loaded).toEqual([['src/sign.property.test.ts', [['fuzzes sign', 'sign']]]])",
+        '})',
         '',
       ]
       mkdirSync(join(root, 'node_modules/crush-fuzz'))
@@ -125,7 +136,8 @@ describe('All Api Tests', () => {
       const { status, stdout } = spawnSync('vp', ['test', '--run', '--mode', 'fuzz', '--project', 'fuzz', '--reporter', 'verbose'], { cwd: root, encoding: 'utf8', timeout: 120_000 })
 
       // Assert
-      const ran = { status, isCoordinatorRun: stdout.includes('reads the baseline calls') && stdout.includes('runs a call on the counters the instrumented code ticks'), isSignTestRun: stdout.includes('signs a positive') }
+      const coordinatorTests = ['reads the baseline calls', 'runs a call on the counters the instrumented code ticks', 'loads the test files declaring its meta key without running them']
+      const ran = { status, isCoordinatorRun: coordinatorTests.every((name) => stdout.includes(name)), isSignTestRun: stdout.includes('signs a positive') }
       expect(ran).toEqual({ status: 0, isCoordinatorRun: true, isSignTestRun: false })
     })
   })

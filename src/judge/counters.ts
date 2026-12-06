@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { snapshotterOf, uncloned } from '../capture/capture.operations.ts'
 import type { callOutcomes } from '../crush.tables.ts'
 import { CrushError } from '../utils/errors.ts'
-import { safe } from '../utils/safe.ts'
+import { type Safe, safe } from '../utils/safe.ts'
 
 // What every instrumented file shares through this one module: the sides the current case takes, the point or site forced now, and the step limit.
 // A point in `forced` returns its forced value, and a non-empty `current` names the case whose sides are being recorded.
@@ -193,6 +193,39 @@ export const limitedRun = <T>(state: CounterState, limit: number, call: () => T)
     return call()
   } finally {
     state.limit = held
+  }
+}
+
+// The id the counters credit a plugin's call to, so its sides are no test's.
+const pluginId = 'crush:plugin'
+
+// Runs a call with the counters crediting its sides to a plugin, copying the passes it made into the counts the search reads, and puts the counters back whether the call returns or throws.
+// A throwing input's sides are its run's sides too, so they are counted before the throw is handed on.
+// The counters are handed in, so a test runs this on counters of its own rather than the ones crush's runner judges with.
+// A counted call's outcome, with how many ticks it took and whether it ran past its tick limit, which stopped it.
+type Counted<T> = Safe<T, Error> & { ticks: number; isPastLimit: boolean }
+
+// `limit` is the most ticks the call may take, as a rerun's is, 0 for none, so a call that would run past the cap stops.
+export const countedOn = (counters: CounterState) => {
+  return <T>(counts: Map<string, number>, call: () => T, limit: number): Counted<T> => {
+    const { current, isCapturing, isLimitHit } = counters
+    const started = counters.ticks
+    // The counters go back however the call ends, so a judging run after it credits its own test and captures again.
+    using restored = new DisposableStack()
+    restored.defer(() => {
+      counters.passes.clear()
+      counters.current = current
+      counters.isCapturing = isCapturing
+      counters.isLimitHit = isLimitHit
+    })
+    counters.current = pluginId
+    // A plugin's call is no test's, so capture keeps none of the calls it makes.
+    counters.isCapturing = false
+    counters.passes.clear()
+    counters.isLimitHit = false
+    const result = safe(() => limitedRun(counters, limit, call))
+    for (const [key, passes] of counters.passes) counts.set(String(key), passes)
+    return Object.assign(result, { ticks: counters.ticks - started, isPastLimit: counters.isLimitHit })
   }
 }
 

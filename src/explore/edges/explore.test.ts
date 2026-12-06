@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vite-plus/test'
 import { __t as sharedTick, countersOf, limitedRun, stateOf } from '../../judge/counters.ts'
 import { safe } from '../../utils/safe.ts'
-import { countedOn, exploreExport as exportSearchOf, exploreProperty as propertySearchOf, exploresMeta, lineOf, type ExploreSlice } from './explore.ts'
+import { exploreExport as exportSearchOf, exploreProperty as propertySearchOf, exploresMeta, lineOf, type ExploreSlice } from './explore.ts'
 
 const exploreExport = (input: Parameters<typeof exportSearchOf>[0] & ExploreSlice): ReturnType<ReturnType<typeof exportSearchOf>> => exportSearchOf(input)(input)
 const exploreProperty = (input: Parameters<typeof propertySearchOf>[0] & ExploreSlice): ReturnType<ReturnType<typeof propertySearchOf>> => propertySearchOf(input)(input)
@@ -33,76 +33,6 @@ describe('All Explore Edge Tests', () => {
 
       const parsed = exploresMeta.safeParse(meta)
       expect(parsed.success).toBe(true)
-    })
-  })
-
-  describe('counted calls', () => {
-    it('puts the counters back and keeps the sides of a call that throws, handing the throw on', { meta: { steps: 1 } }, () => {
-      // Arrange
-      const own = stateOf()
-      own.current = 'a test'
-      const { __t } = countersOf(own)
-      const counts = new Map<string, number>()
-      const refusal = new Error('refused')
-
-      // Act
-      const refusing = (): never => {
-        __t(3, true)
-        throw refusal
-      }
-
-      const { error } = countedOn(own)(counts, refusing, 0)
-
-      // Assert
-      expect([error, own.current, [...counts]]).toEqual([refusal, 'a test', [['7', 1]]])
-    })
-
-    it('puts the counters back after a call that throws a value with no text, handing back an error', { meta: { steps: 1 } }, () => {
-      // Arrange
-      const own = stateOf()
-      own.current = 'a test'
-      own.isCapturing = true
-
-      // Act
-      const throwing = (): never => {
-        throw Object.create(null)
-      }
-
-      const { error } = countedOn(own)(new Map(), throwing, 0)
-
-      // Assert
-      expect([error?.message, own.current, own.isCapturing]).toEqual(['a thrown value with no text', 'a test', true])
-    })
-
-    it('stops a call that runs past its tick limit, naming it so, and puts the limit back after', { meta: { steps: 1 } }, () => {
-      // Arrange
-      const own = stateOf()
-      const { __t } = countersOf(own)
-
-      // Act
-      // A call far past the limit that still ends, so a change that drops the limit finishes and fails here rather than looping where no rerun limit reaches.
-      const looping = (): number => {
-        for (let at = 0; at < 100_000; at++) __t(3, true)
-        return 0
-      }
-
-      const { error, isPastLimit } = countedOn(own)(new Map(), looping, 50)
-
-      // Assert
-      expect([error instanceof Error, isPastLimit, own.limit, own.isLimitHit]).toEqual([true, true, 0, false])
-    })
-
-    it('keeps no call capture would record while an explored call runs, turning capture back on after', { meta: { steps: 0 } }, () => {
-      // Arrange
-      const own = stateOf()
-      own.isCapturing = true
-      const seen: boolean[] = []
-
-      // Act
-      countedOn(own)(new Map(), () => seen.push(own.isCapturing), 0)
-
-      // Assert
-      expect([seen, own.isCapturing]).toEqual([[false], true])
     })
   })
 

@@ -1,3 +1,4 @@
+import type { TaskMeta } from 'vite-plus/test'
 import { z } from 'zod'
 import { locatedJustificationInput } from '../justify/justify.schema.ts'
 import { forkSides, sides, statuses } from '../crush.tables.ts'
@@ -160,3 +161,6 @@ export const verifiedInput = z.object({
 })
 
 export type Verified = z.infer<typeof verifiedInput>
+
+// One test file as a plugin's coordinator loads it: its source, the module it exports, and each test's name and meta, with no test run.
+export type LoadedTestFile = { file: string; source: string; module: unknown; tests: { name: string; meta: TaskMeta }[] }
