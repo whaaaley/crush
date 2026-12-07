@@ -112,7 +112,7 @@ export const fileWalkOf = (path: string): { walked: Walked; listener: Listener }
     if (readTypes.has(node.type)) walked.reads.push(node)
   }
 
-  return { walked, listener: { enter, exit: () => {} } }
+  return { walked, listener: { enter, exit: (): void => {} } }
 }
 
 const disposingKinds: ReadonlySet<string> = new Set(['using', 'await using'])

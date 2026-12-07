@@ -83,7 +83,7 @@ const intended: readonly Intended[] = [
     mutators: new Set(['BlockStatement']),
     reason: "A derived constructor stays when its class initializes any field, private ones included, which Babel's ClassProperty check misses, since the field code runs right after `super()`.",
     cite: 'src/mutators/block-statement.mutator.ts hasField',
-    applies: ({ ancestors }) => {
+    applies: ({ ancestors }): boolean => {
       const method = ancestors.at(-2)
       const classBody = ancestors.at(-3)
       if (!method || !classBody || !('kind' in method) || method.kind !== 'constructor' || classBody.type !== 'ClassBody') return false

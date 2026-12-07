@@ -924,7 +924,7 @@ describe('passEnded', () => {
     let at = 0
     return {
       now: () => at,
-      sleep: async (ms: number) => {
+      sleep: async (ms: number): Promise<void> => {
         at += step ?? ms
       },
       at: () => at,

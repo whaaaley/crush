@@ -1,6 +1,6 @@
 ---
 name: crush
-description: "Checks TypeScript code with Vitest by removing branches and mutating expressions, then asks which tests, simplifications, or justifications should answer the results. Use when recording a project with crush, reading its report, answering its questions, or exploring a property."
+description: "Checks TypeScript code with Vitest by removing branches and mutating expressions, then asks which tests, simplifications, or justifications should answer the results. Use when recording a project with crush, reading its report, or answering its questions."
 ---
 
 Never edit a test's expected result to match a value observed in the record

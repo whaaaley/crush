@@ -5,7 +5,7 @@ export const droppedStrays = (): AsyncDisposable => {
   process.on('unhandledRejection', drop)
   process.on('uncaughtException', drop)
   return {
-    [Symbol.asyncDispose]: async () => {
+    [Symbol.asyncDispose]: async (): Promise<void> => {
       await new Promise((resolve) => setImmediate(resolve))
       process.off('unhandledRejection', drop)
       process.off('uncaughtException', drop)

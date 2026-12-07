@@ -165,8 +165,8 @@ const siteVerdictOf = ({ key, status, catcher, backup, reruns, basis }: Judged['
 }
 
 const writes: { name: string; arrange: (record: Record, rows: number) => void; write: (record: Record, rows: number) => void }[] = [
-  { name: 'setPlan', arrange: () => {}, write: (record, rows) => setPlan(record, plannedOf(rows), testsOf(rows)) },
-  { name: 'setPlanCodes', arrange: () => {}, write: (record, rows) => setPlanCodes(record, 'k', codesOf(rows)) },
+  { name: 'setPlan', arrange: (): void => {}, write: (record, rows) => setPlan(record, plannedOf(rows), testsOf(rows)) },
+  { name: 'setPlanCodes', arrange: (): void => {}, write: (record, rows) => setPlanCodes(record, 'k', codesOf(rows)) },
   { name: 'setSiteVerdicts', arrange: planOf, write: (record, rows) => setSiteVerdicts(record, judgedOf(rows, 1).verdicts.map(siteVerdictOf)) },
   { name: 'setJudged', arrange: planOf, write: (record, rows) => setJudged(record, judgedOf(rows, 1)) },
   { name: 'setJudged of an unchanged part', arrange: judgeOf, write: (record, rows) => setJudged(record, judgedOf(rows, 2)) },

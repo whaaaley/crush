@@ -7,7 +7,7 @@ const clockOf = (): Clock & { slept: number[] } => {
   return {
     slept,
     now: () => at,
-    sleep: async (ms) => {
+    sleep: async (ms): Promise<void> => {
       slept.push(ms)
       at += ms
     },

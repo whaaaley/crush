@@ -5,55 +5,70 @@
 [![JSR](https://jsr.io/badges/@whaaaley/crush)](https://jsr.io/@whaaaley/crush)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-crush is a mutation engine for TypeScript, built for agent loops: every piece of code stands only while a test holds it up, and every doubtful piece becomes a question an agent answers with a test, simpler code or a justification.
-It's a Vite plugin with Vitest projects: you add its projects to your `vite.config.ts`, its plugin instruments your sources as Vite transforms them, and its commands are plain `vp test` runs of your own tests.
-In crush's own repository, `package.json` defines the tasks and `vite.config.ts` the lint, format and test settings and the Vitest projects each command runs.
-Separate docs cover [the entries a project declares](docs/entries.md), [the stresses a report counts](docs/stresses.md), and [parity with ESLint and StrykerJS](docs/parity.md), and [SKILL.md](SKILL.md) covers answering a report.
+crush is a mutation testing tool for TypeScript projects that test with Vitest.
+It changes your code one place at a time, removing a branch or changing a value, and runs your tests against each change.
+A change that no test notices becomes a question, and you or an agent answer it with a new test, simpler code, or a written justification.
+Each question has an id that stays the same across unrelated edits, so an answer can name the question it settles.
+
+crush runs as a Vite plugin and a set of Vitest projects in your own `vite.config.ts`, so its commands are ordinary `vp test` runs of your own tests; [Install](#install) shows the setup and [Usage](#usage) the commands.
+Separate docs cover [the entries a project declares](docs/entries.md), [the stresses a report counts](docs/stresses.md) and [parity with ESLint and StrykerJS](docs/parity.md), and [SKILL.md](SKILL.md) covers answering a report.
 
 ## Background
 
-It runs on Node and Vitest through Vite+, parsing with oxc and keeping its record in SQLite through Drizzle.
+crush runs on Node and Vitest through Vite+.
+It parses code with oxc and keeps its record in SQLite through Drizzle.
 
-- It builds each file's control-flow graph from ESLint's code paths over oxc's tree, and a dependency graph of the whole project's files, exports, bindings and functions, joined by the loads, reads and calls between them.
-- It finds every place the code can go more than one way, from the decision kinds in `src/decisions/`.
-- It removes one side of a decision at a time with the crushes in `src/crushes/`, and changes one value at a time with the mutators in `src/mutators/`.
-- It collapses the graph with `src/collapse/`, where a crush site stands only while some case runs its side and fails without it.
-- It asks one question per open item, each named by a stable id that holds its kind, file, function and code, never a line, built in `src/questions/`.
-- It keeps what only a run can know in `.crush/record.db`, whose tables `src/crush.tables.ts` defines, and deletes and rebuilds a record of another version, since every row can be recorded again.
+A run goes through these stages, each in its own folder under `src/`:
+
+- **Graphs:** it builds each file's control-flow graph from ESLint's code paths over oxc's syntax tree, and one dependency graph of the whole project's files, exports, bindings and functions, joined by the loads, reads and calls between them.
+- **Decisions:** it finds every place the code can go more than one way, using the decision kinds in `src/decisions/`.
+- **Changes:** it removes one side of a decision at a time with the crushes in `src/crushes/`, and changes one value at a time with the mutators in `src/mutators/`.
+- **Collapse:** it combines the removals that judging verified and that fit together into the simpler source the report shows, with `src/collapse/`.
+- **Questions:** it asks one question per open item in `src/questions/`, each named by an id made of its kind, file, function and code rather than a line number.
+- **Record:** it keeps what only a run can know in `.crush/record.db`, whose tables `src/crush.tables.ts` defines; a record in an older or newer record format is deleted and rebuilt, since every row can be recorded again.
 
 ## Install
 
-You need Node, Vite+ (`vp`) and a project under git, whose tests run in Vitest.
+You need Node, Vite+ (`vp`), and a project under git whose tests run in Vitest.
+
+Install crush from npm or JSR as a dev dependency:
 
 ```sh
 npm install --save-dev @whaaaley/crush
 jsr add --dev @whaaaley/crush
 ```
 
-crush uses your project's own `vite-plus`, which it names as a peer dependency, so its tests and yours register with one Vitest.
-Add crush's projects to your `vite.config.ts`, importing them from `@whaaaley/crush`, and its tasks to your `package.json`, with `--reporter @whaaaley/crush/reporter`, as [references/consumer-setup.md](references/consumer-setup.md) shows.
+crush lists `vite-plus` as a peer dependency, so it uses your project's own copy, and its runs and your tests share one Vitest.
+
+Then set it up in two files, as [references/consumer-setup.md](references/consumer-setup.md) shows in full:
+
+1. In `vite.config.ts`, import crush's projects from `@whaaaley/crush` and add them to your test projects.
+2. In `package.json`, add crush's tasks, copying each one's reporter settings from the reference, since record and judge report through `@whaaaley/crush/reporter`, questions through `@whaaaley/crush/hints`, and stresses through Vitest's own reporter.
 
 ## Usage
 
-Run each from the root of the project crush is set up in, waiting for one to finish before the next.
+Run each command from the root of the project crush is set up in, and let one finish before starting the next.
+A normal pass is `vp run record`, then `vp run judge`, then `vp run questions`.
 
-- `vp run record` saves the baseline.
-- `vp run record:related <paths>` records only the test files those paths reach, keeping the rest of the record.
-- `vp run judge` judges the mutations and verifies the removals, stopping at each mutation's first catching test.
-- `vp run judge:related <paths>` judges only the sites those paths reach.
-- `vp run judge:redundant` judges as `vp run judge` does, then reruns the other tests of each catch to find a second catcher, which is what shows a test redundant and asks whether it can go.
-- `vp run questions` lists the open questions.
-- `vp run questions:related <paths>` lists only the questions of the sources those paths reach.
-- `vp run stresses` prints how many tests each mutator and the crushes drive.
+- `vp run record`: Runs your tests once and saves what they do as the baseline.
+- `vp run record:related <paths>`: Records only the test files those paths reach, keeping the rest of the record.
+- `vp run judge`: Tries each change against the baseline and stops at the first test that catches it.
+- `vp run judge:related <paths>`: Judges only the places those paths reach.
+- `vp run judge:redundant`: Judges as `judge` does, then reruns the other tests for each catch to find a second test that catches it, so a test another one already covers is asked about.
+- `vp run questions`: Lists the open questions.
+- `vp run questions:related <paths>`: Lists only the questions for the sources those paths reach.
+- `vp run stresses`: Prints how many tests each mutator and the crushes exercise.
 
-A question no test can answer takes an inline literal `meta: { justifies: [{ id, basis, reason }] }` on the function's `describe` in its test file:
+### Justifying a question
 
-1. Put the reported id in the final array slot with the basis `refresh`, and write why no input can answer the question.
-2. Run `vp run questions`, which writes the current basis in place of `refresh` and accepts the entry.
+Some questions have no test that can answer them, because no input your code accepts tells the two versions apart.
+Answer one of those with a justification on the `describe` of that function's tests, written inline as `meta: { justifies: [{ id, basis, reason }] }`:
 
-A justification whose code moves is reported apart from new questions; setting its basis to `refresh` again accepts it once its reason still holds.
+1. Add an entry with the question's id, the basis `refresh`, and a reason saying why no input can answer it.
+2. Run `vp run questions`, which replaces `refresh` with the current basis and accepts the entry.
 
-The answer stands while its position, source and the code read by its verdicts stay the same, and a justified crush is never collapsed.
+A justification stays accepted while its position, the source it covers and the code its verdicts read stay the same, and crush never collapses a removal that has one.
+When that code changes, the justification is reported apart from new questions, and setting its basis back to `refresh` accepts it again if the reason still holds.
 
 ### A worked example
 
@@ -131,55 +146,72 @@ A plugin declares `@whaaaley/crush` as a peer on the crush minor it was built ag
 
 ## Why
 
-A mutation score says how many mutants survived, but not what to do about each one.
-crush turns every doubtful piece of code into one question, named by an id that survives edits, and an agent answers it with a test, simpler code or a justification that stays answered until the code under it moves.
-It removes whole branches as well as changing values, so it finds code no test needs, not only values no test checks.
-It runs inside Vitest as plain `vp test` runs of your own tests, with no separate runner, so judging sees the same setup, aliases and plugins your tests do.
+A mutation score counts how many changes your tests missed, but it does not say what to do about each one.
+crush turns each missed change into a question with one of three answers: a test that catches it, simpler code that removes it, or a justification saying why no input can.
+Each question keeps its id across unrelated edits, so an answer stays attached to its question, and it holds until the code or evidence it rests on changes.
+
+crush removes whole branches as well as changing values, so it finds code no test needs, not only values no test checks.
+It runs inside Vitest as ordinary `vp test` runs of your own tests, so judging uses the same setup, aliases and plugins your tests do.
 
 ## Tested on
 
-crush is built and tested on Node 26.13.0 and Vite+ 1.7 with its bundled Vitest.
-Its ports are checked for parity against ESLint and StrykerJS over this corpus, and hono and zod are the projects its record and judge are timed on:
+crush is built and tested on the Node version in `.node-version` and the Vite+ version in `package.json`, with Vite+'s bundled Vitest.
+
+Its ports of ESLint's code paths and StrykerJS's mutators are checked for parity against those tools over this set of projects:
 
 - ESLint v10.15.0, Vite v8.3.8, TypeScript v5.6.3, Babel v7.25.7, Acorn 8.12.1, Prettier 3.3.3 and Vue core v3.5.45
 - hono v4.13.19, Svelte 5.58.0, date-fns v4.4.0, zod v4.6.7, TanStack Query core 5.108.1 and Astro 7.4.13
 - redux-saga 1.3.0, NestJS v10.4.4, TypeORM 0.3.20, RxJS 7.8.1, type-fest v4.26.1, Preact 10.24.2 and Excalidraw v0.17.0
 - three.js r168, Jest v29.7.0, Vitest v5.1.1, babel-plugin-jsx v3.0.0, Deno v2.9.8, swc v1.16.22, Tailwind CSS v4.3.3 and cva v0.7.1
 
+[Speed](#speed) times record and judge on hono from this list and on crush itself.
+
 ## Speed
 
 <img src="https://raw.githubusercontent.com/whaaaley/crush-bench/14f8a0c/results.svg" width="100%" alt="Whole run per project, crush compared with StrykerJS">
 
-[crush-bench](https://github.com/whaaaley/crush-bench) times crush against StrykerJS 10.1.1 over the same sources and the same test file, each tool's whole run three times in fresh processes, the fastest counting.
-crush's run is a record then a judge; StrykerJS's is `stryker run` with its Vitest runner and per-test coverage.
-The chart names the date, the crush commit, the Node version and the machine it was measured on, and crush-bench's README says how each workload is set up.
+The chart compares one whole run of crush with one of StrykerJS 10.1.1 on two projects: hono, and crush itself.
+[crush-bench](https://github.com/whaaaley/crush-bench) measured it, and its README says how each project is set up.
 
-The two tools judge different changes, crush removing branches as well as changing values, so the figures compare whole runs, not the cost of each change.
+- **crush's run** is a record followed by a judge.
+- **StrykerJS's run** is `stryker run` with its Vitest runner and per-test coverage.
+- **Each figure** is the fastest of several runs, three by default, each in a fresh process.
+- **The chart** names the date, the crush commit, the Node version and the machine it was measured on.
+
+The two tools try different changes, since crush removes branches as well as changing values, so the chart compares whole runs, not the cost of each change.
 
 ## Known limits
 
-crush can judge some code wrong, or not at all, in these cases:
+In these cases crush can judge code wrongly, or not judge it at all:
 
-- **Module state between reruns:** a mutant's rerun can leave module state a later test reads, so a later site can read survived where a fresh load would catch it.
-- **Tests that leak globals:** a project's test files share one process per run with no isolation between files, so a test that sets a global and never restores it, as hono's `global.fetch` mock does, can change later files' verdicts.
-- **Unsteady tests:** a test whose work differs between runs with nothing forced, as one deciding with `Math.random`, gives verdicts that can differ between judges; crush marks it unsteady and asks about its steps.
-- **Generators:** an exported generator expression is captured by its arguments alone, since its body runs as the caller iterates, so a plugin can seed from its calls but the path checks never see them; an exported generator declaration isn't captured at all.
-- **Captured async exports:** reading an async export's result attaches a handler, so in crush's baseline a rejection the test leaves unhandled isn't reported; the project's own `vp test` still reports it.
-- **ES modules only:** every file but a `.cjs` one is read as an ES module, as ESLint does, and CommonJS isn't supported.
+- **Module state between reruns:** rerunning a test against a change can leave module state behind that a later test reads, so a later change can survive where a fresh load of the module would have caught it.
+- **Tests that leak globals:** crush runs test files without isolation, so files that share a worker share its globals, and a test that sets a global and never restores it can change the verdicts of later files in that worker; hono's `global.fetch` mock is one example.
+- **Unsteady tests:** a test that does different work on different runs, such as one that branches on `Math.random`, can get different verdicts from one judge to the next; crush marks such a test unsteady and asks about its steps.
+- **Generators:** crush captures an exported generator expression by its arguments only, because its body runs later as the caller iterates, so a plugin can seed inputs from its calls but the path checks never see its body; an exported generator declaration is not captured at all.
+- **Async exports:** crush attaches a handler when it reads an async export's result, so a rejection the test leaves unhandled is not reported in crush's baseline; your own `vp test` still reports it.
+- **ES modules only:** crush reads every file except a `.cjs` file as an ES module, as ESLint does, and does not support CommonJS.
 
 ## Project structure
 
-- `src/`: The engine, one folder per stage: `decisions/`, `crushes/`, `mutators/`, `graph/`, `collapse/`, `capture/`, `instrument/`, `record/`, `judge/`, `questions/`, `justify/`, `forks/`, `stresses/` and `parity/`, with shared helpers in `utils/`.
-- `docs/` and `references/`: The docs this README links and the consumer setup `SKILL.md` points to.
-- `scripts/`: The CI scripts the workflows run, and `check`, the format, lint and test gate.
-- `tools.config.json`: The settings crush's own tools read, such as the reviewer saga runs.
+- `src/`: the engine, with one folder per stage: `decisions/`, `crushes/`, `mutators/`, `graph/`, `collapse/`, `capture/`, `instrument/`, `record/`, `judge/`, `questions/`, `justify/`, `forks/`, `stresses/` and `parity/`, plus shared helpers in `utils/` and the record's tables in `crush.tables.ts`.
+- `migrations/main/`: the record database's migrations, generated from `src/crush.tables.ts` by Drizzle.
+- `docs/` and `references/`: the docs this README links, and the setup reference `SKILL.md` points to.
+- `scripts/`: `check`, which runs the format, lint and test checks, plus the release scripts in `ci/` that the workflows run and the secrets script in `github/`.
+- `vite.config.ts`: crush's own lint, format and test settings, and the Vitest projects each check runs.
+- `tools.config.json`: settings for the tools that work on this repository, such as the reviewer used for review steps.
 
 ## Testing instructions
 
-- `vp run test:unit` and `vp run test:integration` at the root run the two suites.
-- `vp run typecheck` at the root checks types.
-- `vp run lint` and `vp run fmt` at the root check lint and formatting.
-- `vp run konsistent` at the root checks the structure `konsistent.json` declares.
+Run every command from the repository root.
+
+- `vp run test:unit`: The unit suite.
+- `vp run test:integration`: The integration suite, which runs crush end to end on sample projects and takes longer.
+- `vp run typecheck`: Types, with `tsc`.
+- `vp run lint`: Lint, failing on any warning.
+- `vp run fmt`: Formatting, without rewriting any file.
+- `vp run konsistent`: The file layout `konsistent.json` declares.
+
+`scripts/check lint` runs the last four together, `scripts/check test` runs the unit suite, and `scripts/check integration` runs the integration suite.
 
 ## Code style
 
@@ -195,32 +227,40 @@ Load the skill for each kind of change:
 - `write-skill` for `SKILL.md`.
 - `write-docs` for this README or the docs.
 
+Keep crush's lint, format and test settings in `vite.config.ts`, adding no separate config file for them.
+A second config file would split those settings between two places that can disagree.
+
 ## Pins
 
-- `drizzle-orm` and `drizzle-kit` are held exactly to a 1.0 release candidate in `package.json`, since Drizzle's driver for Node's built-in `node:sqlite` ships only in the 1.0 line, and a prerelease promises nothing from one candidate to the next; both move together to the 1.0 release once it is published.
-- `eslint` and `eslint-scope` are held exactly in `package.json` as dev dependencies, since the code-path and scope ports in `src/graph/cfg/` follow those releases line by line and `vp run parity:eslint` defines parity against them.
-  Each moves only together with its port.
-- `@stryker-mutator/instrumenter` is held exactly as a dev dependency in `package.json`, since `vp run parity:stryker` compares crush's ports with the mutants that one StrykerJS release makes, and a new release can change its mutators, so a bump is a deliberate step that reruns the check and sorts any new difference.
+These packages are held at one exact version in `package.json`, instead of a range:
+
+- **`drizzle-orm` and `drizzle-kit`** are held at a 1.0 release candidate. Drizzle's driver for Node's built-in `node:sqlite` exists only in the 1.0 line, and a prerelease can change anything from one candidate to the next. Both move together to 1.0 once it is released.
+- **`eslint` and `eslint-scope`** are dev dependencies that crush's code-path and scope ports in `src/graph/cfg/` follow line by line, and `vp run parity:eslint` checks crush against them. Each moves only together with its port.
+- **`@stryker-mutator/instrumenter`** is a dev dependency that `vp run parity:stryker` compares crush's mutators against. A new release can change its mutators, so moving it means rerunning that check and sorting out each new difference.
 
 ## Unsupported
 
-Nothing has been proposed and declined yet.
+This section lists features that were proposed and declined, with the reason for each.
+None has been declined so far.
 
 ## Contributing
 
 1. Clone crush and run `vp install` at its root.
-2. Run the checks in Testing instructions before each commit.
-3. Write the commit message as a Conventional Commits subject.
+2. Before each commit, run the checks in [Testing instructions](#testing-instructions).
+3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: ...` or `feat: ...`.
 
-A pull request runs `.github/workflows/check.yaml`, and each push to `main` runs `.github/workflows/release.yaml`, which publishes to npm and JSR and tags a release once those checks pass, all at package.json's major and minor with the run number as the patch, as `scripts/ci/release-version.sh` prints it.
+A pull request runs `.github/workflows/check.yaml`.
+Each push to `main` runs `.github/workflows/release.yaml`, which runs the same checks and, once they pass, publishes to npm and JSR and tags a release.
+The release version takes its major and minor from `package.json` and its patch from the workflow's run number, as `scripts/ci/release-version.sh` prints it.
 
 ## License
 
-[MIT](LICENSE), copyright 2026 Dustin Dowell. Parts of the code and tests are translated from these projects:
+crush is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
+
+Parts of its code and tests are translated from these projects, each under its own license:
 
 - [ESLint](https://github.com/eslint/eslint) copyright OpenJS Foundation and other contributors (MIT): code-path analysis and its tests
 - [eslint-scope](https://github.com/eslint/js/tree/main/packages/eslint-scope) copyright JS Foundation and other contributors (BSD-2-Clause): the scope referencer and its tests
 - [StrykerJS](https://github.com/stryker-mutator/stryker-js) copyright Nico Jansen, Simon de Lang and the StrykerJS contributors (Apache-2.0): mutators
-- Modifications copyright 2026 Dustin Dowell
 
 Each project's full notice and license is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

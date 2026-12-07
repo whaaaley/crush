@@ -33,10 +33,10 @@ export const visitListenerOf = (program: Node, onVisit: (visit: Visit) => void):
   const visitor = visitorOf(program, onVisit)
   const isVisited = (node: Node, parent: Node, isRuntime: boolean): boolean => isRuntime && node !== parent
   return {
-    enter: (node, parent, key, isRuntime) => {
+    enter: (node, parent, key, isRuntime): void => {
       if (isVisited(node, parent, isRuntime)) visitor.enter(node, parent, key)
     },
-    exit: (node, parent, _key, isRuntime) => {
+    exit: (node, parent, _key, isRuntime): void => {
       if (isVisited(node, parent, isRuntime)) visitor.exit()
     },
   }

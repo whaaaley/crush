@@ -108,11 +108,11 @@ describe('broken walks', () => {
       path.popSwitch,
       path.popTry,
       path.popFork,
-      (state) => {
+      (state): void => {
         path.pushChoice(state, { kind: 'test', isForkingAsResult: false })
         path.makeLogicalRight(state)
       },
-      (state) => {
+      (state): void => {
         path.pushLoop(state, 'ForOfStatement', null)
         path.makeForInOfRight(state)
       },

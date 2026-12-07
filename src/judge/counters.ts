@@ -484,7 +484,7 @@ export const countersOf = (state: CounterState): Counters => {
     const call = generator ? __g : __b
     return new Proxy(value, {
       apply: (target, thisArg, args) => call(key, args, (): unknown => Reflect.apply(target, thisArg, args)),
-      construct: (target, args, newTarget) => {
+      construct: (target, args, newTarget): object => {
         const kept = begun(key, args)
         if (!kept) return Reflect.construct(target, args, newTarget)
         const made: object = ranUnder(kept, () => Reflect.construct(target, args, newTarget))

@@ -1,5 +1,5 @@
 import { type Node, present } from '../utils/ast.ts'
-import { type Context, type Mutator, replace, statement, text } from './mutator.ts'
+import { type Context, type Mutation, type Mutator, replace, statement, text } from './mutator.ts'
 import { outcomeMutatorName } from './mutator.names.ts'
 
 // Each arm of a ternary is an outcome of its own, so a result splits a ternary into its arms.
@@ -38,7 +38,7 @@ export const outcome: Mutator = {
   parts: [
     {
       type: null,
-      mutate: (context) => {
+      mutate: (context): Mutation[] => {
         if (context.node.type === 'ThrowStatement') return [statement(context.node, '')]
         const result = resultOf(context)
         return result ? leavesOf(result).map((leaf) => replace(context, leaf, isFalsy(context.source, leaf) ? 'true' : 'undefined')) : []
