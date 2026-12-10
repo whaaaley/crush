@@ -10,7 +10,7 @@ import type { ForcedEffect } from './instrument/instrument.schema.ts'
 // The values each enum column holds, which its check constraint and any zod schema both build from.
 export const forkSides = ['true', 'false'] as const
 export const sides = ['true', 'false', 'repeat', 'case', 'default', 'absent', 'present', 'reached'] as const
-// An unjudged site was reached after a mutant left the module state broken or under a plan a changed source made stale, so no rerun there could be trusted.
+// An unjudged site was reached after a mutant left the module state broken, under a plan a changed source made stale, or only by unsteady tests, so no rerun there could be trusted.
 export const statuses = ['caught', 'survived', 'unjudged', 'unreached'] as const
 export const forcings = ['true', 'false', 'once'] as const
 const decisionKinds = kinds.map(({ kind }) => kind)

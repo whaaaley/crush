@@ -1192,6 +1192,47 @@ describe('command projects', () => {
     expect(run?.verdicts.find(({ key }) => key === site?.key)?.status).toBe('caught')
   }, 240_000)
 
+  it('puts back the stack depth a mutant left changed, so a later inline snapshot still finds its frame', () => {
+    // Arrange
+    const sourceLines = [
+      'export const count = (n: number): number => {',
+      '  let i = 0',
+      '  while (i < n) i++',
+      '  return i',
+      '}',
+      '',
+      'export const limited = (n: number): number => {',
+      '  const before = Error.stackTraceLimit',
+      '  try {',
+      '    Error.stackTraceLimit = 0',
+      '    return count(n)',
+      '  } finally {',
+      '    Error.stackTraceLimit = before',
+      '  }',
+      '}',
+      '',
+      "export const sign = (n: number): string => (n > 0 ? 'positive' : 'other')",
+      '',
+    ]
+    const testLines = [
+      "import { expect, it } from 'vite-plus/test'",
+      "import { limited, sign } from './sign.ts'",
+      '',
+      "it('counts under a limit', () => expect(limited(3)).toBe(3))",
+      '',
+      'it(\'signs a positive\', () => expect(sign(1)).toMatchInlineSnapshot(`"positive"`))',
+      '',
+    ]
+
+    // Act
+    const { root, output } = recordedOf(testLines, sourceLines)
+
+    // Assert
+    expect(output).not.toContain("Couldn't infer stack frame")
+    const caught = verdictsMatching(root, ({ code }) => code === 'i < n').map(({ status }) => status)
+    expect(caught).toContain('caught')
+  }, 240_000)
+
   it('holds back load-time crushes that each fall alone but break the module load together, checking them in a fresh run with all candidates on', () => {
     // Arrange
     const sourceLines = ['const left = (on: boolean): number => (on ? 1 : 0)', '', 'const right = (on: boolean): number => (on ? 1 : 0)', '', 'export const sum = left(true) + right(true)', '']

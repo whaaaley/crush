@@ -17,6 +17,7 @@ import {
   holdBasisOf,
   hookedOf,
   isRemovableOf,
+  isUnsteadyReached,
   judgedSitesOf,
   mergedOf,
   metaOf,
@@ -63,6 +64,20 @@ describe('ridersOf', () => {
 
   it('orders two tests of different cost by cost alone, whatever their keys', { meta: { steps: 3 } }, () => {
     expect(ridersOf(['b', 'c'], tests).map(({ key }) => key)).toEqual(['c', 'b'])
+  })
+})
+
+describe('isUnsteadyReached', () => {
+  it('holds for a site only unsteady tests reached', () => {
+    expect(isUnsteadyReached(['a', 'b'], tests, new Set(['c']))).toBe(true)
+  })
+
+  it('fails for a site a steady test reached too', () => {
+    expect(isUnsteadyReached(['a', 'c'], tests, new Set(['c']))).toBe(false)
+  })
+
+  it('fails for a site no known test reached', () => {
+    expect(isUnsteadyReached(['x'], tests, new Set())).toBe(false)
   })
 })
 

@@ -38,6 +38,7 @@ import {
   metaOf,
   pointKeyOf,
   type Rider,
+  isUnsteadyReached,
   ridersOf,
   ridingSidesOf,
   type Shard,
@@ -213,10 +214,13 @@ const failureOf = async (ran: Ran): Promise<Error | null> => {
   state.isLimitHit = false
   state.limit = suiteHookTickCeiling
   ran.budgeted(stepLimitOf(ran.ticks))
+  // A mutant can leave the runtime's stack depth changed, as one emptying the finally that restores it, and a later inline snapshot then finds no frame, so each rerun puts it back.
+  const stackTraceLimit = Error.stackTraceLimit
   try {
     return await ran.fn()
   } finally {
     state.limit = 0
+    Error.stackTraceLimit = stackTraceLimit
   }
 }
 
@@ -1208,22 +1212,28 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
           const reachers = ridersFor({ observed, reached, rawIds })
           const isWeighed = each.weighed.has(index) && !rawIds.includes(loadId)
           const told = new Set([...(observed.infected.get(index) ?? [])].map((id) => observed.passing.get(id)))
-          return { rawIds, reachers, riders: isWeighed ? reachers.filter((rider) => told.has(rider)) : reachers, isDropped: false }
+          return { rawIds, reachers, riders: isWeighed ? reachers.filter((rider) => told.has(rider)) : reachers, isDropped: false, isUnsteady: isUnsteadyReached(reached, observed.passing, observed.steady) }
         }
 
         const crush = site.crush
-        if (!crush) return { rawIds: [], reachers: [], riders: [], isDropped: false }
+        if (!crush) return { rawIds: [], reachers: [], riders: [], isDropped: false, isUnsteady: false }
         const sides = ridingSidesOf(crush)
         const reached = sides.flatMap((side) => [...((side === 'repeat' ? repeats.get(crush.point) : hits.get(crush.point * 2 + (side === 'true' ? 1 : 0))) ?? [])])
         const rawIds = sides.flatMap((side) => (side === 'repeat' ? rawAt(observed.raw.repeats, crush.point) : rawAt(observed.raw.hits, crush.point * 2 + (side === 'true' ? 1 : 0))))
         const passingHitAt = (index: number): boolean => [...(hits.get(index) ?? [])].some((id) => observed.passing.has(id))
         const isDropped = crush.crush === 'drop-operand' && (passingHitAt(crush.point * 2) || passingHitAt(crush.point * 2 + 1))
         const riders = ridersFor({ observed, reached, rawIds })
-        return { rawIds, reachers: riders, riders, isDropped }
+        return { rawIds, reachers: riders, riders, isDropped, isUnsteady: isUnsteadyReached(reached, observed.passing, observed.steady) }
       })
       const riders = perFile.flatMap(({ riders: each }) => each).toSorted((left, right) => left.ticks - right.ticks || left.key.localeCompare(right.key))
       // A source edited since the plan loads under other counter numbers, so none of its sites is judged against the stale plan, whichever shard's files saw the edit first.
       if (changedSources.has(site.path)) {
+        verdicts.push(siteUnjudgedOf(site.key, loaderOf(site.path)))
+        return
+      }
+
+      // A site only unsteady tests reached ran, but no rider can judge it, so it stays unjudged rather than asked about as unreached.
+      if (!riders.length && perFile.some(({ isUnsteady }) => isUnsteady)) {
         verdicts.push(siteUnjudgedOf(site.key, loaderOf(site.path)))
         return
       }

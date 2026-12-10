@@ -26,6 +26,12 @@ export const ridersOf = (reached: Iterable<string>, tests: ReadonlyMap<string, R
     .toSorted((left, right) => left.ticks - right.ticks || left.key.localeCompare(right.key))
 }
 
+// Whether a site was reached only by unsteady tests, which never ride, so it is unjudged rather than unreached.
+export const isUnsteadyReached = (reached: Iterable<string>, tests: ReadonlyMap<string, Rider>, steady: ReadonlySet<string>): boolean => {
+  const reachers = ridersOf(reached, tests)
+  return reachers.length > 0 && !reachers.some(({ key }) => steady.has(key))
+}
+
 // A test file's task tree as crediting reads it: each suite and test by its id.
 type Task = { id: string; type: 'test' } | { id: string; type: 'suite'; tasks: Task[] }
 

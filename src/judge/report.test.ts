@@ -354,7 +354,7 @@ describe('crush', () => {
     for (const { file, verdicts: judged, changed } of shownRuns) {
       const unjudged = judged.filter(({ status }) => status === 'unjudged').length
       // A stale plan refuses its file before any site is judged, so every unjudged site of such a part is the changed sources' doing, never a mutant's.
-      const reason = changed.length ? `${changed.join(', ')} changed during the run, so the next run judges them` : 'a mutant left its module state broken and no later rerun could be trusted'
+      const reason = changed.length ? `${changed.join(', ')} changed during the run, so the next run judges them` : 'no test could judge them, as when a mutant left the module state broken or only unsteady tests reached them'
       // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
       if (unjudged) await annotate(`${unjudged} sites in ${file} are unjudged, since ${reason}`, 'unjudged')
     }
