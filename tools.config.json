@@ -1,6 +1,7 @@
 {
   "saga": {
     "round_cap": 10,
+    "issues": "gh issue list --limit 200 --json number,title,state,labels,url | jq -c '.[] | {id: (\"#\" + (.number | tostring)), title, status: (if .state == \"OPEN\" then \"open\" else \"closed\" end), labels: [.labels[].name], link: .url} | if (.labels | length) == 0 then del(.labels) else . end'",
     "agent_review": "codex exec resume 01a2459d-fca3-7413-a6b5-c2dd8bb3ed7c --skip-git-repo-check -c 'sandbox_mode=\"read-only\"' -"
   }
 }
