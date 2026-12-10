@@ -1,4 +1,4 @@
-Modifications, a TypeScript port of ESLint 10.15.0's code-path analysis, copyright (c) 2026 Onclick LLC, under the same license as the original below.
+Modifications, a TypeScript port of ESLint 10.15.0's code-path analysis, copyright (c) 2026 Dustin Dowell, under the same license as the original below.
 
 Copyright OpenJS Foundation and other contributors, <www.openjsf.org>
 
