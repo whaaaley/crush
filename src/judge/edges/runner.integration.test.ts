@@ -58,24 +58,25 @@ describe('All Runner Tests', () => {
     expect(asked.filter(({ file, line }) => file === 'hooks.ts' && (line === 7 || line === 8)).map(({ kind, line }) => [kind, line])).toEqual([['call', 8]])
   })
 
-  describe('code a module runs as it loads', () => {
+  // One worker loads every test file, and a.check.ts loads the lists first without telling them apart, so the catch needs the lists loaded again for kept.check.ts.
+  // Two workers for three coordinators leave one spare, which can run ahead of a judging coordinator in its worker.
+  describe.each([1, 2])('code a module runs as it loads, with --maxWorkers=%i', (workers) => {
     const loading = join(import.meta.dirname, '../fixtures/load-filter')
     let statuses: string[] = []
 
     beforeAll(() => {
       rmSync(join(loading, '.crush'), { recursive: true, force: true })
-      // Two workers for three coordinators leave one spare, which can run ahead of a judging coordinator in its worker.
-      const args = ['test', '--run', '--root', loading, '--config', join(loading, 'vitest.config.ts'), '--project', 'judge', '--maxWorkers=2']
+      const args = ['test', '--run', '--root', loading, '--config', join(loading, 'vitest.config.ts'), '--project', 'judge', `--maxWorkers=${workers}`]
       spawnSync('vp', args, { cwd: crushRoot, timeout: 120_000, killSignal: 'SIGKILL' })
       const { runs, planned } = readCurrentOf(recordPathOf(loading), (record) => ({ runs: getJudged(record, { withHits: false }).map(({ verdicts }) => verdicts), planned: plannedSitesOf(record) }))
       statuses = [...mergedOf(runs)].flatMap(([key, { status }]) => {
         const site = planned.get(key)
-        return site?.kind === 'callback' && site.replacement === 'false' ? [status] : []
+        return site?.kind === 'callback' ? [status] : []
       })
     }, 300_000)
 
-    it('catches a filter callback forced false while the module loads, when a test reads what the filter kept', () => {
-      expect(statuses).toEqual(['caught', 'caught', 'caught', 'caught'])
+    it('catches each filter callback forced true and forced false while the module loads, when a test reads what the filter kept', () => {
+      expect(statuses).toEqual(Array.from({ length: 8 }, () => 'caught'))
     })
   })
 
