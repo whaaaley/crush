@@ -11,7 +11,8 @@ const entries = ['src/judge/edges/{plugin,completion.reporter,hints.reporter}.ts
 
 const projects: object[] = [
   { test: { name: 'unit', include, exclude: ['**/node_modules/**', integration, 'src/judge/{judge,judge.shard-*,report,stresses,runner}.test.ts'] } },
-  { test: { name: 'integration', include: [integration], exclude: ['**/node_modules/**'] } },
+  // The commands these tests start inherit NO_COLOR, since colour codes split the printed lines a test looks for, which macOS keeps even into a pipe.
+  { test: { name: 'integration', include: [integration], exclude: ['**/node_modules/**'], env: { NO_COLOR: '1' } } },
 ]
 
 // crush's own settings for its parity tasks, set here rather than in the environment: point a parity folder at a corpus to check it.

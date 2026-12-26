@@ -36,7 +36,7 @@ it('types test metadata in a consumer importing the plugin', () => {
   }
 }, 120_000)
 
-const runKeys: ReadonlySet<string> = new Set(['HOME', 'TMPDIR'])
+const runKeys: ReadonlySet<string> = new Set(['HOME', 'TMPDIR', 'NO_COLOR'])
 
 // The variables Vitest and Vite+ set for this run, and the `.bin` folders `vp run` puts on the path, would run the project on crush's copy, so the spawned run gets only the shell's basics.
 const runPath = String(process.env.PATH)
