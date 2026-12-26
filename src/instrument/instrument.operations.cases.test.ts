@@ -372,6 +372,24 @@ describe('sites', () => {
     await expect(async () => instrumentedOf('const f = () => g()', [['', 'g()', 'undefined', 'disposal']], 0, 0)).rejects.toThrow('a disposal site must cover a declaration')
   })
 
+  it('a conversion is weighed against its argument, which it reads once', { meta: { steps: 0 } }, () => {
+    expect(instrumentedOf('const f = (x) => Number(x.a)', [['', 'Number(x.a)', 'x.a', 'expression']], 0, 0)).toEqual(`${head}const f = (x) => (__s(0) ? (x.a) : (__h(0, Number, (x.a))))`)
+  })
+
+  it("a source's own `__h` keeps its name, the counter taking another", { meta: { steps: 0 } }, () => {
+    expect(instrumentedOf('const __h = 1; const f = (x) => Number(x)', [['', 'Number(x)', 'x', 'expression']], 0, 0)).toEqual(
+      `${preludeOf('./counters.ts', '__r', '__h_')}__m("a.ts");const __k = [];const __h = 1; const f = (x) => (__s(0) ? (x) : (__h_(0, Number, (x))))`,
+    )
+  })
+
+  it("a call of more than one argument keeps them all, its first standing in another mutant's place or not", { meta: { steps: 0 } }, () => {
+    expect(instrumentedOf('const f = (Number, x) => Number(undefined, x())', [['', 'Number(undefined, x())', 'undefined', 'expression']], 0, 0)).toEqual(`${head}const f = (Number, x) => (__s(0) ? (undefined) : (Number(undefined, x())))`)
+  })
+
+  it('a conversion changed any other way is weighed as any code is', { meta: { steps: 0 } }, () => {
+    expect(instrumentedOf('const f = (x) => Number(x.a)', [['', 'Number(x.a)', 'NaN', 'expression']], 0, 0)).toEqual(`${head}const f = (x) => (__s(0) ? (NaN) : (Number(x.a)))`)
+  })
+
   it("a site in a computed assignment's object renders inside its capture", { meta: { steps: 3780 } }, () => {
     expect(instrumentedOf('const f = (o, k) => { o.p[k] ??= 1 }', [['', 'o.p', 'o', 'expression']], 0, 0)).toEqual(
       `${head}const f = (o, k) => { 0, (__k[0] = ((__o, __p) => [__o, __p, __o[__p]])(((__s(0) ? (o) : (o.p))), globalThis.Reflect.ownKeys({ [k]: 0 })[0]), __t(0, __k[0][2] != null) ? __k[0][2] : (__k[0][0][__k[0][1]] = (1))) }`,
@@ -409,7 +427,8 @@ describe('sites', () => {
 
 describe('preludes', () => {
   it('the prelude imports every counter from the module it names', { meta: { steps: 2 } }, () => {
-    expect(preludeOf('../.crush/counters.ts')).toEqual('import { __t, __n, __l, __r, __s, __w, __c, __d, __o, __i, __v, __q, __f, __m, __e, __x, __b } from "../.crush/counters.ts";')
+    expect(preludeOf('../.crush/counters.ts')).toEqual('import { __t, __n, __l, __r, __s, __w, __h, __c, __d, __o, __i, __v, __q, __f, __m, __e, __x, __b } from "../.crush/counters.ts";')
+    expect(preludeOf('c', '__r_', '__h_')).toContain('__r as __r_, __s, __w, __h as __h_,')
   })
 })
 

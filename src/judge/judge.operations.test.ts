@@ -15,6 +15,7 @@ import {
   groupOf,
   heldAfter,
   holdBasisOf,
+  idleConversionsOf,
   hookedOf,
   isRemovableOf,
   isUnsteadyReached,
@@ -346,6 +347,22 @@ describe('ridingSidesOf', () => {
 
   it('rides a second pass when the loop is let through once', { meta: { steps: 1 } }, () => {
     expect(ridingSidesOf({ forced: 'once', skips: false })).toEqual(['repeat'])
+  })
+})
+
+describe('idleConversionsOf', () => {
+  const idleOf = (code: string, reruns: number, mutator = 'Coercion', status: 'caught' | 'survived' = 'survived'): string[] => [...idleConversionsOf([{ key: 's', mutator, code }], [{ verdicts: [{ key: 's', status, reruns }] }])]
+
+  it('names a conversion that survived with no test rerun, since no call gave it another value', { meta: { steps: 0 } }, () => {
+    expect([idleOf('Number(a)', 0), idleOf('String(a)', 0)]).toEqual([['s'], ['s']])
+  })
+
+  it('leaves a conversion that changed a value in some call, whose test reran, to be asked about', { meta: { steps: 0 } }, () => {
+    expect([idleOf('Number(a)', 1), idleOf('Number(a)', 0, 'Coercion', 'caught')]).toEqual([[], []])
+  })
+
+  it('leaves a Boolean call and every other mutant to be asked about', { meta: { steps: 0 } }, () => {
+    expect([idleOf('Boolean(a)', 0), idleOf('Number(a)', 0, 'NumberLiteral')]).toEqual([[], []])
   })
 })
 

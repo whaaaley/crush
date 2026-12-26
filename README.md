@@ -189,6 +189,7 @@ In these cases crush can judge code wrongly, or not judge it at all:
 - **Unsteady tests:** a test that does different work on different runs, such as one that branches on `Math.random`, can get different verdicts from one judge to the next; crush marks such a test unsteady and asks about its steps.
 - **Generators:** crush captures an exported generator expression by its arguments only, because its body runs later as the caller iterates, so a plugin can seed inputs from its calls but the path checks never see its body; an exported generator declaration is not captured at all.
 - **Async exports:** crush attaches a handler when it reads an async export's result, so a rejection the test leaves unhandled is not reported in crush's baseline; your own `vp test` still reports it.
+- **Conversions no test needs:** crush asks nothing about a `String(...)` or `Number(...)` call that gave back its argument unchanged in every call your tests made, since most serve the type checker alone; so it also stays silent where your tests never pass the value that needs converting.
 - **ES modules only:** crush reads every file except a `.cjs` file as an ES module, as ESLint does, and does not support CommonJS.
 
 ## Project structure

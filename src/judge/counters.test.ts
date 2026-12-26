@@ -149,6 +149,28 @@ describe('__w', () => {
   })
 })
 
+describe('__h', () => {
+  it('notes a conversion that changed its argument, never one that gave it back', { meta: { steps: 0 } }, () => {
+    const state = stateOf()
+    const { __h } = countersOf(state)
+    const values = [__h(1, Number, '5'), __h(2, Number, 5), __h(3, String, 'a')]
+    expect({ values, weighed: [...state.weighed], infected: [...state.infected.keys()] }).toEqual({ values: [5, 5, 'a'], weighed: [1, 2, 3], infected: [1] })
+  })
+
+  it("notes a function of the project's own under a built-in name, even after the built-in one gave its argument back", { meta: { steps: 0 } }, () => {
+    const state = stateOf()
+    const { __h } = countersOf(state)
+    const values = [__h(1, Number, 5), __h(1, (given) => Number(given) + 1, 2)]
+    expect({ values, infected: [...state.infected.keys()] }).toEqual({ values: [5, 3], infected: [1] })
+  })
+
+  it('notes a conversion that throws, which dropping it would not', { meta: { steps: 0 } }, () => {
+    const state = stateOf()
+    expect(() => countersOf(state).__h(1, Number, Symbol('given'))).toThrow(TypeError)
+    expect([...state.infected.keys()]).toEqual([1])
+  })
+})
+
 describe('__o', () => {
   it('closes an iterator let through once after its first item, never asking for a second', { meta: { steps: 0 } }, () => {
     const queue = [1, 2, 3]

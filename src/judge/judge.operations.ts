@@ -303,6 +303,13 @@ export const mergedOf = (runs: Verdict[][]): Map<string, Verdict> => {
   return merged
 }
 
+// The `String` and `Number` calls that gave back their argument as it was in every recorded call, which serve the type checker alone as far as any test shows, so nothing is asked of them.
+// Judging weighs such a call against its argument in the baseline, so it survived with no test rerun, where one that changed a value reran the test that saw it.
+export const idleConversionsOf = (sites: readonly { key: string; mutator: string; code: string }[], runs: readonly { verdicts: readonly { key: string; status: Status; reruns: number }[] }[]): Set<string> => {
+  const unrerun = new Set(runs.flatMap(({ verdicts }) => verdicts.flatMap(({ key, status, reruns }) => (status === 'survived' && reruns === 0 ? [key] : []))))
+  return new Set(sites.flatMap(({ key, mutator, code }) => (mutator === 'Coercion' && !code.startsWith('Boolean') && unrerun.has(key) ? [key] : [])))
+}
+
 // A catch outranks a survival, which outranks a site no test reached.
 const ranks: Record<Status, number> = { unreached: 0, unjudged: 1, survived: 2, caught: 3 }
 

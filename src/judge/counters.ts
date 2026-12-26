@@ -47,6 +47,7 @@ type Counters = {
   __r: (index: number, entered: number) => boolean
   __s: (index: number) => boolean
   __w: (indices: number[], replacements: () => unknown[], value: unknown) => unknown
+  __h: (index: number, convert: (given: unknown) => unknown, given: unknown) => unknown
   __c: (index: number, discriminant: unknown, test: unknown) => unknown
   __d: (index: number, discriminant: unknown) => unknown
   __o: (index: number, iterable: Iterable<unknown>) => Iterable<unknown>
@@ -246,6 +247,12 @@ export const setObservations = (state: CounterState, hits: CounterState['hits'] 
   state.lastReach.length = 0
 }
 
+// The type each built-in conversion gives back as it was, by the function itself, so a project's own `String` is not taken for it.
+const givenBack: ReadonlyMap<unknown, string> = new Map<unknown, string>([
+  [String, 'string'],
+  [Number, 'number'],
+])
+
 // What a case gives its switch when it misses, which no discriminant equals.
 const caseMiss = Symbol('crush:case-miss')
 
@@ -336,6 +343,16 @@ export const countersOf = (state: CounterState): Counters => {
     }
 
     return value
+  }
+
+  // Dropping a conversion leaves its argument, so only a call given its own type tells nothing apart; one that throws or runs a project's own function does.
+  const __h = (index: number, convert: (given: unknown) => unknown, given: unknown): unknown => {
+    if (isRecording()) {
+      state.weighed.add(index)
+      if (givenBack.get(convert) !== typeof given) note(state.infected, index)
+    }
+
+    return convert(given)
   }
 
   const __c = (index: number, discriminant: unknown, test: unknown): unknown => (__t(index, discriminant === test) ? discriminant : caseMiss)
@@ -494,7 +511,7 @@ export const countersOf = (state: CounterState): Counters => {
     })
   }
 
-  return { __t, __n, __l, __r, __s, __w, __c, __d, __o, __i, __v, __q, __f, __u, __m, __e, __x, __b }
+  return { __t, __n, __l, __r, __s, __w, __h, __c, __d, __o, __i, __v, __q, __f, __u, __m, __e, __x, __b }
 }
 
 // The one state every instrumented file and the runner share, which only crush's runner writes.
@@ -524,4 +541,4 @@ export const __j = (entries: readonly unknown[]): readonly unknown[] => {
 
 export const isLiteralJustification = (entries: object): boolean => literalJustifications.has(entries)
 
-export const { __t, __n, __l, __r, __s, __w, __c, __d, __o, __i, __v, __q, __f, __u, __m, __e, __x, __b } = countersOf(state)
+export const { __t, __n, __l, __r, __s, __w, __h, __c, __d, __o, __i, __v, __q, __f, __u, __m, __e, __x, __b } = countersOf(state)

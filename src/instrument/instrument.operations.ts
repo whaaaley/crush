@@ -117,6 +117,7 @@ type Wrap = {
   loop: { isFor: boolean; index: number; testStart: number; testEnd: number; bodyStart: number } | null
   iteration: { index: number; bodyStart: number } | null
   discriminant: { start: number; end: number; name: string } | null
+  conversion: { index: number; name: string; start: number; end: number } | null
 }
 
 // The counter each hook renders through, passing its span's value.
@@ -125,9 +126,9 @@ const hookNames: Record<HookOperator, string> = { case: '__c', default: '__d', o
 const isHook = (operator: string): operator is HookOperator => Object.hasOwn(hookNames, operator)
 
 // Every instrumented file imports the counters from one module of the instrumented tree, so the runner and each file share one copy with no global.
-export const preludeOf = (counters: string, repeat = '__r'): string => {
-  const repeatImport = repeat === '__r' ? '__r' : `__r as ${repeat}`
-  return `import { __t, __n, __l, ${repeatImport}, __s, __w, __c, __d, __o, __i, __v, __q, __f, __m, __e, __x, __b } from ${JSON.stringify(counters)};`
+export const preludeOf = (counters: string, repeat = '__r', convert = '__h'): string => {
+  const importOf = (name: string, local: string): string => (local === name ? name : `${name} as ${local}`)
+  return `import { __t, __n, __l, ${importOf('__r', repeat)}, __s, __w, ${importOf('__h', convert)}, __c, __d, __o, __i, __v, __q, __f, __m, __e, __x, __b } from ${JSON.stringify(counters)};`
 }
 
 // Parentheses around a member keep its reference; a nested chain stays a short-circuit boundary of its own.
@@ -147,6 +148,9 @@ const chainParts = (node: Node): { base: Node; links: ChainLink[] } => {
   return { base: node, links: [] }
 }
 
+// The conversions a type checker alone can call for, which a baseline weighs against their argument.
+const conversionNames: ReadonlySet<string> = new Set(['String', 'Number'])
+
 const spanKeyOf = (start: number, end: number): string => JSON.stringify([start, end])
 
 const wrapsOf = (input: InstrumentInput): Wrap[] => {
@@ -155,7 +159,7 @@ const wrapsOf = (input: InstrumentInput): Wrap[] => {
   const wraps = new Map<string, Wrap>()
   const wrapOf = (start: number, end: number): Wrap => {
     const range = spanKeyOf(start, end)
-    const wrap = wraps.get(range) ?? { start, end, points: [], shorts: [], hooks: [], switches: [], chain: null, loop: null, iteration: null, discriminant: null }
+    const wrap = wraps.get(range) ?? { start, end, points: [], shorts: [], hooks: [], switches: [], chain: null, loop: null, iteration: null, discriminant: null, conversion: null }
     wraps.set(range, wrap)
     return wrap
   }
@@ -189,7 +193,17 @@ const wrapsOf = (input: InstrumentInput): Wrap[] => {
     else wrap.points.push(index)
   }
 
+  for (const [offset, site] of sites.entries()) wrapOf(site.start, site.end).switches.push({ index: siteBase + offset, ...site })
+
   walk(parsed.program, ({ node }) => {
+    if (node.type === 'CallExpression' && !node.optional && node.callee.type === 'Identifier' && conversionNames.has(node.callee.name)) {
+      const { name } = node.callee
+      const [given, ...rest] = node.arguments
+      const wrap = wraps.get(spanKeyOf(node.start, node.end))
+      const dropped = given && !rest.length && wrap?.switches.find(({ replacement }) => replacement === input.source.slice(given.start, given.end))
+      if (wrap && dropped) wrap.conversion = { index: dropped.index, name, start: given.start, end: given.end }
+    }
+
     // A chain holding a second optional link renders link by link, so each link short-circuits the rest of its own chain alone.
     if (node.type === 'ChainExpression') {
       // Only an optional link's object or callee carries a hook, and only that link's own, so the last hook found is the chain's terminal.
@@ -216,8 +230,6 @@ const wrapsOf = (input: InstrumentInput): Wrap[] => {
     for (const hook of hooks) hook.discriminant = name
     wrapOf(node.start, node.end).discriminant = { start: node.discriminant.start, end: node.discriminant.end, name }
   })
-
-  for (const [offset, site] of sites.entries()) wrapOf(site.start, site.end).switches.push({ index: siteBase + offset, ...site })
 
   return [...wraps.values()].sort((left, right) => left.start - right.start || right.end - left.end)
 }
@@ -342,6 +354,7 @@ export const instrumented = (input: InstrumentInput): string => {
   }
 
   const repeat = unusedNameOf('__r')
+  const convert = unusedNameOf('__h')
   // Temporaries for a chain's links number on from the forks, so none shares a slot of `__k` a fork uses.
   let nextTemporary = input.pointBase + forks.length
   // Each entry opens in the first stretch of source reaching its offset, and an expression body closes only in the render that opened it, so a wrap ending where the body ends closes inside it.
@@ -426,6 +439,10 @@ export const instrumented = (input: InstrumentInput): string => {
         inner.filter((item) => item.end > end),
       )
       return `{ const ${name} = (${value}); ${source.slice(wrap.start, start)}${name}${after} }`
+    }
+    if (wrap.conversion) {
+      const { index, name, start, end } = wrap.conversion
+      return `${convert}(${index}, ${name}, (${render(start, end, inner)}))`
     }
     if (wrap.chain) return chainBody(wrap.chain, wrap, inner)
     if (wrap.iteration) {
@@ -573,7 +590,7 @@ export const instrumented = (input: InstrumentInput): string => {
 
   const headLength = headLengthOf(source, parsed)
   // `__k` holds a value between reading it and handing it on, so forcing a side changes only the decision and never reads it twice.
-  return `${source.slice(0, headLength)}${preludeOf(input.counters, repeat)}__m(${JSON.stringify(input.path)});const __k = [];${render(headLength, source.length, wrapsOf(input))}`
+  return `${source.slice(0, headLength)}${preludeOf(input.counters, repeat, convert)}__m(${JSON.stringify(input.path)});const __k = [];${render(headLength, source.length, wrapsOf(input))}`
 }
 
 type Unit = { name: string; start: number; end: number; body: Node; parent: Unit | null }

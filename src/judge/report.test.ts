@@ -16,6 +16,7 @@ import {
   functionsOf,
   heldAfter,
   holdBasisOf,
+  idleConversionsOf,
   judgedSitesOf,
   mergedOf,
   pointKeyOf,
@@ -122,7 +123,8 @@ for (const { path, switches, crushes } of plan.files) {
 }
 
 const sites = judgedSitesOf(plan.files, covered)
-const judged = siteQuestionsOf(sites, heldKeys, takenPoints, functionsOf(plan.files, runs))
+const idleKeys = idleConversionsOf(sites, runs)
+const judged = siteQuestionsOf(sites, new Set([...heldKeys, ...idleKeys]), takenPoints, functionsOf(plan.files, runs))
 // The plan step's graph asks of each file, export and function nothing reaches, a test's own code aside.
 const reachNodes = edges.getReachNodes()
 const plannedTests = new Set(plan.tests.map(({ path }) => path))
@@ -271,7 +273,7 @@ const counted = measured.flatMap(({ tests: ran }) => {
   })
 })
 const testMetaQuestions = stepsSettingInput.parse(inject(stepsProvideKey)) ? stepsQuestionsOf(counted) : []
-const justifiedSites = new Set(acceptedQuestions.flatMap(({ sites: keys }) => keys))
+const justifiedSites = new Set([...idleKeys, ...acceptedQuestions.flatMap(({ sites: keys }) => keys)])
 // Every fork side some test took, read once for every file's figures, since the hits are most of the record.
 const taken = new Set(runs.flatMap(({ hits }) => hits.filter(({ side }) => side === 'true' || side === 'false').map(({ siteKey, side }) => sideKeyOf(siteKey, side))))
 
