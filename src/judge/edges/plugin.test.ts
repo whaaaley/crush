@@ -8,6 +8,7 @@ import {
   judgeProject,
   leavesUninstrumented,
   markedOutside,
+  namedPathsOf,
   nativePattern,
   planKeyOf,
   pluginProject,
@@ -40,6 +41,20 @@ describe('toolHashIn', () => {
 
     // Act & Assert
     expect(toolHashIn(crushSrc)).toBe(hashOf(JSON.stringify(sources)))
+  })
+})
+
+describe('namedPathsOf', () => {
+  it("keeps every path the user names, crush's own judge sources included, and leaves out the command tests crush adds", { meta: { steps: 0 } }, () => {
+    const root = join(import.meta.dirname, '../../..')
+    const named = ['src/judge/runner.ts', 'src/record/record.operations.ts']
+    const added = ['src/judge/report.test.ts', 'src/judge/judge.test.ts']
+    const related = [...named, ...added].map((path) => join(root, path))
+    expect(namedPathsOf(root, related)).toEqual(named)
+  })
+
+  it('names none for a full run', { meta: { steps: 0 } }, () => {
+    expect(namedPathsOf('/p', undefined)).toBeNull()
   })
 })
 

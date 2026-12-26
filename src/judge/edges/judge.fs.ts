@@ -1,7 +1,10 @@
-import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { crushFolderOf, refusedMarkerOf } from './vitest.ts'
+
+// A path with every symlink on it followed, as Vite names each file it resolves, or the path itself where nothing is there.
+export const realPathOf = (path: string): string => (existsSync(path) ? realpathSync(path) : path)
 
 const refusalPath = (root: string): string => refusedMarkerOf(crushFolderOf(root))
 

@@ -16,7 +16,7 @@ import { type CrushError, failed } from '../../utils/errors.ts'
 import { entryAt } from '../../utils/lookup.ts'
 import type { Safe } from '../../utils/safe.ts'
 import type { RemovableTests } from '../judge.schema.ts'
-import { clearRefusal, pathsIn, readJudgeSource, readJudgeSourceNullable, readJudgeSources } from './judge.fs.ts'
+import { clearRefusal, pathsIn, readJudgeSource, readJudgeSourceNullable, readJudgeSources, realPathOf } from './judge.fs.ts'
 import { cachedImportsOf, jsxFilePattern, projectResolverOf, type ReachCache, reachCacheOf, reachPathsOf, type ResolveImport, type ReachScan, setReached } from './reach.ts'
 import { type ForkPlugin, forkPluginsInput } from '../../forks/forks.schema.ts'
 import { type PlanSpeed, planSpeedKey } from './speed.ts'
@@ -263,7 +263,9 @@ const projectVitestPlugin = (root: string, discoverTests?: DiscoverTests): Vites
   return {
     name: 'crush:vitest',
     enforce: 'pre',
-    configureVitest: async ({ project }: VitestContext): Promise<void> => {
+    configureVitest: async ({ vitest: { config }, project }: VitestContext): Promise<void> => {
+      // Every crush project runs this plugin first, so Vitest's filter and crush's own reading of it both compare real paths.
+      if (config.related) config.related = config.related.map((path) => realPathOf(resolve(root, path)))
       const resolved = await project.vite.pluginContainer.resolveId('vite-plus/test', join(root, 'package.json'), { ssr: true })
       if (!resolved) throw new Error(missingVitestOf(root))
       vitest = resolved.id
@@ -412,6 +414,9 @@ type CrushProjectsInput = {
   mutation?: Mutation
 }
 
+// The input with its root's symlinks followed, since Vite names every file by its real path and crush names each by its path from the root.
+const rooted = <Input extends { root: string }>(input: Input): Input => ({ ...input, root: realPathOf(input.root) })
+
 // Every command runs in the project's own pool, since a test may change the working folder only in a process of its own.
 // The runner reloads each file's modules itself, so workers share them, and as many run as the judge command has shards.
 const workers = { isolate: false, maxWorkers: judgeCoordinators.length } as const
@@ -421,11 +426,11 @@ const discoverTestsOf = ({ root, include, exclude = [] }: Pick<CrushProjectsInpu
   return (project) => (files ??= project.globFiles(include, ['**/node_modules/**', ...exclude, ...commandTests], root).then((paths) => paths.map((path) => relative(root, path).replaceAll('\\', '/')).toSorted()))
 }
 
-// The paths a related command names, from the project's root, leaving out the phases crush adds to Vitest's filter, or null for a full run.
+// The paths a related command names, from the project's root, leaving out only the command tests crush adds to Vitest's filter, since crush's own project names files beside them, or null for a full run.
 // Vitest starts every project's configureVitest together, so each reads the paths off the filter itself rather than waiting on another.
-const namedPathsOf = (root: string, related: string[] | undefined): string[] | null => {
+export const namedPathsOf = (root: string, related: string[] | undefined): string[] | null => {
   if (!related) return null
-  const named = related.map((path) => resolve(root, path)).filter((path) => !path.startsWith(judgeFolder))
+  const named = related.map((path) => resolve(root, path)).filter((path) => !commandTests.includes(path))
   return named.map((path) => relative(root, path))
 }
 
@@ -443,33 +448,39 @@ const relatedPathsOf = ({ vitest, root, own }: RelatedPathsInput): string[] => {
   return named
 }
 
-export const questionsProject = ({ root, include, exclude, removableTests = 'all', steps = true }: CrushProjectsInput): CrushProject => ({
-  plugins: [
-    projectVitestPlugin(root, discoverTestsOf({ root, include, exclude })),
-    {
-      name: 'crush:questions-related',
-      configureVitest: ({ vitest, project }: VitestContext): void => project.provide(questionsRelatedProvideKey, relatedPathsOf({ vitest, root, own: [join(judgeFolder, reportTest)] })),
+export const questionsProject = (input: CrushProjectsInput): CrushProject => {
+  const { root, include, exclude, removableTests = 'all', steps = true } = rooted(input)
+  return {
+    plugins: [
+      projectVitestPlugin(root, discoverTestsOf({ root, include, exclude })),
+      {
+        name: 'crush:questions-related',
+        configureVitest: ({ vitest, project }: VitestContext): void => project.provide(questionsRelatedProvideKey, relatedPathsOf({ vitest, root, own: [join(judgeFolder, reportTest)] })),
+      },
+    ],
+    test: {
+      name: 'questions',
+      root: judgeFolder,
+      include: [reportTest],
+      provide: { [rootProvideKey]: root, [removableTestsProvideKey]: removableTests, [stepsProvideKey]: steps },
+      ...workers,
     },
-  ],
-  test: {
-    name: 'questions',
-    root: judgeFolder,
-    include: [reportTest],
-    provide: { [rootProvideKey]: root, [removableTestsProvideKey]: removableTests, [stepsProvideKey]: steps },
-    ...workers,
-  },
-})
+  }
+}
 
-export const stressesProject = ({ root }: CrushProjectsInput): CrushProject => ({
-  plugins: [projectVitestPlugin(root)],
-  test: {
-    name: 'stresses',
-    root: judgeFolder,
-    include: [stressesTest],
-    provide: { [rootProvideKey]: root },
-    ...workers,
-  },
-})
+export const stressesProject = (input: CrushProjectsInput): CrushProject => {
+  const { root } = rooted(input)
+  return {
+    plugins: [projectVitestPlugin(root)],
+    test: {
+      name: 'stresses',
+      root: judgeFolder,
+      include: [stressesTest],
+      provide: { [rootProvideKey]: root },
+      ...workers,
+    },
+  }
+}
 
 const recordProjectWithTests = ({ root, include, entries, jsx = false, exclude = [], removableTests = 'all', steps = true, forks = [], mutation: written = {} }: CrushProjectsInput, discoverTests: DiscoverTests): CrushProject => {
   const plugins = forkPluginsInput.parse(forks)
@@ -488,9 +499,13 @@ const recordProjectWithTests = ({ root, include, entries, jsx = false, exclude =
   }
 }
 
-export const recordProject = (input: CrushProjectsInput): CrushProject => recordProjectWithTests(input, discoverTestsOf(input))
+export const recordProject = (given: CrushProjectsInput): CrushProject => {
+  const input = rooted(given)
+  return recordProjectWithTests(input, discoverTestsOf(input))
+}
 
-export const judgeProject = (input: CrushProjectsInput): CrushProject => {
+export const judgeProject = (given: CrushProjectsInput): CrushProject => {
+  const input = rooted(given)
   const discoverTests = discoverTestsOf(input)
   const project = recordProjectWithTests(input, discoverTests)
   const { root, redundant = false } = input
@@ -520,7 +535,8 @@ export const judgeProject = (input: CrushProjectsInput): CrushProject => {
 type PluginProjectInput = CrushProjectsInput & { name: string; coordinator: string; metaKey: string }
 
 // Another plugin's command: its coordinator test runs under the plugin's mode against the planned record, with the counters loaded and every recorded test file declaring its meta key on the test context.
-export const pluginProject = ({ name, coordinator, metaKey, root, include, exclude, entries, jsx = false, removableTests = 'all', steps = true, forks = [], mutation: written = {} }: PluginProjectInput): CrushProject => {
+export const pluginProject = (input: PluginProjectInput): CrushProject => {
+  const { name, coordinator, metaKey, root, include, exclude, entries, jsx = false, removableTests = 'all', steps = true, forks = [], mutation: written = {} } = rooted(input)
   const plugins = forkPluginsInput.parse(forks)
   const mutation = mutationSettingsInput.parse(written)
   return {

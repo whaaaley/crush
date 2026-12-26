@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createServer } from 'vite-plus'
@@ -27,6 +27,9 @@ import {
   testRootPattern,
 } from './reach.ts'
 import { dataOf } from '../../utils/safe.testing.ts'
+
+// Crush hands the graph a real root, and macOS keeps its temp folder behind a symlink.
+const folder = realpathSync(tmpdir())
 
 it('splits a resolved ID at its first query or fragment', { meta: { steps: 0 } }, () => {
   expect(['/src/a.ts?raw#part', '/src/b.ts#part?raw', '/src/c.ts'].map((id) => id.split(resolvedIdSuffixPattern, 1))).toEqual([['/src/a.ts'], ['/src/b.ts'], ['/src/c.ts']])
@@ -105,7 +108,7 @@ const reachedIn = async ({ root, record, entries, jsx = false, scanned = new Map
 
 describe('setReached', () => {
   it('roots selected hidden tests and gives excluded tests no root', { meta: { steps: 1129 } }, async () => {
-    const root = mkdtempSync(join(tmpdir(), 'crush-reach-'))
+    const root = mkdtempSync(join(folder, 'crush-reach-'))
     const hidden = '.fixtures/chosen.case.ts'
     try {
       mkdirSync(join(root, '.fixtures'))
@@ -125,7 +128,7 @@ describe('setReached', () => {
   })
 
   const askedWith = async (jsx: boolean): Promise<string[]> => {
-    const root = mkdtempSync(join(tmpdir(), 'crush-reach-'))
+    const root = mkdtempSync(join(folder, 'crush-reach-'))
     mkdirSync(join(root, 'src'))
     writeFileSync(join(root, 'src', 'App.tsx'), "import { used } from './used.ts'\nexport const App = () => used")
     writeFileSync(join(root, 'src', 'used.ts'), 'export const used = 1')
@@ -146,7 +149,7 @@ describe('setReached', () => {
 
   it('follows a commented tsconfig, its extends, a nested package import and a component import, and records an unparsed file', { meta: { steps: 4672 } }, async () => {
     // Arrange
-    const root = mkdtempSync(join(tmpdir(), 'crush-reach-'))
+    const root = mkdtempSync(join(folder, 'crush-reach-'))
     const write = (path: string, text: string): void => {
       mkdirSync(dirname(join(root, path)), { recursive: true })
       writeFileSync(join(root, path), text)
@@ -174,7 +177,7 @@ describe('setReached', () => {
 
   // A project in a fresh folder, its files written from paths to texts, and what the graph asks once built.
   const projectOf = (files: Record<string, string>): { root: string; write: (path: string, text: string) => void; asked: (input?: Partial<ReachedInTest>) => Promise<string[]> } => {
-    const root = mkdtempSync(join(tmpdir(), 'crush-reach-'))
+    const root = mkdtempSync(join(folder, 'crush-reach-'))
     const write = (path: string, text: string): void => {
       mkdirSync(dirname(join(root, path)), { recursive: true })
       writeFileSync(join(root, path), text)
