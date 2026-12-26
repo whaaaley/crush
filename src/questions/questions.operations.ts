@@ -1,10 +1,13 @@
-import type { ReachNodeOutput } from '../graph/symbols/symbols.schema.ts'
+import type { ExportCallOutput } from '../capture/capture.schema.ts'
+import type { OwnRead } from '../graph/symbols/reads.ts'
+import { decodeReachKey, exportKey } from '../graph/symbols/keys.ts'
+import type { ReachEdgeOutput, ReachNodeOutput } from '../graph/symbols/symbols.schema.ts'
 import { outcomeMutatorName } from '../mutators/mutator.names.ts'
 import { groupedBooleanReplacements } from '../mutators/mutator.ts'
 import { stepLimitFactor, stepLimitFloor } from '../judge/counters.ts'
 import type { Removable } from '../judge/judge.operations.ts'
 import type { TestName } from '../judge/judge.schema.ts'
-import { unitKeyOf } from '../record/record.operations.ts'
+import { unitFieldsOf, unitKeyOf } from '../record/record.operations.ts'
 import { entryAt, itemAt } from '../utils/lookup.ts'
 import type { QuestionInput, QuestionOutput } from './questions.schema.ts'
 
@@ -320,11 +323,30 @@ const matterQuestionsOf = (sites: JudgedSite[]): { all: Asked[]; open: Asked[] }
   return { all, open: all.filter((_, index) => itemAt(pairs, index).every(({ status }) => status === 'survived')) }
 }
 
+// The exported patterns the graph asks a test of that an exported function reads on every way to its return, once a passing test's call of it returned.
+// Only such a call shows that the read ran: a test may name, load or skip the function, stop it with a throw, or never resume a generator, whose calls the record keeps with their path cut.
+export const testedPatternsOf = ({ nodes, edges, certain, calls, passing }: TestedInput): Set<string> => {
+  const leadsTo = Map.groupBy(edges, ({ fromKey }) => fromKey)
+  const nextOf = (key: string, kind: 'binding' | 'function'): string[] => (leadsTo.get(key) ?? []).map(({ toKey }) => toKey).filter((to) => decodeReachKey(to)?.[0] === kind)
+  const returned = new Set(calls.filter(({ outcome, isPathCut, testKey }) => outcome === 'returned' && !isPathCut && passing.has(testKey)).map((call) => call.exportKey))
+  const functions = new Set(
+    [...returned].flatMap((unit) => {
+      const exported = exportKey(...unitFieldsOf(unit))
+      return [exported, ...nextOf(exported, 'binding')].flatMap((key) => nextOf(key, 'function'))
+    }),
+  )
+  const read = new Set(certain.filter(({ from }) => functions.has(from)).map(({ to }) => to))
+  return new Set(nodes.filter(({ key, ask }) => ask === 'test' && nextOf(key, 'binding').some((binding) => read.has(binding))).map(({ key }) => key))
+}
+
+// The graph, the reads its functions make whenever they return, the calls the record kept, and the keys of the tests that passed.
+type TestedInput = { nodes: ReachNodeOutput[]; edges: ReachEdgeOutput[]; certain: OwnRead[]; calls: Pick<ExportCallOutput, 'exportKey' | 'testKey' | 'outcome' | 'isPathCut'>[]; passing: ReadonlySet<string> }
+
 // The question kind each of the graph's asks raises.
 const askKinds = { remove: 'unused', unexport: 'unexport', test: 'untested', tests: 'testonly' } as const
 
-// Every question the whole-project graph could ask of a file, an export or a binding, ids built over all of them so closing one never moves another's; then the ones it asks.
-export const unusedQuestionsOf = (nodes: ReachNodeOutput[]): { all: Asked[]; open: Asked[] } => {
+// Every question the whole-project graph could ask of a file, an export or a binding, ids built over all of them so closing one never moves another's; then the ones it asks, none of a pattern a test runs already.
+export const unusedQuestionsOf = (nodes: ReachNodeOutput[], testedPatterns: ReadonlySet<string> = new Set()): { all: Asked[]; open: Asked[] } => {
   const named = nodes.filter(({ kind, name }) => kind !== 'function' && name !== '*')
   const asks = Object.entries(askKinds).map(([ask, kind]) => {
     // A test-only question carries the tests that go with its code and those that only drop it, apart by a NUL, which no test title holds.
@@ -333,7 +355,7 @@ export const unusedQuestionsOf = (nodes: ReachNodeOutput[]): { all: Asked[]; ope
       const node = itemAt(named, index)
       return Object.assign(question, { sites: [node.key], file: node.file, line: node.line })
     })
-    const askedKeys = new Set(named.filter((node) => node.ask === ask).map(({ key }) => key))
+    const askedKeys = new Set(named.filter((node) => node.ask === ask && !testedPatterns.has(node.key)).map(({ key }) => key))
     return { all, open: all.filter(({ sites }) => sites.some((key) => askedKeys.has(key))) }
   })
   return { all: asks.flatMap(({ all }) => all), open: asks.flatMap(({ open }) => open) }

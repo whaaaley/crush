@@ -1,10 +1,16 @@
 import { assert, beforeAll, describe, expect, it } from 'vite-plus/test'
-import type { ReachNode } from '../graph/unused/unused.ts'
+import { pathsOf } from '../graph/cfg/paths.ts'
+import { certainReadsOf } from '../graph/symbols/reads.ts'
+import { scanOf } from '../graph/symbols/file.testing.ts'
+import { fileSymbolsOf, fileTreeOf } from '../graph/symbols/file.ts'
+import { symbolGraphOf } from '../graph/symbols/symbols.ts'
+import { type ReachNode, reachOf } from '../graph/unused/unused.ts'
 import { planFileOf } from '../instrument/instrument.operations.ts'
 import { mutationSettingsInput } from '../instrument/instrument.schema.ts'
 import { judgedSitesOf, type Verdict } from '../judge/judge.operations.ts'
 import { unitKeyOf } from '../record/record.operations.ts'
 import { parsedOf } from '../utils/ast.testing.ts'
+import { dataOf } from '../utils/safe.testing.ts'
 import { itemAt } from '../utils/lookup.ts'
 import {
   type AnswerEvidence,
@@ -22,6 +28,7 @@ import {
   siteQuestionsOf,
   stepsQuestionsOf,
   testQuestionsOf,
+  testedPatternsOf,
   unusedQuestionsOf,
 } from './questions.operations.ts'
 
@@ -490,6 +497,39 @@ describe('siteQuestionsOf', () => {
   })
 })
 
+describe('testedPatternsOf', () => {
+  type Call = Parameters<typeof testedPatternsOf>[0]['calls'][number]
+
+  // The patterns of `lib.ts` its calls have tested, the graph read from its source, each call of `word` as given and every other one a plain call that returned.
+  const testedIn = (body: string, call: Partial<Call> = {}): string[] => {
+    const source = `export const wordPattern = /a/\n${body}`
+    const parsed = parsedOf(source, 'lib.ts')
+    const symbols = symbolGraphOf({ files: [fileSymbolsOf('lib.ts', source, fileTreeOf('lib.ts', scanOf(parsed)))], roots: new Map([['lib.ts', 'entry']]), resolve: () => null })
+    const { nodes, edges } = reachOf(symbols, { unused: [], patternTests: new Map() })
+    const asked = nodes.map((node) => Object.assign(node, { ask: node.kind === 'export' && node.name === 'wordPattern' ? ('test' as const) : ('none' as const) }))
+    const calls = [{ exportKey: unitKeyOf('lib.ts', 'word'), testKey: 't', outcome: 'returned' as const, isPathCut: false, ...call }]
+    const tested = testedPatternsOf({ nodes: asked, edges, certain: certainReadsOf('lib.ts', dataOf(pathsOf(parsed))), calls, passing: new Set(['t']) })
+    return asked.filter(({ key }) => tested.has(key)).map(({ name }) => name)
+  }
+  const reading = 'export const word = (text: string) => wordPattern.test(text)'
+
+  it('takes a pattern as tested once a call of an exported function that reads it returned', { meta: { steps: 0 } }, () => {
+    const forms = [reading, 'export function word() { return wordPattern }', 'function find() { return wordPattern }\nexport { find as word }', 'export const word = () => 1\nexport const other = () => wordPattern']
+    expect(forms.map((form) => testedIn(form))).toEqual([['wordPattern'], ['wordPattern'], ['wordPattern'], []])
+  })
+
+  it('takes none as tested by a call that threw, has not settled, has its path cut, as a generator, or came from no passing test', { meta: { steps: 0 } }, () => {
+    const calls: Partial<Call>[] = [{ outcome: 'threw' }, { outcome: 'promised' }, { isPathCut: true }, { testKey: 'failing' }]
+    expect(calls.map((call) => testedIn(reading, call))).toEqual([[], [], [], []])
+  })
+
+  it('takes none as tested that a call can return without reading, or that only a value or another function reads', { meta: { steps: 0 } }, () => {
+    const bodies = ['if (text) return 1; return wordPattern', 'try { return text().match(wordPattern) } catch { return 1 }', 'return class { pattern = wordPattern }', 'return find']
+    const forms = bodies.map((body) => `const find = () => wordPattern\nexport function word(text) { ${body} }`)
+    expect([...forms, 'const source = wordPattern.source\nexport const word = () => source'].map((form) => testedIn(form))).toEqual([[], [], [], [], []])
+  })
+})
+
 describe('unusedQuestionsOf', () => {
   const nodeOf = (key: string, kind: 'file' | 'export' | 'function', name: string, ask: 'none' | 'remove' | 'unexport' | 'test' | 'tests', alongside = ''): ReachNode => ({
     key,
@@ -543,6 +583,11 @@ describe('unusedQuestionsOf', () => {
 
   it('asks for a test of a pattern no test reads', { meta: { steps: 77 } }, () => {
     expect(unusedQuestionsOf([nodeOf('e', 'export', 'xPattern', 'test')]).open.map(({ kind, ask }) => [kind, ask])).toEqual([['untested', 'No test reads the pattern `xPattern` in `src/a.ts`. Test it?']])
+  })
+
+  it('asks nothing of a pattern a test runs already, and keeps its question among those it could ask', { meta: { steps: 0 } }, () => {
+    const { all, open } = unusedQuestionsOf([nodeOf('e', 'export', 'xPattern', 'test')], new Set(['e']))
+    expect([all.some(({ kind }) => kind === 'untested'), open]).toEqual([true, []])
   })
 
   it("keeps an open question's id when another closes", { meta: { steps: 308 } }, () => {

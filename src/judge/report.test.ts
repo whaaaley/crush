@@ -2,10 +2,12 @@ import { relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
 import { collapsedOf } from '../collapse/collapse.operations.ts'
 import { describe, expect, inject, it } from 'vite-plus/test'
+import { pathsOf } from '../graph/cfg/paths.ts'
+import { certainReadsOf } from '../graph/symbols/reads.ts'
 import { readJustifications } from '../justify/edges/load.ts'
 import { refreshEntry } from '../justify/edges/refresh.fs.ts'
 import { basisOf, justifiedOf, type JustifyProblem } from '../justify/justify.operations.ts'
-import { answerChoicesOf, answerProblemsOf, findingCaughtOf, findingQuestionsOf, pathQuestionsOf, siteQuestionsOf, stepsQuestionsOf, testQuestionsOf, unusedQuestionsOf } from '../questions/questions.operations.ts'
+import { answerChoicesOf, answerProblemsOf, findingCaughtOf, findingQuestionsOf, pathQuestionsOf, siteQuestionsOf, stepsQuestionsOf, testedPatternsOf, testQuestionsOf, unusedQuestionsOf } from '../questions/questions.operations.ts'
 import { readJudgeEdges } from './edges/judge.edges.ts'
 import { hasRefusal, readJudgeSourceNullable } from './edges/judge.fs.ts'
 import { recordPathOf, questionsRelatedProvideKey, recordTestFilesProvideKey, removableTestsProvideKey, rootProvideKey, stepsProvideKey } from './edges/vitest.ts'
@@ -33,6 +35,7 @@ import { testRootPattern } from './edges/reach.ts'
 import { reachedFrom } from '../graph/symbols/symbols.ts'
 import { fileKey } from '../graph/symbols/keys.ts'
 import { hashOf, unitFieldsOf } from '../record/record.operations.ts'
+import { parse } from '../utils/ast.ts'
 import { entryAt, itemAt } from '../utils/lookup.ts'
 import { noSplitsOf, uncomparedOf } from '../record/path-checks.operations.ts'
 import { loopKinds } from '../decisions/kinds.ts'
@@ -128,11 +131,23 @@ const judged = siteQuestionsOf(sites, new Set([...heldKeys, ...idleKeys]), taken
 // The plan step's graph asks of each file, export and function nothing reaches, a test's own code aside.
 const reachNodes = edges.getReachNodes()
 const plannedTests = new Set(plan.tests.map(({ path }) => path))
-const unused = unusedQuestionsOf(reachNodes.filter(({ file }) => !plannedTests.has(file) && !testRootPattern.test(file)))
+const exportCalls = edges.getExportCalls()
+const passingTests = new Set(runs.flatMap(({ tests }) => tests.filter(({ passed }) => passed).map(({ key }) => key)))
+// Reads are found in the source as it is, so only one still as planned tells of the calls the record kept.
+const askedFiles = new Set(reachNodes.filter(({ ask }) => ask === 'test').map(({ file }) => file))
+const certainReads = plan.files.flatMap(({ path, hash }) => {
+  if (!askedFiles.has(path) || !isLive({ path, hash })) return []
+  const { data: parsed } = parse(liveSourceOf(path) ?? '', path)
+  const { data: paths } = parsed ? pathsOf(parsed) : { data: null }
+  return paths ? certainReadsOf(path, paths) : []
+})
+const unused = unusedQuestionsOf(
+  reachNodes.filter(({ file }) => !plannedTests.has(file) && !testRootPattern.test(file)),
+  testedPatternsOf({ nodes: reachNodes, edges: edges.getReachEdges(), certain: certainReads, calls: exportCalls, passing: passingTests }),
+)
 const plannedHashOf = new Map([...plan.files, ...plan.tests].map(({ path, hash }) => [path, hash]))
 const currentFindings = edges.getFindings().filter(({ file, sourceHash }) => plannedHashOf.get(file) === sourceHash)
 const findingQuestions = findingQuestionsOf(currentFindings)
-const exportCalls = edges.getExportCalls()
 // The fork points that test a loop, which no-split never asks of, by the same key a call's steps name their site with.
 const loopSites = new Set(plan.files.flatMap(({ path, points }) => points.filter(({ kind }) => loopKinds.has(kind)).map(({ decision }) => pointKeyOf(path, decision))))
 const pathFindingsOf = (): ReturnType<typeof pathQuestionsOf> => {
