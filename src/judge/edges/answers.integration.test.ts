@@ -127,6 +127,31 @@ describe('All Answer Tests', { timeout: 300_000 }, () => {
     expect(['reason: pinned elsewhere', 'reason: never zero', 'so remove'].map((text) => closed.log.includes(text))).toEqual([true, true, false])
   })
 
+  it('leaves a justification standing when another is added beside it', () => {
+    // Arrange
+    const testsWith = (...justifies: { id: string; basis: string; reason: string }[]): string =>
+      [
+        "import { describe, expect, it } from 'vite-plus/test'",
+        "import { sign } from './a.ts'",
+        `describe('sign', { meta: { justifies: ${JSON.stringify(justifies)} } }, () => {`,
+        `  ${positive}`,
+        // Vitest sends its updates on a timer, so a test this slow is running while one goes out.
+        "  it('waits, then gives one', async () => { await new Promise((resolve) => setTimeout(resolve, 400)); expect(sign(2)).toBe(1) })",
+        '})',
+        '',
+      ].join('\n')
+    const inside = { id: 'tell|src/a.ts|sign|0|n > 0', basis: 'refresh', reason: 'pinned elsewhere' }
+
+    // Act
+    record(root, testsWith(inside))
+    const [basis = ''] = readFileSync(join(root, 'src/a.test.ts'), 'utf8').match(/[0-9a-f]{64}/) ?? []
+    const { log } = record(root, testsWith({ ...inside, basis }, { id: sideId, basis: 'refresh', reason: 'never zero' }))
+
+    // Assert
+    expect(basis).toHaveLength(64)
+    expect(['reason: pinned elsewhere', 'reason: never zero', 'its basis changed'].map((text) => log.includes(text))).toEqual([true, true, false])
+  })
+
   it('keeps an answering test that holds nothing up once it gives a reason', () => {
     expect(record(root, testsOf([positive, zero, three(`answers: '${sideId}', keeps: 'pins a second positive input'`)])).ids).not.toContain('test|src/a.test.ts||0|three gives one')
   })

@@ -673,7 +673,7 @@ const markedTestOf = (path: string, source: string, parsed: Parsed, entries: Ent
     .flatMap(({ index, open, close }) => [{ at: open, order: 0, text: close === null ? `__crushEntered(${index});` : `(__crushEntered(${index}), ` }, ...(close === null ? [] : [{ at: close, order: -open, text: ')' }])])
     .concat(capturedMarks)
   for (const { start, end } of justificationMarks) {
-    marks.push({ at: start, order: 0, text: '__crushJustifies(' }, { at: end, order: 0, text: ')' })
+    marks.push({ at: start, order: 0, text: `__crushJustifies(${JSON.stringify(path)}, ` }, { at: end, order: 0, text: ')' })
   }
   marks.sort((left, right) => left.at - right.at || left.order - right.order)
   const headLength = headLengthOf(source, parsed)
@@ -714,11 +714,34 @@ const describesOf = (parsed: Parsed, { references, definitions }: Paths): ((call
   }
 }
 
+// Blanks each entry's basis, which a refresh writes, and leaves the rest of the list as written.
+const basesIn = (list: Node): OutlineEdit[] => {
+  if (list.type !== 'ArrayExpression') return []
+  const fields = list.elements.flatMap((entry) => (entry?.type === 'ObjectExpression' ? entry.properties : []))
+  return fields.flatMap((field) => (field.type === 'Property' && namedProperty(field, 'basis') ? [{ start: field.value.start, end: field.value.end, text: 'null' }] : []))
+}
+
+// Whether a test file's code names its metadata or its justifications, as code reading them does, and not only writes them as the options of a suite or test.
+const namesMetadata = (parsed: Parsed): boolean => {
+  let isNamed = false
+  walk(parsed.program, ({ node, parent, key }) => {
+    const name = node.type === 'Identifier' ? node.name : node.type === 'Literal' ? node.value : null
+    if (name !== 'justifies' && name !== 'meta') return
+    // `import.meta` is the module's own.
+    if (parent?.type === 'MetaProperty') return
+    const written = name === 'meta' ? 'ObjectExpression' : 'ArrayExpression'
+    const isOption = parent?.type === 'Property' && key === 'key' && !parent.computed && parent.value.type === written
+    if (!isOption) isNamed = true
+  })
+  return isNamed
+}
+
 const suiteMetadataOf = (source: string, parsed: Parsed, paths: Paths): { edits: OutlineEdit[]; marks: Span[] } => {
   const edits: OutlineEdit[] = []
   const marks: Span[] = []
   if (!source.includes('describe')) return { edits, marks }
   let isSuite: ReturnType<typeof describesOf> | undefined
+  let isNamed: boolean | undefined
   walk(parsed.program, ({ node }) => {
     if (node.type !== 'CallExpression' || node.callee.type !== 'Identifier' || node.callee.name !== 'describe') return
     const [title, options, body] = node.arguments
@@ -734,7 +757,10 @@ const suiteMetadataOf = (source: string, parsed: Parsed, paths: Paths): { edits:
     isSuite ??= describesOf(parsed, paths)
     if (!isSuite(node.callee)) return
     marks.push(justification.value)
-    edits.push({ start: justification.value.start, end: justification.value.end, text: '[]' })
+    // A file whose own code names them can read them in ways no getter sees, as their count in a list saved while it loads, so its units keep their text.
+    isNamed ??= namesMetadata(parsed)
+    if (isNamed) edits.push(...basesIn(justification.value))
+    else edits.push({ start: justification.value.start, end: justification.value.end, text: '[]' })
   })
 
   return { edits, marks }

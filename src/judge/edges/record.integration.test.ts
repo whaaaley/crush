@@ -217,12 +217,15 @@ describe('command projects', () => {
   it('keeps internal justification markers off public metadata and arrays', () => {
     const lines = [
       "import { describe, expect, it } from 'vite-plus/test'",
-      "describe('sign', { meta: { justifies: [] } }, () => {",
+      "const signed = describe('sign', { meta: { justifies: [] } }, () => {",
       "  it('sees only declared metadata', ({ task }) => {",
       "    expect(Reflect.ownKeys(task.meta)).toEqual(['justifies'])",
       "    expect(Reflect.ownKeys(task.meta.justifies ?? [])).toEqual(['length'])",
+      '    expect(saved).toBe(task.suite?.meta.justifies)',
+      '    expect(structuredClone(saved)).toEqual([])',
       '  })',
       '})',
+      'const saved = signed.suite?.meta.justifies',
     ]
     const { root } = recordedOf(lines)
     const runs = readCurrentOf(recordPathOf(root), (record) => getJudged(record, { withHits: false }))
@@ -446,6 +449,41 @@ describe('command projects', () => {
     const after = boundaryOf()
     expect([before?.status, after?.status, after?.isReused]).toEqual(['caught', 'survived', false])
   }, 240_000)
+
+  it.each([
+    ['reads only how many justifications there are', '({ task }) => expect(rate(10)).toBeLessThanOrEqual(listOf(task.suite).length)'],
+    ['reads a justification that is not there yet', '({ task }) => expect(rate(10)).toBeLessThanOrEqual(listOf(task.suite)[1] ? 2 : 1)'],
+    ['reads a justification only while a change is forced', "({ task }) => { const given = rate(10); if (given === 2) expect(listOf(task.suite)[0].reason).toBe('2') }"],
+    ['reads the reason in a list saved as the file loads', '() => expect(rate(10)).toBeLessThanOrEqual(Number(saved[0].reason))'],
+    ['reads the length of a list its own code names and saves as the file loads', '() => expect(rate(10)).toBeLessThanOrEqual(named.length)', 'const named = rated.suite.meta.justifies'],
+    ["reads the length of a list saved from its suite's metadata as the file loads", '() => expect(rate(10)).toBeLessThanOrEqual(held.length)', 'const held = Object.values(rated.suite.meta)[0]'],
+    ['starts to read an entry added to an empty list', "() => expect(rate(10)).toBeLessThanOrEqual(Number(saved.at(-1)?.reason ?? '1'))", '', true],
+    ['starts to read an added entry before a test that read the list already', "() => expect(rate(10)).toBeLessThanOrEqual(Number(saved.at(-1)?.reason ?? '1'))", "it('looks', () => expect(listOf(rated.suite)).toBeDefined())", true],
+  ])('rejudges when a witness %s', { timeout: 240_000 }, (_, body, naming = '', isEmptyFirst = false) => {
+    const entryOf = (code: string, reason: string): string => JSON.stringify({ id: `tell|src/sign.ts|rate|0|${code}`, basis: '0'.repeat(64), reason })
+    const linesOf = (...entries: string[]): string[] => [
+      "import { describe, expect, it } from 'vite-plus/test'",
+      "import { listOf, rate } from './sign.ts'",
+      `const rated = describe('rate', { meta: { justifies: [${entries.join(', ')}] } }, () => {`,
+      `  it('checks the limit', ${body})`,
+      '})',
+      'const saved = listOf(rated.suite)',
+      naming,
+    ]
+    // The helper that reaches the list sits in a file of its own, so the test file itself names nothing of it.
+    const source = ['export const rate = (n: number): number => (n > 10 ? 2 : 1)', 'export const listOf = (suite: { meta: object }): { reason: string }[] => Object.values(suite.meta)[0]']
+    const { root } = recordedOf(linesOf(...(isEmptyFirst ? [] : [entryOf('n > 10', '1')])), source)
+    const boundaryOf = (): Verdict | undefined => {
+      return readCurrentOf(recordPathOf(root), (record) => getJudged(record, { withHits: false }))
+        .flatMap(({ verdicts }) => verdicts)
+        .find(({ key }) => key === JSON.stringify(['EqualityOperator', 'src/sign.ts', 'rate', 'n > 10', 'n >= 10', 0]))
+    }
+    const before = boundaryOf()
+    writeFileSync(join(root, 'src/sign.test.ts'), linesOf(entryOf('n > 10', '2'), entryOf('2', '2')).join('\n'))
+    recordAt(root, [])
+    const after = boundaryOf()
+    expect([before?.status, after?.status, after?.isReused]).toEqual(['caught', 'survived', false])
+  })
 
   it('collects a parent justification once when child suites inherit it', () => {
     const id = 'crush|src/sign.ts|sign|0|gone'

@@ -277,7 +277,7 @@ describe('planFileOf', () => {
     expect(code.includes('__crushCapturedBody(')).toBe(false)
   })
 
-  it('keeps unit hashes when a describe gains or rewrites a justification', { meta: { steps: 28313 } }, () => {
+  it('keeps unit hashes when a describe gains or rewrites a justification', { meta: { steps: 31859 } }, () => {
     const unitsFor = (options: string): PlanTestInput['units'] => {
       const source = `describe('f', ${options}() => { it('runs', () => f()) })`
       return dataOf(planTestOf({ path: 'a.test.ts', hash: 'h', source, parsed: parsedOf(source, 'a.test.ts'), unitBase: 0, counters: 'c' })).plan.units
@@ -290,6 +290,18 @@ describe('planFileOf', () => {
     expect(placeholder).not.toEqual(unitsFor(''))
     const withOtherMetadata = unitsFor("{ meta: { keeps: 'Keep this.', justifies: [{ id: 'first', basis: 'old', reason: 'Short.' }] } }, ")
     expect(withOtherMetadata).toEqual(unitsFor("{ meta: { keeps: 'Keep this.', justifies: [] } }, "))
+  })
+
+  it('keeps the text of the justifications but their bases in the unit hashes of a file whose own code names them or its metadata', { meta: { steps: 198072 } }, () => {
+    const unitsFor = (reason: string, basis: string, code: string): PlanTestInput['units'] => {
+      const source = `const f = describe('f', { meta: { justifies: [{ id: 'first', basis: '${basis}', reason: '${reason}' }] } }, () => {})\n${code}`
+      return dataOf(planTestOf({ path: 'a.test.ts', hash: 'h', source, parsed: parsedOf(source, 'a.test.ts'), unitBase: 0, counters: 'c' })).plan.units
+    }
+
+    const codes = ['f.suite.meta.justifies', "f.suite.meta['justifies']", 'const { justifies } = f.suite.meta', 'Object.values(f.suite.meta)[0]', 'const { meta } = f.suite', 'import.meta.url', "it('g', { meta: { steps: 1 } }, () => {})"]
+    const isKept = (code: string): boolean => unitsFor('One.', 'old', code)[0]?.hash !== unitsFor('Two.', 'old', code)[0]?.hash
+    expect(codes.map(isKept)).toEqual([true, true, true, true, true, false, false])
+    expect(codes.map((code) => unitsFor('One.', 'old', code))).toEqual(codes.map((code) => unitsFor('One.', 'new', code)))
   })
 
   it("keeps unit hashes when a test's steps, steps reason or answers change, which no verdict reads", { meta: { steps: 0 } }, () => {

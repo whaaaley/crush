@@ -19,7 +19,7 @@ import { eachInOrder, firstInOrder } from '../utils/order.ts'
 import type { z } from 'zod'
 import { CrushError, failed, thrownToVitest } from '../utils/errors.ts'
 import { type Safe, safeAsync } from '../utils/safe.ts'
-import { clearedCalls, isLiteralJustification, loadId, setObservations, state, stepLimitOf } from './counters.ts'
+import { clearedCalls, isLiteralJustification, loadId, readMetadata, setObservations, state, stepLimitOf, unreadBy } from './counters.ts'
 import {
   type AnsweredSite,
   answerSitesOf,
@@ -545,6 +545,28 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     return opened
   }
 
+  // Puts each task's justifications behind a getter that notes who reads them, so a verdict resting on a reader rests on their text, even one reading only how many there are.
+  const watchMetadata = (file: RunnerTestFile): void => {
+    const path = relative(runner.config.root, file.filepath)
+    const watch = (task: RunnerTestCase | RunnerTestSuite): void => {
+      const { meta } = task
+      const { justifies } = meta
+      if (justifies !== undefined) {
+        const get = (): typeof justifies => {
+          readMetadata(path)
+          return justifies
+        }
+        const set = (value: unknown): void => {
+          Object.defineProperty(meta, 'justifies', { value, writable: true, enumerable: true, configurable: true })
+        }
+        Object.defineProperty(meta, 'justifies', { get, set, enumerable: true, configurable: true })
+      }
+      if (task.type === 'suite') for (const each of task.tasks) watch(each)
+    }
+    const { error } = unreadBy(() => watch(file))
+    if (error) thrownToVitest(error)
+  }
+
   // Every test file of the project runs in this one worker, so each loads its modules afresh, as an isolated worker would.
   const onBeforeCollect = (): void => {
     vi.resetModules()
@@ -564,6 +586,7 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
       session.coordinationError = await runJudge(judgeFiles, { index, count })
       return
     }
+    for (const file of files) watchMetadata(file)
     if (session.pass === 'record') session.recordSpeed = { started: now(), ended: 0, writes: 0 }
     session.loadTicks = state.ticks
     state.limit = 0
@@ -660,7 +683,9 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     const key = entryAt(session.keys, task.id, 'the test registered in this file')
     const name = testDisplayNameOf(file, nameOf(task), session.displaySeen)
     // A count no answer could close would ask forever, so a test stating one is refused here, where its meta enters.
-    const { data: stated, error: refusal } = metaOf(task.meta)
+    const { data: read, error: readError } = unreadBy(() => metaOf(task.meta))
+    if (readError) thrownToVitest(readError)
+    const { data: stated, error: refusal } = read
     if (refusal) thrownToVitest(new CrushError(`${key}: ${refusal.message}`))
     const fn: ReturnType<typeof TestRunner.getTestFn> | undefined = TestRunner.getTestFn(task)
     // The copy that registered the test hands its function back, so another copy gives none.
@@ -898,7 +923,9 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     const { data: files, error } = await safeAsync(() => collectTests([filepath], runner))
     state.current = current
     if (error) return { data: null, error }
-    return { data: itemAt(files, 0), error: null }
+    const file = itemAt(files, 0)
+    watchMetadata(file)
+    return { data: file, error: null }
   }
 
   // One whole run of a test file loaded with the sites forced from the start, as a plain mutated run: caught by the first test that failed, or by none when the load itself failed, else survived.
@@ -1139,7 +1166,15 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
     const readsHashOf = new Map(collected.flatMap(({ readsHash, observed }) => [...observed.passing.values()].map(({ key }) => [key, readsHash] as const)))
     // A file whose suite hook failed on its baseline counts no hook failure as a catch, so each rider's basis holds whether its file's hooks broke.
     const isHookBrokenKey = new Set(collected.flatMap(({ testFile, observed }) => (isHookBrokenOf(testFile) ? [...observed.passing.values()].map(({ key }) => key) : [])))
-    const riderBasisOf = ({ key, ticks }: Ran): [string, number, string, boolean] => [key, ticks, readsHashOf.get(key) ?? '', isHookBrokenKey.has(key)]
+    // A verdict made while no test up to its rider read the justifications holds no unit for them, so each rider's basis holds whether one does now.
+    const isMetadataReadKey = new Set(
+      collected.flatMap(({ metadataReaders, observed }) => {
+        const passing = [...observed.passing]
+        const first = passing.findIndex(([id]) => metadataReaders.has(id))
+        return first === -1 ? [] : passing.slice(first).map(([, { key }]) => key)
+      }),
+    )
+    const riderBasisOf = ({ key, ticks }: Ran): [string, number, string, boolean, boolean] => [key, ticks, readsHashOf.get(key) ?? '', isHookBrokenKey.has(key), isMetadataReadKey.has(key)]
     const basisOfSite = (key: string, riders: readonly Ran[], isReachedUntold: boolean): string => hashOf(JSON.stringify([rules, key, isReachedUntold, riders.map(riderBasisOf)]))
     // What a verdict read, by function and source top level, rests on each unit's text, so an edit to code it never read keeps the verdict.
     const { keyOfUnit, unitHashes, hashOfPath } = present(session.planReadIndexes)
@@ -1186,7 +1221,7 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
       file.prefixes.set(last, prefix)
       return prefix
     }
-    const readUnitsOf = (reachers: readonly Ran[], entered: Iterable<number>): string[] => {
+    const readUnitsOf = (reachers: readonly Ran[], entered: Iterable<number>, metadataEntered: Iterable<string>): string[] => {
       const through = new Map<FileUnits, number>()
       for (const { key } of reachers) {
         const place = placeOfTest.get(key)
@@ -1198,6 +1233,7 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
         const unit = keyOfUnit.get(index)
         if (unit !== undefined) units.add(unit)
       }
+      for (const path of metadataEntered) units.add(metadataUnitOf(path))
 
       return [...units].toSorted()
     }
@@ -1275,10 +1311,11 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
 
       // The site's own reruns record every unit they enter, from nothing, so its verdict reads exactly those beside its riders' baselines.
       state.entered = new Set()
+      state.metadataEntered.clear()
       // A weighed site no rider reruns still rests on the baselines of the tests reaching it, which found nothing to tell apart, so the reads cover every reacher.
       const reachers = perFile.flatMap(({ reachers: each }) => each)
       const readsOfSite = (): { readUnits: string[]; readsHash: string } => {
-        const readUnits = readUnitsOf(reachers, state.entered)
+        const readUnits = readUnitsOf(reachers, state.entered, state.metadataEntered)
         return { readUnits, readsHash: readsHashOfUnits(readUnits) }
       }
       // A site a file reached as its modules loaded takes effect only in a fresh load, so the riders whose own bodies reached it rerun first, and each such file then loads afresh with the site forced from the start.
@@ -1684,6 +1721,26 @@ export default function CrushRunner(config: ConstructorParameters<typeof TestRun
 
     const verified: Verified = { file, candidates: isBaseline ? candidateHash : '', dropped }
     return edges.setVerified(verified)
+  }
+
+  // Vitest puts its own senders in these two hooks once the runner is made, and each copies the tasks before it first waits.
+  for (const hook of ['onCollected', 'onTaskUpdate']) {
+    let send: unknown = Reflect.get(runner, hook)
+    const sent = (...args: unknown[]): unknown => {
+      const sender = send
+      if (typeof sender !== 'function') return undefined
+      const { data, error } = unreadBy((): unknown => Reflect.apply(sender, runner, args))
+      if (error) thrownToVitest(error)
+      return data
+    }
+    Object.defineProperty(runner, hook, {
+      configurable: true,
+      enumerable: true,
+      get: () => (typeof send === 'function' ? sent : send),
+      set: (value: unknown) => {
+        send = value
+      },
+    })
   }
 
   return Object.assign(runner, { onBeforeCollect, onBeforeRunFiles, onBeforeRunSuite, onAfterRunSuite, onBeforeRunTask, onAfterRunTask, onAfterRunFiles })

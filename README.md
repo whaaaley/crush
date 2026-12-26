@@ -194,6 +194,7 @@ In these cases crush can judge code wrongly, or not judge it at all:
 - **Generators:** crush captures an exported generator expression by its arguments only, because its body runs later as the caller iterates, so a plugin can seed inputs from its calls but the path checks never see its body; an exported generator declaration is not captured at all.
 - **Async exports:** crush attaches a handler when it reads an async export's result, so a rejection the test leaves unhandled is not reported in crush's baseline; your own `vp test` still reports it.
 - **Conversions no test needs:** crush asks nothing about a `String(...)` or `Number(...)` call that gave back its argument unchanged in every call your tests made, since most serve the type checker alone; so it also stays silent where your tests never pass the value that needs converting.
+- **Tests that count justifications:** a verdict is judged again when a justification its tests read changes; crush misses a test that takes the list while its file loads, without naming `meta` or `justifies` in its own code, and then reads only how many entries it holds or finds the one it looks for missing.
 - **ES modules only:** crush reads every file except a `.cjs` file as an ES module, as ESLint does, and does not support CommonJS.
 
 ## Project structure

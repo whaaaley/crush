@@ -38,6 +38,10 @@ type CounterState = {
   epoch: number
   frames: AsyncLocalStorage<Live[]>
   metadataReaders: Set<string>
+  // The test files whose justifications a site's own reruns read, which run under no current test.
+  metadataEntered: Set<string>
+  // Whether crush or Vitest reads the tasks' metadata, whose reads are no test's.
+  isUnread: boolean
 }
 
 type Counters = {
@@ -130,6 +134,8 @@ export const stateOf = (): CounterState => ({
   frames: new AsyncLocalStorage<Live[]>(),
   // The tests and suite hooks running when a field of a literal justification was read, whose verdicts then rest on its text.
   metadataReaders: new Set<string>(),
+  metadataEntered: new Set<string>(),
+  isUnread: false,
 })
 
 // The prototypes every generator and async generator function shares, which tell a generator apart from a plain function.
@@ -517,19 +523,34 @@ export const countersOf = (state: CounterState): Counters => {
 // The one state every instrumented file and the runner share, which only crush's runner writes.
 export const state = stateOf()
 
-const literalJustifications = new WeakSet<object>()
+// Notes that a test file's justifications were read, by the current test or hook, or by a site's rerun.
+export const readMetadata = (path: string): void => {
+  if (state.isUnread) return
+  if (state.current) state.metadataReaders.add(state.current)
+  else state.metadataEntered.add(path)
+}
 
-// Each entry's fields become getters naming the test or hook that reads them, so only a verdict resting on a reader rests on the justification's text.
-// Getters survive the structured clone Vitest sends task metadata through, where a proxy cannot be cloned; a clone's own reads only add a reader, which judges its verdicts again.
+// Runs a read of the tasks' metadata that is no test's, as crush's own and the copies Vitest sends are.
+export const unreadBy = <Read>(read: () => Read): Safe<Read> => {
+  const { isUnread } = state
+  state.isUnread = true
+  const output = safe(read)
+  state.isUnread = isUnread
+  return output
+}
+
+const literalJustifications = new WeakSet<object>()
 const isEntry = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
-export const __j = (entries: readonly unknown[]): readonly unknown[] => {
+// Each entry's fields become getters that note who reads them, so a list saved as its file loads is watched too.
+// Getters survive the structured clone Vitest sends task metadata through, where a proxy cannot be cloned.
+export const __j = (path: string, entries: readonly unknown[]): readonly unknown[] => {
   literalJustifications.add(entries)
   for (const entry of entries) {
     if (!isEntry(entry)) continue
     for (const [key, value] of Object.entries(entry)) {
       const read = (): unknown => {
-        state.metadataReaders.add(state.current)
+        readMetadata(path)
         return value
       }
       Object.defineProperty(entry, key, { get: read, enumerable: true, configurable: true })
