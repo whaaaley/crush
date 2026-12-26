@@ -1,10 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-# Publishes this run's release version to npm, unless npm already has it.
+# Publishes the release tagged $TAG to npm, unless npm already has it.
 
 NAME=$(jq -r .name package.json)
-VERSION=$(scripts/ci/release-version.sh)
+VERSION=${TAG#v}
+: "${VERSION:?the release job passed no tag}"
 
 if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
   echo "npm already has $NAME@$VERSION"
@@ -22,11 +23,6 @@ fi
 # The published manifest carries the release version, which this job's checkout alone holds.
 npm pkg set version="$VERSION"
 
-# A prerelease goes under the next tag, so an install without a version keeps the last release.
-TAG=latest
-if [[ "$VERSION" == *-next.* ]]; then
-  TAG=next
-fi
-
 # prepack builds dist first, and provenance records which commit and workflow built the package.
-npm publish --access public --provenance --tag "$TAG"
+# Without --tag, npm refuses a late rerun that would move latest back to an older version.
+npm publish --access public --provenance

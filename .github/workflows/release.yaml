@@ -4,12 +4,15 @@ on:
   push:
     branches:
       - main
-      - next
   workflow_dispatch:
 
+# A release runs to its end, since one cut short could leave a tag that no registry holds.
+# Every later push waits its turn, so an older version is never published after a newer one.
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency documents queue.
 concurrency:
-  group: release-${{ github.ref_name }}
-  cancel-in-progress: true
+  group: release
+  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
@@ -19,11 +22,14 @@ jobs:
   check:
     uses: ./.github/workflows/check.yaml
 
-  # The tag follows the publish, so a version is tagged only once it has shipped.
+  # The tag comes first, so a version names one commit for good, and a failed publish is run again for that same version.
   release:
     name: Create Release
-    needs: [publish-jsr, publish-npm]
+    needs: check
+    # A tag on another branch would take the next version and stop every later release of main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -32,16 +38,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+
       - name: Create release
+        id: create
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci/create-release.sh
+        run: |
+          tag=$(go run github.com/whaaaley/cadence@v0.2.34 release)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+    outputs:
+      tag: ${{ steps.create.outputs.tag }}
 
   # Each registry publishes in its own job from its own checkout, so the JSR CLI never shares an OIDC token, a secret or a workspace with the npm publish.
   publish-jsr:
     name: Publish to JSR
-    needs: check
+    needs: release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
@@ -61,12 +80,15 @@ jobs:
         run: vp install --frozen-lockfile
 
       - name: Publish to JSR
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
         run: scripts/ci/publish-jsr.sh
 
   publish-npm:
     name: Publish to npm
-    needs: check
+    needs: release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
@@ -88,5 +110,6 @@ jobs:
 
       - name: Publish to npm
         env:
+          TAG: ${{ needs.release.outputs.tag }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: scripts/ci/publish-npm.sh

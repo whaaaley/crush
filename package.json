@@ -1,6 +1,6 @@
 {
   "name": "@whaaaley/crush",
-  "version": "0.3.0",
+  "version": "0.0.0",
   "description": "Mutation testing for TypeScript inside Vitest, built for agent loops",
   "license": "MIT",
   "repository": {
@@ -41,6 +41,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "install-hooks": "git config core.hooksPath .hooks",
     "prepare": "vp run build",
     "prepack": "vp run build",
     "typecheck": "tsc -p .",

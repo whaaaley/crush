@@ -14,10 +14,42 @@ permissions:
   contents: read
 
 jobs:
+  # Each commit a pull request brings, or a release would hold, must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
+  messages:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Commit messages
+        env:
+          PULL_BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/whaaaley/motto@v0.2.34
+          newest=$(git describe --tags --match 'v*' --exclude '*-*' --abbrev=0 "$HEAD_SHA")
+          commits=$(git rev-list "${PULL_BASE:-$newest}..$HEAD_SHA")
+          for commit in $commits; do
+            git log -1 --format=%B "$commit" > "$RUNNER_TEMP/message"
+            "$RUNNER_TEMP/motto" --file "$RUNNER_TEMP/message"
+          done
+
   # One job per task, so the run graph names the check that failed and one failure leaves the others running.
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:

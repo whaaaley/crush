@@ -198,7 +198,6 @@ In these cases crush can judge code wrongly, or not judge it at all:
 - `docs/` and `references/`: the docs this README links, and the setup reference `SKILL.md` points to.
 - `scripts/`: `check`, which runs the format, lint and test checks, plus the release scripts in `ci/` that the workflows run and the secrets script in `github/`.
 - `vite.config.ts`: crush's own lint, format and test settings, and the Vitest projects each check runs.
-- `tools.config.json`: settings for the tools that work on this repository, such as the reviewer used for review steps.
 
 ## Testing instructions
 
@@ -245,13 +244,14 @@ None has been declined so far.
 
 ## Contributing
 
-1. Clone crush and run `vp install` at its root.
+1. Clone crush, then run `vp install` and `vp run install-hooks` at its root.
 2. Before each commit, run the checks in [Testing instructions](#testing-instructions).
-3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: ...` or `feat: ...`.
+3. Write each commit message as a [Conventional Commits](https://www.conventionalcommits.org/) subject, such as `fix: ...` or `feat: ...`; the commit hook checks it with [motto](https://github.com/whaaaley/motto), which passes only the subjects git writes itself, such as a revert, unchecked.
 
 A pull request runs `.github/workflows/check.yaml`.
-Each push to `main` runs `.github/workflows/release.yaml`, which runs the same checks and, once they pass, publishes to npm and JSR and tags a release.
-The release version takes its major and minor from `package.json` and its patch from the workflow's run number, as `scripts/ci/release-version.sh` prints it.
+Each push to `main` runs `.github/workflows/release.yaml`, which runs the same checks.
+Once they pass, [cadence](https://github.com/whaaaley/cadence) reads the next version from the commits, tags it and makes the GitHub release, and that version is then published to npm and JSR.
+The version in `package.json` and `jsr.json` is a placeholder that CI replaces.
 
 ## License
 
