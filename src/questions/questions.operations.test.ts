@@ -33,7 +33,7 @@ import {
 } from './questions.operations.ts'
 
 describe('Path questions', () => {
-  it('notes the calls it left out for an argument crush could not copy, and adds no note when it left none out', { meta: { steps: 0 } }, () => {
+  it('notes the calls it left out for an argument crush could not copy, and adds no note when it left none out', { meta: { steps: 34 } }, () => {
     // Arrange
     const site = { siteKey: 'fork', file: 'a.ts', line: 1, function: 'f', code: 'x > 0' }
 
@@ -120,7 +120,7 @@ describe('siteQuestionsOf', () => {
 
   const plannedQuestionsOf = (source: string): ReturnType<typeof siteQuestionsOf>['open'] => siteQuestionsOf(plannedSitesOf(source)).open
 
-  it('offers short behavior answers for the multiline cache object and array', { meta: { steps: 7736, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+  it('offers short behavior answers for the multiline cache object and array', { meta: { steps: 7780, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const sites = plannedSitesOf(
       `function createCache(asList: boolean) {
   if (asList) return [
@@ -139,7 +139,7 @@ describe('siteQuestionsOf', () => {
     expect(choices.get('returns null')?.slice(1)).toEqual(['`answers: "behavior|src/cache.ts|createCache|0|createCache"`', '`answers: "behavior|src/cache.ts|createCache|1|createCache"`'])
   })
 
-  it('shortens a multiline function body, nested block, and returned object', { meta: { steps: 9808, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+  it('shortens a multiline function body, nested block, and returned object', { meta: { steps: 9890, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const idsOf = (comment: string): string[] => {
       const sites = plannedSitesOf(`function f(x: number) {
   // ${comment}
@@ -173,7 +173,7 @@ describe('siteQuestionsOf', () => {
     crush,
   })
 
-  it('asks whether the loop needs a second pass when only limiting it to one pass survives', { meta: { steps: 279 } }, () => {
+  it('asks whether the loop needs a second pass when only limiting it to one pass survives', { meta: { steps: 297 } }, () => {
     const sites: JudgedSite[] = [
       { ...crushOf('t', 'force-fork', 'for', 'n > shallowest', 'false'), status: 'caught' },
       { ...crushOf('f', 'force-fork', 'for', 'n > shallowest', 'true'), status: 'caught' },
@@ -185,7 +185,7 @@ describe('siteQuestionsOf', () => {
     ])
   })
 
-  it('asks which result a forced test can always give, keeping the two changes distinct', { meta: { steps: 245 } }, () => {
+  it('asks which result a forced test can always give, keeping the two changes distinct', { meta: { steps: 289 } }, () => {
     const { open } = siteQuestionsOf([crushOf('t', 'force-fork', 'if', 'x > 1', 'false'), crushOf('f', 'force-fork', 'if', 'x > 1', 'true')])
     expect(open.map(({ ask, answers }) => [ask, answers])).toEqual([
       ['Can any input tell when `x > 1` is always true in `f`?', ['yes: add that input', 'no: treat it as always true']],
@@ -193,7 +193,7 @@ describe('siteQuestionsOf', () => {
     ])
   })
 
-  it('asks whether the right operand always or never runs', { meta: { steps: 3664, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+  it('asks whether the right operand always or never runs', { meta: { steps: 3734, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const open = plannedQuestionsOf('const f = (x?: number): number => x ?? 2')
     expect(open.map(({ id, ask, answers }) => [id, ask, answers])).toEqual([
       ['crush|a.ts|f|0|2', 'Can any input tell if `x ?? 2` in `f` never evaluates its right operand?', ['yes: add that input', 'no: never evaluate the right operand']],
@@ -201,7 +201,7 @@ describe('siteQuestionsOf', () => {
     ])
   })
 
-  it('keeps the short-circuit expression and its owner containing a pipe', { meta: { steps: 5712, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+  it('keeps the short-circuit expression and its owner containing a pipe', { meta: { steps: 5792, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const open = plannedQuestionsOf("const namespace: Record<string, (x?: number) => number> = {}\nnamespace['a|b'] = (x) => x ?? 2")
     expect(open.filter(({ kind }) => kind === 'crush').map(({ ask, answers }) => [ask, answers])).toEqual([
       ["Can any input tell if `x ?? 2` in `namespace['a|b']` never evaluates its right operand?", ['yes: add that input', 'no: never evaluate the right operand']],
@@ -209,7 +209,7 @@ describe('siteQuestionsOf', () => {
     ])
   })
 
-  it('asks whether a logical assignment always or never writes', { meta: { steps: 4642, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+  it('asks whether a logical assignment always or never writes', { meta: { steps: 4720, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const open = plannedQuestionsOf('const f = (obj: { n?: number }): number => obj.n ??= 2')
     expect(open.map(({ id, ask, answers }) => [id, ask, answers])).toEqual([
       ['crush|a.ts|f|0|obj.n ??= 2', 'Can any input tell if `obj.n ??= 2` in `f` never writes?', ['yes: add that input', 'no: omit the write']],
@@ -217,19 +217,19 @@ describe('siteQuestionsOf', () => {
     ])
   })
 
-  it('asks about a callback always returning the forced value', { meta: { steps: 150 } }, () => {
+  it('asks about a callback always returning the forced value', { meta: { steps: 168 } }, () => {
     const { open } = siteQuestionsOf([crushOf('c', 'callback', 'callback', '{ return check(x) }', 'false')])
     expect(open.map(({ id, ask, answers }) => [id, ask, answers])).toEqual([
       ['crush|a.ts|f|0|{ return check(x) }', 'Can any input tell when the callback with body `{ return check(x) }` in `f` always returns true?', ['yes: add that input', 'no: always return true']],
     ])
   })
 
-  it('asks about the default of a binding, keeping the binding itself', { meta: { steps: 151 } }, () => {
+  it('asks about the default of a binding, keeping the binding itself', { meta: { steps: 169 } }, () => {
     const { open } = siteQuestionsOf([crushOf('d', 'default-value', 'valueDefault', 'x = 1', 'true')])
     expect(open.map(({ ask, answers }) => [ask, answers])).toEqual([['Can any input tell when `x = 1` has no default in `f`?', ['yes: add that input', 'no: drop the default']]])
   })
 
-  it('asks about removing an optional check or always short-circuiting the chain', { meta: { steps: 4222, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+  it('asks about removing an optional check or always short-circuiting the chain', { meta: { steps: 4292, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const open = plannedQuestionsOf('const f = (x?: { y: number }): number | undefined => x?.y')
     expect(open.map(({ ask, answers }) => [ask, answers])).toEqual([
       ['Can any input tell when `?.` in `f` always continues the chain?', ['yes: add that input', 'no: make the link non-optional']],
@@ -237,13 +237,13 @@ describe('siteQuestionsOf', () => {
     ])
   })
 
-  it("keeps every open question's id when another one closes", { meta: { steps: 399 } }, () => {
+  it("keeps every open question's id when another one closes", { meta: { steps: 425 } }, () => {
     const before = siteQuestionsOf([siteOf('s1', 'survived'), { ...siteOf('s2', 'survived'), start: 10 }]).open.map(({ id }) => id)
     const after = siteQuestionsOf([siteOf('s1', 'caught'), { ...siteOf('s2', 'survived'), start: 10 }]).open.map(({ id }) => id)
     expect(after).toEqual([before[1]])
   })
 
-  it("keeps a matter question's id when an earlier one asking of the same code closes", { meta: { steps: 716 } }, () => {
+  it("keeps a matter question's id when an earlier one asking of the same code closes", { meta: { steps: 750 } }, () => {
     // Arrange
     const forced = (key: string, replacement: string, start: number, status: JudgedSite['status']): JudgedSite => ({ ...siteOf(key, status), mutator: 'ConditionalExpression', replacement: `(${replacement})`, start })
     const pairsOf = (status: JudgedSite['status']): JudgedSite[] => [forced('t1', 'true', 0, status), forced('f1', 'false', 0, status), forced('t2', 'true', 10, 'survived'), forced('f2', 'false', 10, 'survived')]
@@ -256,14 +256,14 @@ describe('siteQuestionsOf', () => {
     expect(after).toEqual([before[1]])
   })
 
-  it('keeps one question of two sites asking the very same thing, naming both, whichever of them closes', { meta: { steps: 168 } }, () => {
+  it('keeps one question of two sites asking the very same thing, naming both, whichever of them closes', { meta: { steps: 178 } }, () => {
     const sitesOf = (status: JudgedSite['status']): JudgedSite[] => [siteOf('s1', status), siteOf('s2', 'survived')]
     const pick = ({ id, sites }: { id: string; sites: string[] }): [string, string[]] => [id, sites]
     const { all, open } = siteQuestionsOf(sitesOf('caught'))
     expect([open.map(pick), all.filter(({ kind }) => kind === 'tell').map(pick)]).toEqual([[['tell|a.ts|f|0|x > 1', ['s1', 's2']]], [['tell|a.ts|f|0|x > 1', ['s1', 's2']]]])
   })
 
-  it('asks nothing of whether a function is called once a function it makes ran, as calling it ran its own code', { meta: { steps: 231 } }, () => {
+  it('asks nothing of whether a function is called once a function it makes ran, as calling it ran its own code', { meta: { steps: 241 } }, () => {
     const sites = [
       { ...siteOf('o', 'unreached', "throw new Error('no')"), owner: 'outer' },
       { ...siteOf('i', 'caught', 'n * 2'), owner: 'outer.inner', start: 30 },
@@ -271,20 +271,20 @@ describe('siteQuestionsOf', () => {
     expect(siteQuestionsOf(sites, new Set(), new Set(), { named: new Set(['["a.ts","outer"]']), enteredBy: new Map(), taken: new Set() }).open.filter(({ kind }) => kind === 'call')).toEqual([])
   })
 
-  it('asks nothing of whether a function is called once a run entered it, though no site in it was reached', { meta: { steps: 123 } }, () => {
+  it('asks nothing of whether a function is called once a run entered it, though no site in it was reached', { meta: { steps: 131 } }, () => {
     const sites = [{ ...siteOf('o', 'unreached', "throw new Error('dead')"), owner: 'outer' }]
     const functions = { named: new Set(['["a.ts","outer"]']), enteredBy: new Map([['["a.ts","outer"]', new Set(['t'])]]), taken: new Set<string>() }
     expect(siteQuestionsOf(sites, new Set(), new Set(), functions).open.filter(({ kind }) => kind === 'call')).toEqual([])
   })
 
-  it('accepts a test that entered a function as answering its call question, though it reached none of its sites', { meta: { steps: 128 } }, () => {
+  it('accepts a test that entered a function as answering its call question, though it reached none of its sites', { meta: { steps: 136 } }, () => {
     const sites = [{ ...siteOf('o', 'unreached', "throw new Error('dead')"), owner: 'outer' }]
     const functions = { named: new Set(['["a.ts","outer"]']), enteredBy: new Map([['["a.ts","outer"]', new Set(['t'])]]), taken: new Set<string>() }
     const { all, enteredFor } = siteQuestionsOf(sites, new Set(), new Set(), functions)
     expect(answerProblemsOf([{ test: 't', id: 'call|a.ts|outer|0|outer' }], all, { ...evidenceOf(), enteredFor })).toEqual([])
   })
 
-  it('refuses a test that entered a function as answering a question of one of its spans, which it must reach', { meta: { steps: 130 } }, () => {
+  it('refuses a test that entered a function as answering a question of one of its spans, which it must reach', { meta: { steps: 138 } }, () => {
     const sites = [{ ...siteOf('o', 'unreached', "throw new Error('dead')"), owner: 'outer' }]
     const functions = { named: new Set(['["a.ts","outer"]']), enteredBy: new Map([['["a.ts","outer"]', new Set(['t'])]]), taken: new Set<string>() }
     const { all, enteredFor } = siteQuestionsOf(sites, new Set(), new Set(), functions)
@@ -292,7 +292,7 @@ describe('siteQuestionsOf', () => {
     expect(answerProblemsOf([{ test: 't', id }], all, { ...evidenceOf(), enteredFor })).toEqual([{ test: 't', id, problem: 'does not reach the code it answers for' }])
   })
 
-  it('asks whether a function is called though a test took a fork point in it, when only a test that failed took it', { meta: { steps: 115 } }, () => {
+  it('asks whether a function is called though a test took a fork point in it, when only a test that failed took it', { meta: { steps: 123 } }, () => {
     // Arrange
     const sites = [{ ...siteOf('o', 'unreached'), owner: 'failedOnly', point: 'a.ts|if|failedOnly|x > 1|0' }]
     const functions = { named: new Set(['["a.ts","failedOnly"]']), enteredBy: new Map<string, Set<string>>(), taken: new Set<string>() }
@@ -304,37 +304,37 @@ describe('siteQuestionsOf', () => {
     expect(open.filter(({ kind }) => kind === 'call').map(({ id }) => id)).toEqual(['call|a.ts|failedOnly|0|failedOnly'])
   })
 
-  it('asks nothing of whether an unexported helper is called once a run entered it, as a call through an exported wrapper does', { meta: { steps: 123 } }, () => {
+  it('asks nothing of whether an unexported helper is called once a run entered it, as a call through an exported wrapper does', { meta: { steps: 131 } }, () => {
     const sites = [{ ...siteOf('h', 'unreached', "throw new Error('dead')"), owner: 'helper' }]
     const functions = { named: new Set(['["a.ts","helper"]']), enteredBy: new Map([['["a.ts","helper"]', new Set(['t'])]]), taken: new Set<string>() }
     expect(siteQuestionsOf(sites, new Set(), new Set(), functions).open.filter(({ kind }) => kind === 'call')).toEqual([])
   })
 
-  it('asks whether a method no test called is called, never whether its class is, since a class holds a method without calling it', { meta: { steps: 121 } }, () => {
+  it('asks whether a method no test called is called, never whether its class is, since a class holds a method without calling it', { meta: { steps: 129 } }, () => {
     const sites = [{ ...siteOf('m', 'unreached', 'n * 2'), owner: 'C.check' }]
     const functions = { named: new Set(['["a.ts","C.check"]']), enteredBy: new Map<string, Set<string>>(), taken: new Set<string>() }
     const { open } = siteQuestionsOf(sites, new Set(), new Set(), functions)
     expect(open.filter(({ kind }) => kind === 'call').map(({ id }) => id)).toEqual(['call|a.ts|C.check|0|C.check'])
   })
 
-  it('asks once whether any input runs a span every site on it left unreached', { meta: { steps: 251 } }, () => {
+  it('asks once whether any input runs a span every site on it left unreached', { meta: { steps: 263 } }, () => {
     const { open } = siteQuestionsOf([ran, siteOf('s1', 'unreached'), siteOf('s2', 'unreached')])
     expect(open.map(({ id, sites }) => [id, sites])).toEqual([['reach|a.ts|f|0|x > 1', ['s1', 's2']]])
   })
 
-  it('asks which side of a fork no test takes, not whether its code runs, when other sites on it are reached', { meta: { steps: 205 } }, () => {
+  it('asks which side of a fork no test takes, not whether its code runs, when other sites on it are reached', { meta: { steps: 215 } }, () => {
     const untaken: JudgedSite = { key: 'c', kind: 'crush', mutator: '', file: 'a.ts', owner: 'f', code: 'x > 1', replacement: '', side: 'false', start: 0, line: 2, status: 'unreached', point: '', crush: '' }
     const { open } = siteQuestionsOf([siteOf('s1', 'caught'), untaken])
     expect(open.map(({ id, ask }) => [id, ask])).toEqual([['side|a.ts|f|0|x > 1', 'Can any input make `x > 1` false in `f`?']])
   })
 
-  it('asks whether code runs, not which side, when no site on it is reached', { meta: { steps: 284 } }, () => {
+  it('asks whether code runs, not which side, when no site on it is reached', { meta: { steps: 296 } }, () => {
     const untaken: JudgedSite = { key: 'c', kind: 'crush', mutator: '', file: 'a.ts', owner: 'f', code: 'x > 1', replacement: '', side: 'false', start: 0, line: 2, status: 'unreached', point: '', crush: '' }
     const { open } = siteQuestionsOf([ran, siteOf('s1', 'unreached'), untaken])
     expect(open.map(({ id }) => id)).toEqual(['reach|a.ts|f|0|x > 1'])
   })
 
-  it.each(['true', 'false'])('folds test and operand mutants and dead code under a missing %s fork side', { meta: { steps: 614 } }, (side) => {
+  it.each(['true', 'false'])('folds test and operand mutants and dead code under a missing %s fork side', { meta: { steps: 656 } }, (side) => {
     const condition = { ...siteOf('condition', 'survived', 'a && b'), start: 10 }
     const operand = { ...siteOf('operand', 'survived', 'b'), start: 15 }
     const drop = { ...crushOf('drop', 'drop-operand', 'operand', operand.code, 'false'), start: operand.start, status: 'caught' as const }
@@ -348,7 +348,7 @@ describe('siteQuestionsOf', () => {
     expect(all).toContainEqual(expect.objectContaining({ kind: 'tell', sites: ['operand'] }))
   })
 
-  it.each(['true', 'false'])('folds test and operand mutants under a surviving %s force-fork question', { meta: { steps: 765 } }, (side) => {
+  it.each(['true', 'false'])('folds test and operand mutants under a surviving %s force-fork question', { meta: { steps: 829 } }, (side) => {
     const condition = { ...siteOf('condition', 'survived', 'a && b'), start: 10 }
     const operand = { ...siteOf('operand', 'survived', 'b'), start: 15 }
     const drop = { ...crushOf('drop', 'drop-operand', 'operand', operand.code, 'false'), start: operand.start, status: 'caught' as const }
@@ -361,7 +361,80 @@ describe('siteQuestionsOf', () => {
     expect(siteQuestionsOf([condition, operand, drop, caught]).open.map(({ sites }) => sites)).toEqual([['condition'], ['operand']])
   })
 
-  it('keeps a mutant question beside an open non-force-fork side', { meta: { steps: 220 } }, () => {
+  describe('code an open removal would take away', () => {
+    // Every site of a source left as survived, but for the crushes named by the code and side they ask of, which a test caught.
+    const survivedSitesOf = (source: string, caught: [code: string, side: string][] = []): JudgedSite[] =>
+      plannedSitesOf(source).map((site) => Object.assign(site, { status: site.kind === 'crush' && caught.some(([code, side]) => site.code === code && site.side === side) ? ('caught' as const) : ('survived' as const) }))
+    const idsOf = (questions: { id: string }[]): string[] => questions.map(({ id }) => id)
+
+    const listed = "const f = ([first = 'a']: string[]): number => first.length"
+    const removal = "crush|a.ts|f|0|first = 'a'"
+    const inside = "tell|a.ts|f|0|'a'"
+
+    it('asks nothing more about the value of a default it asks to drop', { meta: { steps: 4396, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const ids = idsOf(siteQuestionsOf(survivedSitesOf(listed)).open)
+      expect([ids.includes(removal), ids.includes(inside)]).toEqual([true, false])
+    })
+
+    it('asks about the value once a test caught the removal', { meta: { steps: 4347, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const ids = idsOf(siteQuestionsOf(survivedSitesOf(listed, [["first = 'a'", 'true']])).open)
+      expect([ids.includes(removal), ids.includes(inside)]).toEqual([false, true])
+    })
+
+    it('asks about the value once a justification keeps the default', { meta: { steps: 4463, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      expect(idsOf(siteQuestionsOf(survivedSitesOf(listed)).openWith(new Set([removal])))).toContain(inside)
+    })
+
+    it('asks about the value when the removal is held back', { meta: { steps: 4346, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const sites = survivedSitesOf(listed)
+      const held = new Set(sites.filter(({ crush }) => crush === 'default-value').map(({ key }) => key))
+      expect(idsOf(siteQuestionsOf(sites, held).open)).toContain(inside)
+    })
+
+    it('asks nothing about a branch it asks to remove, a removal inside it included', { meta: { steps: 6132, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const ids = idsOf(siteQuestionsOf(survivedSitesOf('const f = (on: boolean, x?: number): number => on ? (x ?? 2) : 5', [['on', 'false']])).open)
+      expect(ids.toSorted()).toEqual(['behavior|a.ts|f|0|5', 'crush|a.ts|f|1|on', 'tell|a.ts|f|0|5', 'tell|a.ts|f|0|on ? (x ?? 2) : 5'])
+    })
+
+    it('asks about the branch a removal leaves standing, and nothing about the other', { meta: { steps: 6123, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const ids = idsOf(siteQuestionsOf(survivedSitesOf('const f = (on: boolean, x?: number): number => on ? (x ?? 2) : 5', [['on', 'true']])).open)
+      expect(ids.toSorted()).toEqual(['behavior|a.ts|f|0|x ?? 2', 'crush|a.ts|f|0|2', 'crush|a.ts|f|0|on', 'crush|a.ts|f|0|x', 'tell|a.ts|f|0|on ? (x ?? 2) : 5'])
+    })
+
+    it('keeps the questions about a binding whose default it asks to drop', { meta: { steps: 4931, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const ids = idsOf(siteQuestionsOf(survivedSitesOf('const f = ({ size = 3 } = {}): number => size')).open)
+      expect(ids.toSorted()).toEqual(['behavior|a.ts|f|0|size', 'crush|a.ts|f|0|size = 3', 'crush|a.ts|f|0|{ size = 3 } = {}', 'tell|a.ts|f|0|size'])
+    })
+
+    it('asks nothing about a dropped value whose text the binding left standing happens to hold', { meta: { steps: 3339, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const ids = idsOf(siteQuestionsOf(survivedSitesOf('const f = (x1 = 1): number => x1')).open)
+      expect(ids.toSorted()).toEqual(['behavior|a.ts|f|0|x1', 'crush|a.ts|f|0|x1 = 1', 'tell|a.ts|f|0|x1'])
+    })
+
+    it('keeps the question of two removals that take away the same code', { meta: { steps: 5389, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const { open } = siteQuestionsOf(survivedSitesOf('const f = (x?: { y?: { z: number } }): number | undefined => x?.y?.z').filter(({ crush, code }) => crush === 'optional-chain' && code !== '?.'))
+      expect(open.map(({ sites }) => sites.length)).toEqual([2])
+    })
+
+    it('keeps the questions about a call a short-circuited chain still makes', { meta: { steps: 31819, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const chains = ['=> g(x ?? 3)?.y', '=> { g(x ?? 3)?.y }', '=> (g(x ?? 3))?.y', '=> (/* g(x ?? 3) */ g(x ?? 3))?.y', '=> g(x)?.y(x ?? 3)']
+      const asked = chains.map((chain) => idsOf(siteQuestionsOf(survivedSitesOf(`const f = (g: Maker, x?: number) ${chain}`)).open).filter((id) => id === 'crush|a.ts|f|0|3'))
+      expect(asked).toEqual([['crush|a.ts|f|0|3'], ['crush|a.ts|f|0|3'], ['crush|a.ts|f|0|3'], ['crush|a.ts|f|0|3'], []])
+    })
+
+    it('keeps the questions about the last code of what a short-circuited chain still runs', { meta: { steps: 6469, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const ids = idsOf(siteQuestionsOf(survivedSitesOf('const f = (g: () => Point, p?: Point): number | undefined => (p ?? g())?.y')).open)
+      expect(ids).toContain('crush|a.ts|f|0|g()')
+    })
+
+    it('keeps the questions about what a loop limited to one pass reads', { meta: { steps: 8919, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
+      const source = "const f = (use: (x: string) => void): void => { for (const x of ['a']) { if (x) continue; use(x) } }"
+      const { open } = siteQuestionsOf(survivedSitesOf(source).filter(({ kind, crush }) => kind === 'tell' || crush === 'loop-once'))
+      expect(idsOf(open)).toContain("tell|a.ts|f|0|'a'")
+    })
+  })
+
+  it('keeps a mutant question beside an open non-force-fork side', { meta: { steps: 236 } }, () => {
     const mutant = siteOf('mutant', 'survived')
     const side = { ...crushOf('side', 'default-value', 'valueDefault', mutant.code, 'false'), status: 'unreached' as const }
 
@@ -370,7 +443,7 @@ describe('siteQuestionsOf', () => {
     expect(open.map(({ kind }) => kind)).toEqual(['tell', 'side'])
   })
 
-  it('asks no repeat question of a loop that only entered its body once', { meta: { steps: 309 } }, () => {
+  it('asks no repeat question of a loop that only entered its body once', { meta: { steps: 321 } }, () => {
     // Arrange
     const once: JudgedSite = { key: 'c', kind: 'crush', mutator: '', file: 'a.ts', owner: 'f', code: 'xs', replacement: '', side: 'repeat', start: 0, line: 2, status: 'unreached', point: 'a.ts|forOf|f|xs|0', crush: 'loop-once' }
 
@@ -382,7 +455,7 @@ describe('siteQuestionsOf', () => {
     expect(siteQuestionsOf([ran, once]).open.map(({ kind }) => kind)).toEqual(['reach'])
   })
 
-  it('asks for the side of a dropped operand no test takes, once a test took its operand either way', { meta: { steps: 154 } }, () => {
+  it('asks for the side of a dropped operand no test takes, once a test took its operand either way', { meta: { steps: 162 } }, () => {
     // Arrange
     const dropped: JudgedSite = { key: 'c', kind: 'crush', mutator: '', file: 'a.ts', owner: 'f', code: 'b', replacement: '', side: 'false', start: 0, line: 2, status: 'unreached', point: 'a.ts|operand|f|b|0', crush: 'drop-operand' }
 
@@ -393,7 +466,7 @@ describe('siteQuestionsOf', () => {
     expect(open.map(({ id, ask }) => [id, ask])).toEqual([['side|a.ts|f|0|b', 'Can any input make `b` false in `f`?']])
   })
 
-  it('asks whether a forced fork side runs, not for that side, when only its fork point was taken', { meta: { steps: 154 } }, () => {
+  it('asks whether a forced fork side runs, not for that side, when only its fork point was taken', { meta: { steps: 162 } }, () => {
     // Arrange
     const forced: JudgedSite = { key: 'c', kind: 'crush', mutator: '', file: 'a.ts', owner: 'f', code: 'x > 1', replacement: '', side: 'false', start: 0, line: 2, status: 'unreached', point: 'a.ts|if|f|x > 1|0', crush: 'force-fork' }
 
@@ -404,20 +477,20 @@ describe('siteQuestionsOf', () => {
     expect(open.map(({ id }) => id)).toEqual(['reach|a.ts|f|0|x > 1'])
   })
 
-  it('asks whether code runs of a fork side alone on a span nothing ran', { meta: { steps: 231 } }, () => {
+  it('asks whether code runs of a fork side alone on a span nothing ran', { meta: { steps: 241 } }, () => {
     const untaken: JudgedSite = { key: 'c', kind: 'crush', mutator: '', file: 'a.ts', owner: 'f', code: 'x > 1', replacement: '', side: 'false', start: 0, line: 2, status: 'unreached', point: '', crush: '' }
     expect(siteQuestionsOf([ran, untaken]).open.map(({ id }) => id)).toEqual(['reach|a.ts|f|0|x > 1'])
   })
 
-  it('asks nothing of a crush held back, since a test fails with it forced alongside the others', { meta: { steps: 102 } }, () => {
+  it('asks nothing of a crush held back, since a test fails with it forced alongside the others', { meta: { steps: 104 } }, () => {
     expect(siteQuestionsOf([siteOf('s1', 'survived')], new Set(['s1'])).open).toEqual([])
   })
 
-  it('asks nothing of a caught site', { meta: { steps: 103 } }, () => {
+  it('asks nothing of a caught site', { meta: { steps: 105 } }, () => {
     expect(siteQuestionsOf([siteOf('s1', 'caught')]).open).toEqual([])
   })
 
-  it('asks once whether any input calls a function every site of which no test reached, rather than once per span inside it', { meta: { steps: 296 } }, () => {
+  it('asks once whether any input calls a function every site of which no test reached, rather than once per span inside it', { meta: { steps: 308 } }, () => {
     // Arrange
     const sites = [siteOf('s1', 'caught'), { ...siteOf('g1', 'unreached', 'a'), owner: 'g', start: 20 }, { ...siteOf('g2', 'unreached', 'b'), owner: 'g', start: 30 }]
 
@@ -428,19 +501,19 @@ describe('siteQuestionsOf', () => {
     expect(open.map(({ id, ask, sites: asked }) => [id, ask, asked])).toEqual([['call|a.ts|g|0|g', 'Can any input call `g`?', ['g1', 'g2']]])
   })
 
-  it('asks only of the outermost uncalled function, the functions it makes asking nothing of their own', { meta: { steps: 326 } }, () => {
+  it('asks only of the outermost uncalled function, the functions it makes asking nothing of their own', { meta: { steps: 338 } }, () => {
     const sites = [siteOf('s1', 'caught'), { ...siteOf('g1', 'unreached', 'a'), owner: 'g', start: 20 }, { ...siteOf('h1', 'unreached', 'b'), owner: 'g.h', start: 30 }]
     const functions = { named: new Set(['["a.ts","g"]']), enteredBy: new Map<string, Set<string>>(), taken: new Set<string>() }
     expect(siteQuestionsOf(sites, new Set(), new Set(), functions).open.map(({ id, sites: asked }) => [id, asked])).toEqual([['call|a.ts|g|0|g', ['g1', 'h1']]])
   })
 
-  it('asks nothing of a site inside a longer span no test reached, which the longer span asks of', { meta: { steps: 287 } }, () => {
+  it('asks nothing of a site inside a longer span no test reached, which the longer span asks of', { meta: { steps: 299 } }, () => {
     const outer = { ...siteOf('o', 'unreached', 'if (a) { b() }'), start: 10 }
     const inner = { ...siteOf('i', 'unreached', 'b()'), start: 19 }
     expect(siteQuestionsOf([siteOf('s1', 'caught'), outer, inner]).open.map(({ id }) => id)).toEqual(['reach|a.ts|f|0|if (a) { b() }'])
   })
 
-  it('keeps a question inside a span reached by another variant on that span', { meta: { steps: 262 } }, () => {
+  it('keeps a question inside a span reached by another variant on that span', { meta: { steps: 280 } }, () => {
     const outer = { ...siteOf('o', 'unreached', 'if (a) { b() }'), start: 10 }
     const reached = { ...outer, key: 'r', status: 'caught' as const }
     const inner = { ...siteOf('i', 'survived', 'b()'), start: 19 }
@@ -450,12 +523,12 @@ describe('siteQuestionsOf', () => {
     expect(open.filter(({ kind }) => kind === 'tell').map(({ sites }) => sites)).toEqual([['i']])
   })
 
-  it('asks once of two sites that ask the very same thing, as two mutators making one edit do', { meta: { steps: 174 } }, () => {
+  it('asks once of two sites that ask the very same thing, as two mutators making one edit do', { meta: { steps: 184 } }, () => {
     const { open } = siteQuestionsOf([siteOf('s1', 'survived'), siteOf('s2', 'survived')])
     expect(open.map(({ id, sites: asked }) => [id, asked])).toEqual([['tell|a.ts|f|0|x > 1', ['s1', 's2']]])
   })
 
-  it('numbers a whole function body and a reference to that function separately', { meta: { steps: 628 } }, () => {
+  it('numbers a whole function body and a reference to that function separately', { meta: { steps: 640 } }, () => {
     const choicesFor = (comment: string): string[] | undefined => {
       const owner = 'createCache'
       const body = `{\n  // ${comment}\n  return { size: 1 }\n}`
@@ -478,13 +551,13 @@ describe('siteQuestionsOf', () => {
     expect(after).toEqual(before)
   })
 
-  it("asks a behavior question of a surviving outcome, numbered apart from tell questions so adding outcomes moves no other question's id", { meta: { steps: 176 } }, () => {
+  it("asks a behavior question of a surviving outcome, numbered apart from tell questions so adding outcomes moves no other question's id", { meta: { steps: 192 } }, () => {
     const outcome = { ...siteOf('o', 'survived'), mutator: 'Outcome', replacement: 'undefined' }
     const { open } = siteQuestionsOf([outcome, { ...siteOf('t', 'survived'), start: 0 }])
     expect(open.map(({ id }) => id).toSorted()).toEqual(['behavior|a.ts|f|0|x > 1', 'tell|a.ts|f|0|x > 1'])
   })
 
-  it('asks once whether an expression should matter when it survives forced both true and false', { meta: { steps: 201 } }, () => {
+  it('asks once whether an expression should matter when it survives forced both true and false', { meta: { steps: 211 } }, () => {
     // Arrange
     const forced = (key: string, replacement: string): JudgedSite => ({ ...siteOf(key, 'survived'), mutator: 'ConditionalExpression', replacement: `(${replacement})` })
 
@@ -513,17 +586,17 @@ describe('testedPatternsOf', () => {
   }
   const reading = 'export const word = (text: string) => wordPattern.test(text)'
 
-  it('takes a pattern as tested once a call of an exported function that reads it returned', { meta: { steps: 0 } }, () => {
+  it('takes a pattern as tested once a call of an exported function that reads it returned', { meta: { steps: 16843, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const forms = [reading, 'export function word() { return wordPattern }', 'function find() { return wordPattern }\nexport { find as word }', 'export const word = () => 1\nexport const other = () => wordPattern']
     expect(forms.map((form) => testedIn(form))).toEqual([['wordPattern'], ['wordPattern'], ['wordPattern'], []])
   })
 
-  it('takes none as tested by a call that threw, has not settled, has its path cut, as a generator, or came from no passing test', { meta: { steps: 0 } }, () => {
+  it('takes none as tested by a call that threw, has not settled, has its path cut, as a generator, or came from no passing test', { meta: { steps: 18599, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const calls: Partial<Call>[] = [{ outcome: 'threw' }, { outcome: 'promised' }, { isPathCut: true }, { testKey: 'failing' }]
     expect(calls.map((call) => testedIn(reading, call))).toEqual([[], [], [], []])
   })
 
-  it('takes none as tested that a call can return without reading, or that only a value or another function reads', { meta: { steps: 0 } }, () => {
+  it('takes none as tested that a call can return without reading, or that only a value or another function reads', { meta: { steps: 29119, stepsReason: 'it plans a file from source, which the lighter tests skip' } }, () => {
     const bodies = ['if (text) return 1; return wordPattern', 'try { return text().match(wordPattern) } catch { return 1 }', 'return class { pattern = wordPattern }', 'return find']
     const forms = bodies.map((body) => `const find = () => wordPattern\nexport function word(text) { ${body} }`)
     expect([...forms, 'const source = wordPattern.source\nexport const word = () => source'].map((form) => testedIn(form))).toEqual([[], [], [], [], []])
@@ -546,26 +619,26 @@ describe('unusedQuestionsOf', () => {
     patternTests: '',
   })
 
-  it('names the imports a removal leaves unread', { meta: { steps: 85 } }, () => {
+  it('names the imports a removal leaves unread', { meta: { steps: 91 } }, () => {
     expect(unusedQuestionsOf([nodeOf('e', 'export', 'getHits', 'remove', 'hitOutput, verdictOutput')]).open[0]?.ask).toBe(
       'Nothing reaches `getHits` in `src/a.ts` from the entries or tests. Remove it and its import of `hitOutput`, `verdictOutput`?',
     )
   })
 
-  it('asks plainly whether to remove an export nothing reaches', { meta: { steps: 77 } }, () => {
+  it('asks plainly whether to remove an export nothing reaches', { meta: { steps: 83 } }, () => {
     const { open } = unusedQuestionsOf([nodeOf('e', 'export', 'x', 'remove')])
     expect(open.map(({ ask, answers }) => [ask, answers])).toEqual([['Nothing reaches `x` in `src/a.ts` from the entries or tests. Remove it?', ['yes: remove it', 'no: add it to the entries or a test']]])
   })
 
-  it('names a file nothing reaches by its path alone', { meta: { steps: 69 } }, () => {
+  it('names a file nothing reaches by its path alone', { meta: { steps: 75 } }, () => {
     expect(unusedQuestionsOf([nodeOf('f', 'file', 'src/a.ts', 'remove')]).open[0]?.ask).toBe('Nothing reaches `src/a.ts` from the entries or tests. Remove it?')
   })
 
-  it('asks to unexport an export only its own file reads', { meta: { steps: 77 } }, () => {
+  it('asks to unexport an export only its own file reads', { meta: { steps: 83 } }, () => {
     expect(unusedQuestionsOf([nodeOf('e', 'export', 'x', 'unexport')]).open.map(({ kind, ask }) => [kind, ask])).toEqual([['unexport', 'Only `src/a.ts` itself reads `x`. Unexport it?']])
   })
 
-  it('asks whether code only tests reach goes with the tests reaching only it, naming those that only drop it', { meta: { steps: 85 } }, () => {
+  it('asks whether code only tests reach goes with the tests reaching only it, naming those that only drop it', { meta: { steps: 91 } }, () => {
     const node = { ...nodeOf('e', 'export', 'x', 'tests'), onlyTests: 'a.test.ts::x > dead', sharedTests: 'a.test.ts::x > both' }
     expect(unusedQuestionsOf([node]).open.map(({ kind, ask, answers }) => [kind, ask, answers])).toEqual([
       [
@@ -576,27 +649,27 @@ describe('unusedQuestionsOf', () => {
     ])
   })
 
-  it('names the files holding tests crush could not name that reach test-only code', { meta: { steps: 81 } }, () => {
+  it('names the files holding tests crush could not name that reach test-only code', { meta: { steps: 87 } }, () => {
     const node = { ...nodeOf('e', 'export', 'x', 'tests'), unnamedTests: 'a.test.ts' }
     expect(unusedQuestionsOf([node]).open[0]?.ask).toBe('Only tests reach `x` in `src/a.ts`. Remove it and its import in the tests, or add it to the entries? Tests crush could not name call it: `a.test.ts`.')
   })
 
-  it('asks for a test of a pattern no test reads', { meta: { steps: 77 } }, () => {
+  it('asks for a test of a pattern no test reads', { meta: { steps: 83 } }, () => {
     expect(unusedQuestionsOf([nodeOf('e', 'export', 'xPattern', 'test')]).open.map(({ kind, ask }) => [kind, ask])).toEqual([['untested', 'No test reads the pattern `xPattern` in `src/a.ts`. Test it?']])
   })
 
-  it('asks nothing of a pattern a test runs already, and keeps its question among those it could ask', { meta: { steps: 0 } }, () => {
+  it('asks nothing of a pattern a test runs already, and keeps its question among those it could ask', { meta: { steps: 82 } }, () => {
     const { all, open } = unusedQuestionsOf([nodeOf('e', 'export', 'xPattern', 'test')], new Set(['e']))
     expect([all.some(({ kind }) => kind === 'untested'), open]).toEqual([true, []])
   })
 
-  it("keeps an open question's id when another closes", { meta: { steps: 308 } }, () => {
+  it("keeps an open question's id when another closes", { meta: { steps: 329 } }, () => {
     const before = unusedQuestionsOf([nodeOf('a', 'export', 'a', 'remove'), nodeOf('b', 'export', 'b', 'remove')]).open.map(({ id }) => id)
     const after = unusedQuestionsOf([nodeOf('a', 'export', 'a', 'none'), nodeOf('b', 'export', 'b', 'remove')]).open.map(({ id }) => id)
     expect(after).toEqual([before[1]])
   })
 
-  it("asks nothing of a module's namespace or a function, which its binding or owner stands for", { meta: { steps: 5 } }, () => {
+  it("asks nothing of a module's namespace or a function, which its binding or owner stands for", { meta: { steps: 6 } }, () => {
     expect(unusedQuestionsOf([nodeOf('n', 'export', '*', 'remove'), nodeOf('i', 'function', '', 'remove')]).all).toEqual([])
   })
 })
@@ -609,25 +682,25 @@ describe('answerProblemsOf', () => {
   const tell = 'tell|a.ts|f|0|x > 1'
   const reach = 'reach|a.ts|f|0|x > 1'
 
-  it('accepts a test answering a side question that takes that side, whether or not it catches anything', { meta: { steps: 211 } }, () => {
+  it('accepts a test answering a side question that takes that side, whether or not it catches anything', { meta: { steps: 221 } }, () => {
     const untaken: JudgedSite = { key: 'c', kind: 'crush', mutator: '', file: 'a.ts', owner: 'f', code: 'x > 1', replacement: '', side: 'false', start: 0, line: 2, status: 'unreached', point: '', crush: '' }
     const { all: asked } = siteQuestionsOf([siteOf('s1', 'caught'), untaken])
     expect(answerProblemsOf([{ test: 't', id: 'side|a.ts|f|0|x > 1' }], asked, evidenceOf(new Map(), new Map([['c', new Set(['t'])]])))).toEqual([])
   })
 
-  it('refuses a test answering a call question that reached code in the function but never counted as entering it, as one that failed', { meta: { steps: 124 } }, () => {
+  it('refuses a test answering a call question that reached code in the function but never counted as entering it, as one that failed', { meta: { steps: 132 } }, () => {
     const { all: asked } = siteQuestionsOf([{ ...siteOf('g1', 'unreached'), owner: 'g' }])
     const id = 'call|a.ts|g|0|g'
     expect(answerProblemsOf([{ test: 't', id }], asked, evidenceOf(new Map(), new Map([['g1', new Set(['t'])]])))).toEqual([{ test: 't', id, problem: 'does not reach the code it answers for' }])
   })
 
-  it('accepts a test answering a call question its entry closed, since the question stays among those crush asks', { meta: { steps: 104 } }, () => {
+  it('accepts a test answering a call question its entry closed, since the question stays among those crush asks', { meta: { steps: 106 } }, () => {
     const functions = { named: new Set(['["a.ts","g"]']), enteredBy: new Map([['["a.ts","g"]', new Set(['t'])]]), taken: new Set<string>() }
     const { all: asked, enteredFor } = siteQuestionsOf([{ ...siteOf('g1', 'caught'), owner: 'g' }], new Set(), new Set(), functions)
     expect(answerProblemsOf([{ test: 't', id: 'call|a.ts|g|0|g' }], asked, { ...evidenceOf(), enteredFor })).toEqual([])
   })
 
-  it('accepts a test answering a matter question its catch closed, since the question stays among those crush asks', { meta: { steps: 200 } }, () => {
+  it('accepts a test answering a matter question its catch closed, since the question stays among those crush asks', { meta: { steps: 210 } }, () => {
     const forced = (key: string, replacement: string, status: JudgedSite['status']): JudgedSite => ({ ...siteOf(key, status), mutator: 'ConditionalExpression', replacement: `(${replacement})` })
     const { all: asked } = siteQuestionsOf([forced('t1', 'true', 'caught'), forced('f1', 'false', 'survived')])
     expect(answerProblemsOf([{ test: 't', id: 'matter|a.ts|f|0|x > 1' }], asked, evidenceOf(new Map([['t1', new Set(['t'])]])))).toEqual([])
@@ -641,7 +714,7 @@ describe('answerProblemsOf', () => {
     expect(answerProblemsOf([{ test: 't', id: tell }], all, evidenceOf())).toEqual([{ test: 't', id: tell, problem: 'does not catch the change it answers for' }])
   })
 
-  it('accepts a test that reaches the node a graph question names, and refuses one that does not', { meta: { steps: 90 } }, () => {
+  it('accepts a test that reaches the node a graph question names, and refuses one that does not', { meta: { steps: 96 } }, () => {
     const { all: asked } = unusedQuestionsOf([{ key: 'n', file: 'src/a.ts', kind: 'export', name: 'x', line: 1, parsed: true, ask: 'remove', alongside: '', onlyTests: '', sharedTests: '', unnamedTests: '', patternTests: '' }])
     const id = 'unused|src/a.ts||0|x'
     const evidence = evidenceOf(new Map(), new Map([['n', new Set(['t'])]]))
@@ -652,7 +725,7 @@ describe('answerProblemsOf', () => {
     expect(answerProblemsOf([{ test: 't', id: reach }], all, evidenceOf(new Map([['s1', new Set(['t'])]])))).toEqual([{ test: 't', id: reach, problem: 'does not reach the code it answers for' }])
   })
 
-  it('accepts a test reaching any one site of a reach question', { meta: { steps: 181 } }, () => {
+  it('accepts a test reaching any one site of a reach question', { meta: { steps: 191 } }, () => {
     const { all: asked } = siteQuestionsOf([siteOf('s1', 'unreached'), siteOf('s2', 'unreached')])
     expect(answerProblemsOf([{ test: 't', id: reach }], asked, evidenceOf(new Map(), new Map([['s2', new Set(['t'])]])))).toEqual([])
   })
@@ -675,7 +748,7 @@ describe('answerProblemsOf', () => {
 })
 
 describe('answerChoicesOf', () => {
-  it('offers closed call and reach questions a test can answer without catching their sites', { meta: { steps: 131 } }, () => {
+  it('offers closed call and reach questions a test can answer without catching their sites', { meta: { steps: 133 } }, () => {
     const unit = unitKeyOf('a.ts', 'f')
     const functions = { named: new Set([unit]), enteredBy: new Map([[unit, new Set(['t'])]]), taken: new Set<string>() }
     const { all, enteredFor } = siteQuestionsOf([siteOf('s1', 'caught')], new Set(), new Set(), functions)
@@ -734,7 +807,7 @@ describe('findingQuestionsOf', () => {
     expect(findingQuestionsOf([g, f]).map(({ id }) => id)).toEqual(findingQuestionsOf([f, g]).map(({ id }) => id))
   })
 
-  it('asks once of a site two targets found, at the first finding, naming its plugin', { meta: { steps: 72 } }, () => {
+  it('asks once of a site two targets found, at the first finding, naming its plugin', { meta: { steps: 37 } }, () => {
     const first = { plugin: 'first-plugin', key: 'a.ts:7', file: 'a.ts', line: 7, function: 'first', input: '[1]' }
     const asked = findingQuestionsOf([first, { ...first, plugin: 'second-plugin', function: 'second', input: '[2]' }])
     expect([asked.length, asked[0]?.ask.startsWith('first-plugin called `first` with `[1]`')]).toEqual([1, true])
@@ -794,12 +867,12 @@ describe('answers', () => {
     expect(question?.ask.split('\n')[1]).toBe('   catches 2 changes first, also caught by `u` (1), `v` (1)')
   })
 
-  it('asks a tell question of a site and a reach question of its span, but no side question of a mutant', { meta: { steps: 120 } }, () => {
+  it('asks a tell question of a site and a reach question of its span, but no side question of a mutant', { meta: { steps: 128 } }, () => {
     const { all } = siteQuestionsOf([{ key: 's', kind: 'tell', mutator: 'EqualityOperator', file: 'a.ts', owner: 'f', code: 'x > 1', replacement: 'x >= 1', side: '', start: 0, line: 1, status: 'survived', point: '', crush: '' }])
     expect(all.map(({ id }) => id)).toEqual(['tell|a.ts|f|0|x > 1', 'reach|a.ts|f|0|x > 1', 'call|a.ts|f|0|f'])
   })
 
-  it('asks one reach question of sites sharing a span, and one each of spans differing only in file, place or code', { meta: { steps: 650 } }, () => {
+  it('asks one reach question of sites sharing a span, and one each of spans differing only in file, place or code', { meta: { steps: 688 } }, () => {
     const at = (key: string, file: string, start: number, code: string): JudgedSite => ({ ...tellOf, key, file, code, replacement: 'y', start, line: 1, status: 'unreached' })
     const { open } = siteQuestionsOf([ran, { ...ran, key: 'ran b', file: 'b.ts' }, at('1', 'a.ts', 0, 'x'), at('2', 'a.ts', 0, 'x'), at('3', 'b.ts', 0, 'x'), at('4', 'a.ts', 5, 'x'), at('5', 'a.ts', 0, 'z')])
     expect(open.filter(({ kind }) => kind === 'reach').map(({ sites }) => sites)).toEqual([['1', '2'], ['3'], ['4'], ['5']])
@@ -823,22 +896,22 @@ describe('spans', () => {
     crush: '',
   })
 
-  it('keeps apart two spans whose function and code would run together', { meta: { steps: 376 } }, () => {
+  it('keeps apart two spans whose function and code would run together', { meta: { steps: 396 } }, () => {
     const { open } = siteQuestionsOf([ran, { ...ran, key: 'ran fx', owner: 'fx' }, at('1', 'fx', 'y', 'unreached'), at('2', 'f', 'xy', 'unreached')])
     expect(open.filter(({ kind }) => kind === 'reach').length).toBe(2)
   })
 
-  it('asks whether any input runs a span when any one of its sites is unreached', { meta: { steps: 174 } }, () => {
+  it('asks whether any input runs a span when any one of its sites is unreached', { meta: { steps: 184 } }, () => {
     const { open } = siteQuestionsOf([at('1', 'f', 'x', 'unreached'), at('2', 'f', 'x', 'caught')])
     expect(open.filter(({ kind }) => kind === 'reach').map(({ sites }) => sites)).toEqual([['1', '2']])
   })
 
-  it('does not ask for a second pass of a loop whose body has only run once', { meta: { steps: 199 } }, () => {
+  it('does not ask for a second pass of a loop whose body has only run once', { meta: { steps: 203 } }, () => {
     const { open } = siteQuestionsOf([at('1', 'f', 'while (a) b()', 'unreached', 'crush', 'repeat'), at('2', 'f', 'while (a) b()', 'caught', 'crush', 'true')])
     expect(open).toEqual([])
   })
 
-  it('asks one reach question of each place the same code is written in one function, on its own line', { meta: { steps: 363 } }, () => {
+  it('asks one reach question of each place the same code is written in one function, on its own line', { meta: { steps: 381 } }, () => {
     const first: JudgedSite = { ...at('1', 'f', '() => idle', 'unreached', 'crush', 'true'), start: 10, line: 3 }
     const second: JudgedSite = { ...at('2', 'f', '() => idle', 'unreached', 'crush', 'true'), start: 40, line: 7 }
     const { open } = siteQuestionsOf([ran, first, second])

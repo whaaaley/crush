@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -107,6 +107,24 @@ describe('All Answer Tests', { timeout: 300_000 }, () => {
 
     // Assert
     expect(log).not.toContain('justifies a question no longer open')
+  })
+
+  it('accepts a justification inside code an open question asks to remove, and keeps it once that question closes', () => {
+    // Arrange
+    const insideId = 'tell|src/a.ts|sign|0|n > 0'
+    const testsWith = (justifies: { id: string; basis: string; reason: string }[]): string =>
+      ["import { describe, expect, it } from 'vite-plus/test'", "import { sign } from './a.ts'", '', `describe('sign', { meta: { justifies: ${JSON.stringify(justifies)} } }, () => {`, `  ${positive}`, '})', ''].join('\n')
+    const inside = { id: insideId, basis: 'refresh', reason: 'pinned elsewhere' }
+
+    // Act
+    const covered = record(root, testsWith([inside]))
+    const written = readFileSync(join(root, 'src/a.test.ts'), 'utf8')
+    const closed = record(root, testsWith([inside, { id: sideId, basis: 'refresh', reason: 'never zero' }]))
+
+    // Assert
+    expect({ isSideOpen: covered.ids.includes(sideId), isUnaccepted: written.includes('refresh'), isRemoved: covered.log.includes('so remove') }).toEqual({ isSideOpen: true, isUnaccepted: false, isRemoved: false })
+    // The report prints the reason of each justification it accepted.
+    expect(['reason: pinned elsewhere', 'reason: never zero', 'so remove'].map((text) => closed.log.includes(text))).toEqual([true, true, false])
   })
 
   it('keeps an answering test that holds nothing up once it gives a reason', () => {

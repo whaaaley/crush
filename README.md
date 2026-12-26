@@ -59,6 +59,10 @@ A normal pass is `vp run record`, then `vp run judge`, then `vp run questions`.
 - `vp run questions:related <paths>`: Lists only the questions for the sources those paths reach.
 - `vp run stresses`: Prints how many tests each mutator and the crushes exercise.
 
+A question that asks whether code can go stands for everything that would go with it, so crush asks nothing more about the code inside while that question is open.
+Once a test or a justification shows that the code has to stay, the questions inside it are asked.
+A justification written for one of them stands in the meantime.
+
 ### Justifying a question
 
 Some questions have no test that can answer them, because no input your code accepts tells the two versions apart.

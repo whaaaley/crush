@@ -124,7 +124,7 @@ export type JudgedSite = {
   status: 'caught' | 'survived' | 'unjudged' | 'unreached'
   point: string
   crush: string
-  edits?: readonly { start: number; end: number }[]
+  edits?: readonly { start: number; end: number; text?: string }[]
   forcedEffect?: { code: string; kind: 'short' | 'logicalAssign'; always: boolean }
 }
 
@@ -246,6 +246,7 @@ export const siteQuestionsOf = (sites: JudgedSite[], held: ReadonlySet<string> =
   const open = [...calls.open, ...asked.filter(({ isOpen }) => isOpen).map(({ question }) => question), ...matters.open]
   // Planned operand sites identify the test's operands. The force-fork edit identifies the text its dead side would remove.
   const operands = new Set(sites.filter(({ crush }) => crush === 'drop-operand').map(spanOf))
+  const linkStarts = new Map(sites.filter(({ crush, code }) => crush === 'optional-chain' && code === '?.').map(({ point, start }) => [point, start]))
   const openWith = (justified: ReadonlySet<string>): Asked[] => {
     const forks = Map.groupBy(
       open.filter(({ kind, id }) => (kind === 'side' || kind === 'crush') && !justified.has(id)).flatMap(({ sites: keys }) => keys.map(siteAt).filter(({ crush }) => crush === 'force-fork')),
@@ -259,8 +260,25 @@ export const siteQuestionsOf = (sites: JudgedSite[], held: ReadonlySet<string> =
         return isTested || isDeadSide
       })
     }
+    // A site goes with an open removal where one of its edits spans the site past the code the edit keeps. Limiting a loop to one pass takes no code away.
+    // Two removals of one span, or of one decision, are different answers about the same code, so neither stands for the other.
+    const removals = Map.groupBy(
+      open.filter(({ kind, id }) => kind === 'crush' && !justified.has(id)).flatMap(({ sites: keys }) => keys.map(siteAt).filter((site) => isOpenOwn(site) && site.crush !== 'loop-once')),
+      ({ file }) => file,
+    )
+    // Where the code an edit leaves standing ends: a dropped default keeps its binding, which opens its span, and a chain forced absent whose object does more than read keeps all before the link's `?.`, where the link's other site starts.
+    const keptEndOf = ({ crush, point }: JudgedSite, { start, text = '' }: { start: number; text?: string }): number => {
+      if (crush === 'default-value') return start + text.length
+      return crush === 'optional-chain' && text.includes('void ') ? (linkStarts.get(point) ?? start) : start
+    }
+    const goesWithRemoval = (site: JudgedSite): boolean =>
+      (removals.get(site.file) ?? []).some((removal) => {
+        if (site.kind === 'crush' && (site.point === removal.point || spanOf(site) === spanOf(removal))) return false
+        return removal.edits?.some((edit) => edit.start <= site.start && endOf(site) <= edit.end && endOf(site) > keptEndOf(removal, edit))
+      })
     return open.filter((question) => {
       const { kind, sites: keys } = question
+      if (keys.every((key) => goesWithRemoval(siteAt(key)))) return false
       return (kind !== 'tell' && kind !== 'behavior' && kind !== 'reach' && kind !== 'matter') || !keys.every((key) => forkCovers(siteAt(key)))
     })
   }

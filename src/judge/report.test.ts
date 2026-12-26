@@ -191,8 +191,8 @@ const reasonOf = new Map([...acceptedEntries, ...staleEntries].map(({ id, reason
 const positions = new Map(entries.map(({ id, position, path }) => [id, position ?? path]))
 const basisFor = (question: (typeof all)[number]): string => basisOf({ question, sourceHashes, bases, position: positions.get(question.id) })
 // An entry for a question a test or an edit already closed settles nothing, so it is asked to go.
-// A question folded under a fork whose entry went stale is still live, so its own entry is kept.
-const liveIds = new Set([...judged.openWith(new Set([...acceptedIds, ...staleIds])), ...unused.open, ...findingQuestions, ...pathQuestions].map(({ id }) => id))
+// A question that another open one stands for is still live, since it is asked once that one closes, so its own entry is kept.
+const liveIds = new Set([...judged.openWith(new Set(judged.all.map(({ id }) => id))), ...unused.open, ...findingQuestions, ...pathQuestions].map(({ id }) => id))
 const justifyProblems = [...justified.problems, ...refreshProblems, ...[...acceptedEntries, ...staleEntries].filter(({ id }) => !liveIds.has(id)).map(({ id }) => ({ id, problem: 'justifies a question no longer open, so remove it' }))]
 
 // Which tests caught each site and which reached it, read from every file's run, for checking each test's answer.
