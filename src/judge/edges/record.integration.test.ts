@@ -506,7 +506,7 @@ describe('command projects', () => {
       '  })',
       '})',
     ]
-    const sourceLines = ['export const f = (take: boolean, n: number): number => {', '  if (take) return n * 2', '  return 0', '}', '']
+    const sourceLines = ['export const f = (take: boolean, n: number): number => {', '  if (take) return n * 2', '  return 1', '}', '']
     const { root, output: initial } = recordedOf(
       testLines.map((line) => line.replace('ENTRY', '')),
       sourceLines,
