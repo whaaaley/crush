@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-gh issue list --limit 200 --json number,title,state,labels,url | jq -c '.[] | {id: ("#" + (.number | tostring)), title, status: (if .state == "OPEN" then "open" else "closed" end), labels: [.labels[].name], link: .url} | if (.labels | length) == 0 then del(.labels) else . end'
+#!/bin/sh
+# Prints each open issue of crush and its four companion projects as one JSON line for saga's Issues tab.
+set -eu
+for r in crush crush-lint crush-fuzz crush-bench crush-fuzz-bench; do
+  list=$(gh issue list -R "whaaaley/$r" --state open --limit 200 --json number,title,url)
+  printf '%s' "$list" | jq -c --arg r "$r" 'sort_by(.number)[] | {id: "\($r)#\(.number)", title, status: "open", labels: [$r], link: .url}'
+done
