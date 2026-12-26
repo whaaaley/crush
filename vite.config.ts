@@ -72,5 +72,9 @@ export default defineConfig(({ mode }) => ({
     },
     ignorePatterns: ['**/node_modules/**', 'migrations/**', 'src/judge/fixtures/planted/**'],
   },
-  test: { projects: projectsOf(mode) },
+  test: {
+    // Files under an edges folder are left out, since the integration tests cover them.
+    coverage: { provider: 'istanbul', include: ['src/**/*.ts'], exclude: ['src/**/edges/**', 'src/judge/fixtures/**', 'src/parity/**', '**/*.test.ts', '**/*.testing.ts'], reporter: ['text-summary', 'lcov'] },
+    projects: projectsOf(mode),
+  },
 }))

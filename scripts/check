@@ -13,6 +13,10 @@ test() {
   vp run test:unit
 }
 
+cov() {
+  vp test --run --project unit --coverage
+}
+
 integration() {
   vp run test:integration
 }

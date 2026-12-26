@@ -211,7 +211,7 @@ Run every command from the repository root.
 - `vp run fmt`: Formatting, without rewriting any file.
 - `vp run konsistent`: The file layout `konsistent.json` declares.
 
-`scripts/check lint` runs the last four together, `scripts/check test` runs the unit suite, and `scripts/check integration` runs the integration suite.
+`scripts/check lint` runs the last four together, `scripts/check test` runs the unit suite, `scripts/check cov` runs it with a coverage report, and `scripts/check integration` runs the integration suite.
 
 ## Code style
 
@@ -236,6 +236,7 @@ These packages are held at one exact version in `package.json`, instead of a ran
 
 - **`drizzle-orm` and `drizzle-kit`** are held at a 1.0 release candidate. Drizzle's driver for Node's built-in `node:sqlite` exists only in the 1.0 line, and a prerelease can change anything from one candidate to the next. Both move together to 1.0 once it is released.
 - **`eslint` and `eslint-scope`** are dev dependencies that crush's code-path and scope ports in `src/graph/cfg/` follow line by line, and `vp run parity:eslint` checks crush against them. Each moves only together with its port.
+- **`@vitest/coverage-istanbul`** is held at the exact release of the Vitest that Vite+ runs, since it refuses to start beside any other. It moves together with `vite-plus`.
 - **`@stryker-mutator/instrumenter`** is a dev dependency that `vp run parity:stryker` compares crush's mutators against. A new release can change its mutators, so moving it means rerunning that check and sorting out each new difference.
 
 ## Unsupported
