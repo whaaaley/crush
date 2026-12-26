@@ -156,18 +156,6 @@
     "matches": true
   },
   {
-    "kind": "same-result",
-    "input": {
-      "function": "scale",
-      "code": "n > 0",
-      "replacement": ""
-    },
-    "text": "The recorded paths parting at `n > 0` in `scale` give the same result. Can any input tell them apart?\nyes: add a test with an input that tells them apart\nno: justify why the paths give the same result",
-    "expected": "add a test telling the paths apart",
-    "agent": "Add a test with an input that makes the two paths at `n > 0` in `scale` give different results, and assert the expected one.",
-    "matches": true
-  },
-  {
     "kind": "no-split",
     "input": {
       "function": "scale",

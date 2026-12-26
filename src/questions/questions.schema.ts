@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
-export const questionKinds = ['crush', 'reach', 'call', 'side', 'tell', 'matter', 'behavior', 'test', 'unused', 'unexport', 'untested', 'testonly', 'steps', 'answers', 'finding', 'same-result', 'no-split'] as const
+export const questionKinds = ['crush', 'reach', 'call', 'side', 'tell', 'matter', 'behavior', 'test', 'unused', 'unexport', 'untested', 'testonly', 'steps', 'answers', 'finding', 'no-split'] as const
 
 // Matches a question id with pipes and percent signs escaped inside its fields.
+// `same-result` is asked no more, and still matches so that a justification of one is reported for removal rather than refused.
 export const questionIdPattern = /^(crush|reach|call|side|tell|matter|behavior|test|unused|unexport|untested|testonly|steps|answers|finding|same-result|no-split)\|(?:[^|%]|%25|%7C)+\|(?:[^|%]|%25|%7C)*\|\d+\|(?:[^|%]|%25|%7C)+$/
 
 const questionIdLength = 2048

@@ -50,26 +50,6 @@ describe('entered', () => {
             reason: 'a key outside brackets that is no literal is a name, so the test only narrows its type',
           },
           {
-            id: "same-result|src/graph/cfg/entries.ts|declaredFunctionsOf|0|id.type === 'Identifier'",
-            basis: '5420bdd0d8794a6a5e51a9858c6fc16e0dfc95da8ee1aa1fda3dbe98ac77678c',
-            reason: 'a value that is no function, a pattern and any other statement each name no function, so the ways to give none agree',
-          },
-          {
-            id: 'same-result|src/graph/cfg/entries.ts|declaredFunctionsOf|0|init',
-            basis: '4ad3e97bced1bf5aebcc9fb74ebf7c1ae9fdab8a68a8de14a5a55bb961b9c600',
-            reason: 'a value that is no function, a pattern and any other statement each name no function, so the ways to give none agree',
-          },
-          {
-            id: "same-result|src/graph/cfg/entries.ts|declaredFunctionsOf|0|declaration.type !== 'VariableDeclaration'",
-            basis: 'fe296f36eff2f2c1ffb4085def0a2ce1dc5f5eb500941cb34cf0174aab9fdce6',
-            reason: 'a value that is no function, a pattern and any other statement each name no function, so the ways to give none agree',
-          },
-          {
-            id: "same-result|src/graph/cfg/entries.ts|declaredFunctionsOf|0|declaration.type === 'FunctionDeclaration'",
-            basis: '7caee8eea6a28c2225a104666a4aa9c06951dca78d19c3fe34e2a053da5a4d76',
-            reason: 'a value that is no function, a pattern and any other statement each name no function, so the ways to give none agree',
-          },
-          {
             id: "crush|src/graph/cfg/entries.ts|entriesOf.handlerOf|1|definition.type !== 'VariableDeclarator'",
             basis: 'f334cadd0055b366b425c1f68b4f6f7a0ad187eda6b90ba441ec2f94fca7fb0a',
             reason: 'a binding node that is no declarator has no initializer, so leaving out this guard takes the missing-initializer return; it only narrows the type',

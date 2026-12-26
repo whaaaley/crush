@@ -33,7 +33,7 @@ import { reachedFrom } from '../graph/symbols/symbols.ts'
 import { fileKey } from '../graph/symbols/keys.ts'
 import { hashOf, unitFieldsOf } from '../record/record.operations.ts'
 import { entryAt, itemAt } from '../utils/lookup.ts'
-import { noSplitsOf, sameResultsOf, uncomparedOf } from '../record/path-checks.operations.ts'
+import { noSplitsOf, uncomparedOf } from '../record/path-checks.operations.ts'
 import { loopKinds } from '../decisions/kinds.ts'
 import { refusedJudge } from './refusals.ts'
 
@@ -135,16 +135,12 @@ const exportCalls = edges.getExportCalls()
 const loopSites = new Set(plan.files.flatMap(({ path, points }) => points.filter(({ kind }) => loopKinds.has(kind)).map(({ decision }) => pointKeyOf(path, decision))))
 const pathFindingsOf = (): ReturnType<typeof pathQuestionsOf> => {
   const locations = new Map(plan.files.flatMap(({ path, crushes }) => crushes.map(({ decision, code, line }) => [pointKeyOf(path, decision), { file: path, code, line }] as const)))
-  const findings = [
-    ...noSplitsOf(exportCalls, loopSites).map(({ exportKey, siteKey }) => ({ exportKey, siteKey, kind: 'no-split' as const })),
-    ...sameResultsOf(exportCalls).map(({ exportKey, siteKey }) => ({ exportKey, siteKey, kind: 'same-result' as const })),
-  ]
   const uncompared = uncomparedOf(exportCalls)
   return pathQuestionsOf(
-    findings.flatMap(({ exportKey, siteKey, kind }) => {
+    noSplitsOf(exportCalls, loopSites).flatMap(({ exportKey, siteKey }) => {
       const location = locations.get(siteKey)
       const [file, name] = unitFieldsOf(exportKey)
-      return location?.file === file ? [{ ...location, siteKey, kind, function: name, uncompared: uncompared.get(exportKey) ?? 0 }] : []
+      return location?.file === file ? [{ ...location, siteKey, function: name, uncompared: uncompared.get(exportKey) ?? 0 }] : []
     }),
   )
 }

@@ -11,7 +11,8 @@ const mutationKinds: ReadonlySet<string> = new Set(['crush', 'reach', 'call', 's
 // The kinds a fixture asks whatever its tests do, since its tests state no steps and its config names no entries.
 const setupKinds: ReadonlySet<string> = new Set(['steps', 'testonly'])
 
-// The failing sources whose planted fault no question crush builds yet asks about; a check that starts asking one fails here until the list drops it.
+// The failing sources whose planted fault no question asks about; a check that starts asking one fails here until the list drops it.
+// `same-result.ts` stays on it on purpose, since functions that share a result by design drew far more questions than faults.
 const unbuilt = [
   'behavior.ts',
   'excluded-field.ts',
@@ -21,6 +22,7 @@ const unbuilt = [
   'misplaced-when.ts',
   'repeated-cases.ts',
   'repeated-walk.ts',
+  'same-result.ts',
   'side-effect.ts',
   'single-use.ts',
   'steps-outside.ts',

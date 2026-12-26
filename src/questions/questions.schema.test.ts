@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vite-plus/test'
 import { questionId, questionIdPattern, questionInput } from './questions.schema.ts'
 
 describe('questionIdPattern', () => {
+  it('still reads the id of a same-result question, which an old justification may name', { meta: { steps: 0 } }, () => {
+    expect(questionIdPattern.test('same-result|src/a.ts|f|0|a > 1')).toBe(true)
+  })
+
   it('matches a known kind with five fields, escapes inside them and an empty function', { meta: { steps: 0 } }, () => {
     expect(['tell|src/a.ts|f|0|a > 1', 'reach|src/a%7Cb.ts||2|a %25 2'].map((id) => questionIdPattern.test(id))).toEqual([true, true])
   })

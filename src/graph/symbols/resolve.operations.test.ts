@@ -3,43 +3,19 @@ import { normalized, querySuffixPattern, resolverOf, scriptExtensionPattern } fr
 
 const resolve = resolverOf(new Set(['src/a.ts', 'src/lib/index.ts', 'src/m.mts']))
 
-describe(
-  'normalized',
-  {
-    meta: {
-      justifies: [
-        {
-          id: 'same-result|src/graph/symbols/resolve.operations.ts|normalized|0|part',
-          basis: '36470fa7f3cf77806aee0733c0b18425293ac3cdf1ec2056a68f75eecafe41c3',
-          reason: 'an empty folder and a `.` folder both leave the path as it was, so paths through either read the same as paths through neither',
-        },
-        {
-          id: "same-result|src/graph/symbols/resolve.operations.ts|normalized|0|part === '..'",
-          basis: '644b3266961941eaad8e6b7043a116ba6879e2511e588e4808dcb76d5ba0b310',
-          reason: 'a folder of `..` drops the folder before it, so paths that climb and come back read the same as paths that never left',
-        },
-        {
-          id: "same-result|src/graph/symbols/resolve.operations.ts|normalized|0|part !== '.'",
-          basis: '8f677204f5861b886593554a53edcddd5b4d25b2b1e48a5171dc77add753a8df',
-          reason: 'an empty folder and a `.` folder both leave the path as it was, so paths through either read the same as paths through neither',
-        },
-      ],
-    },
-  },
-  () => {
-    it('works out `.` and `..` folders', { meta: { steps: 28 } }, () => {
-      expect(normalized('src/lib/./../a.ts')).toBe('src/a.ts')
-    })
+describe('normalized', () => {
+  it('works out `.` and `..` folders', { meta: { steps: 28 } }, () => {
+    expect(normalized('src/lib/./../a.ts')).toBe('src/a.ts')
+  })
 
-    it('drops empty folders and a leading slash', { meta: { steps: 112 } }, () => {
-      expect([normalized('./a//b/../c'), normalized('/x'), normalized('a/./b'), normalized('a/../b'), normalized('a//b'), normalized('a/..')]).toEqual(['a/c', 'x', 'a/b', 'b', 'a/b', ''])
-    })
+  it('drops empty folders and a leading slash', { meta: { steps: 112 } }, () => {
+    expect([normalized('./a//b/../c'), normalized('/x'), normalized('a/./b'), normalized('a/../b'), normalized('a//b'), normalized('a/..')]).toEqual(['a/c', 'x', 'a/b', 'b', 'a/b', ''])
+  })
 
-    it('refuses a path that climbs out of the root', { meta: { steps: 14 } }, () => {
-      expect(normalized('src/../../a.ts')).toBeNull()
-    })
-  },
-)
+  it('refuses a path that climbs out of the root', { meta: { steps: 14 } }, () => {
+    expect(normalized('src/../../a.ts')).toBeNull()
+  })
+})
 
 describe('scriptExtensionPattern', () => {
   it('matches a JavaScript extension of any flavour and nothing else', { meta: { steps: 0 } }, () => {

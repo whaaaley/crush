@@ -26,18 +26,9 @@ import {
 } from './questions.operations.ts'
 
 describe('Path questions', () => {
-  it('keeps both kinds when they point at the same fork', { meta: { steps: 30 } }, () => {
-    const site = { siteKey: 'fork', file: 'a.ts', line: 1, function: 'f', code: 'x > 0', uncompared: 0 }
-    const questions = pathQuestionsOf([
-      { ...site, kind: 'same-result' },
-      { ...site, kind: 'no-split' },
-    ])
-    expect(questions.map(({ kind }) => kind)).toEqual(['same-result', 'no-split'])
-  })
-
   it('notes the calls it left out for an argument crush could not copy, and adds no note when it left none out', { meta: { steps: 0 } }, () => {
     // Arrange
-    const site = { siteKey: 'fork', file: 'a.ts', line: 1, function: 'f', code: 'x > 0', kind: 'no-split' as const }
+    const site = { siteKey: 'fork', file: 'a.ts', line: 1, function: 'f', code: 'x > 0' }
 
     // Act
     const [left, none] = [2, 0].map((uncompared) => pathQuestionsOf([{ ...site, uncompared }])[0]?.answers.at(-1))

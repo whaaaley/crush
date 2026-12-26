@@ -152,11 +152,6 @@ describe(
           reason: 'every file of the graph has its file node, so its group always exists and the empty fallback only narrows the type',
         },
         {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|3|namedBy.get(to)',
-          basis: '58830008bcff168e03ba11ea57d236cf935bd598d4e04b0fc7d03e93610ed7dc',
-          reason: 'a project with nothing unused asks nothing however its graph is shaped, so two such projects give the same empty answer by different paths, while projects with unused code take the same paths and ask',
-        },
-        {
           id: 'reach|src/graph/unused/unused.ts|unusedOf.askOf|0|?.',
           basis: '032fc498b56ed2573cca89ae9cc64d5bc5c7c5191521871a93a92504f8d669f0',
           reason: 'every key an export holds is a binding node, so the lookup always finds one and the optional chain only narrows the type',
@@ -172,44 +167,9 @@ describe(
           reason: 'a node that is no export has no patterns, and a stray entry in their place is no binding, so the pattern filter drops it and no reader is named',
         },
         {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|0|declared',
-          basis: '7cbcf7b48c5c441f95e341c2c80db3d977e6aca4594942e22129343e4da6696f',
-          reason: 'a project with nothing unused asks nothing however its graph is shaped, so two such projects give the same empty answer by different paths, while projects with unused code take the same paths and ask',
-        },
-        {
-          id: "same-result|src/graph/unused/unused.ts|unusedOf|0|namer.kind === 'namespace'",
-          basis: '37b2e5b65c600b68de8a378e3553ff394bfc78cff98eb3b7342723f8f3f054b4',
-          reason: 'a project with nothing unused asks nothing however its graph is shaped, so two such projects give the same empty answer by different paths, while projects with unused code take the same paths and ask',
-        },
-        {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|1|namedBy.get(to)',
-          basis: 'd0556c740863e6b64e4b2c7b07943821404052686a44a0744aba5c99f300fbc2',
-          reason: 'a project with nothing unused asks nothing however its graph is shaped, so two such projects give the same empty answer by different paths, while projects with unused code take the same paths and ask',
-        },
-        {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|0|nodes.get(key)',
-          basis: 'd43ec452706f60e90f68a279c8dd8f5b124d9796f0d378c6f50896cb3da0d7b2',
-          reason: 'a project with nothing unused asks nothing however its graph is shaped, so two such projects give the same empty answer by different paths, while projects with unused code take the same paths and ask',
-        },
-        {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|2|namedBy.get(to)',
-          basis: 'e55304d67c9b4eebb59e1b1d5f7874bd230125f6b5b63ea11ebc6edf3f85c6a3',
-          reason: 'a project with nothing unused asks nothing however its graph is shaped, so two such projects give the same empty answer by different paths, while projects with unused code take the same paths and ask',
-        },
-        {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|1|kind === root',
-          basis: '973ef7410e48bfceff9e7d0d270d12fbb6e95e07fef40b4853e4b1c18364fa45',
-          reason: 'a project with nothing unused asks nothing whatever roots it has, so two such projects with different roots give the same empty answer by different paths',
-        },
-        {
           id: 'tell|src/graph/unused/unused.ts|unusedOf.isNamedFrom|0|[]',
           basis: 'fe172ccafb06ec939cf3d4771380a65dd46449ca756f58eae72ea8e298afc44c',
           reason: 'a stray first entry names no node and so has no namers, so the walk finds nothing more',
-        },
-        {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|0|kind === root',
-          basis: 'f07f6d7241a7f983ed4484c14e0d71eec1cf0eeebad654e1e5c147dd3f217dcc',
-          reason: 'a project with nothing unused asks nothing whatever roots it has, so two such projects with different roots give the same empty answer by different paths',
         },
         {
           id: 'behavior|src/graph/unused/unused.ts|unusedOf.bindingAt|0|null',
@@ -295,11 +255,6 @@ describe(
           id: 'reach|src/graph/unused/unused.ts|reachOf.parsedOf|0|?.',
           basis: 'd22dead8118015ba488bf23852c1c27853b705e5cdf4ffeed0a5e0b6f9faccbd',
           reason: 'every file a node belongs to has its file node, so the file lookup always finds one',
-        },
-        {
-          id: 'same-result|src/graph/unused/unused.ts|unusedOf|0|namedBy.get(to)',
-          basis: '088a968983f2685a55c12f1075da69419e026cecdf8369c577639896c31cb2c3',
-          reason: 'the first namer of a node starts its list, which an empty list and a missing one give alike',
         },
       ],
     },

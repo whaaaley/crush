@@ -133,18 +133,8 @@ describe('All File Graph Tests', () => {
             reason: 'a specifier written as a string is a string literal, whose value is already a string, so the conversion changes nothing',
           },
           {
-            id: 'same-result|src/graph/symbols/file.ts|fixedTextOf|0|!node',
-            basis: '88f3988e770e2e3b55f0d25e50178a90c367c5cd7c9d59e7e0257dacc7633cbe',
-            reason: 'a missing argument and an argument of another kind both give no text, so the early return only spares the checks after it',
-          },
-          {
             id: "crush|src/graph/symbols/file.ts|fixedTextOf|0|node.type === 'Literal'",
             basis: 'c1b610122580f6338f64e5513719522192741b19c80931c2920bb3e04b7ecf8a',
-            reason: 'among the expressions a specifier can be, only a string literal holds a string value, so the kind check and the value check agree',
-          },
-          {
-            id: "same-result|src/graph/symbols/file.ts|fixedTextOf|0|node.type === 'Literal'",
-            basis: '9b5425b9b59a5ada1b5ab77c1c6ee7aa7278d7a0f9fdecd6b50781fddb5e6863',
             reason: 'among the expressions a specifier can be, only a string literal holds a string value, so the kind check and the value check agree',
           },
           {
@@ -160,11 +150,6 @@ describe('All File Graph Tests', () => {
           {
             id: 'reach|src/graph/symbols/file.ts|fixedTextOf|0|quasi.value.raw',
             basis: 'b53e69306855466c769bc98a9f1027bccf60b5267b0ad6a19f80a9d6af470b81',
-            reason: 'a template with nothing substituted has exactly one part, and only a tagged template leaves a part uncooked, so the join and the raw text give the same text',
-          },
-          {
-            id: "same-result|src/graph/symbols/file.ts|fixedTextOf|0|node.type === 'TemplateLiteral'",
-            basis: 'ec1d51fdb9e30494b48de29aa854de2d79ce5fbd4dd156e337890872d7428426',
             reason: 'a template with nothing substituted has exactly one part, and only a tagged template leaves a part uncooked, so the join and the raw text give the same text',
           },
           {

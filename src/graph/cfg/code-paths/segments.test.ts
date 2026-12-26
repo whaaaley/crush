@@ -17,16 +17,6 @@ describe(
           basis: '15209672d8e3388d3dd250ab4191fd51375ca242aeed0b4823b9af96f821cee0',
           reason: 'it returns nothing and works by linking the segments it is given',
         },
-        {
-          id: 'same-result|src/graph/cfg/code-paths/segments.ts|markUsed|0|segment.allPrevious',
-          basis: 'e783ccbb9e8c991cbd124762fa307b6a33c3e2eed54aa20153202eb81517e88c',
-          reason: 'it returns nothing and works by linking the segments it is given',
-        },
-        {
-          id: 'same-result|src/graph/cfg/code-paths/segments.ts|flattenUnused|0|segments',
-          basis: '79003938219095bc8810f77df7f784aaca7289f6b69d78742e988babc59f5938',
-          reason: 'a segment given twice, or through an unused one, is kept once, so lists of different lengths flatten alike',
-        },
       ],
     },
   },

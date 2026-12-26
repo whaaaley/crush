@@ -74,10 +74,6 @@ const wordings: Record<Worded, (item: QuestionInput) => Pick<QuestionOutput, 'as
     answers: ['yes: fix the code, with a test that fails before the fix, then run the plugin again', 'no: refuse the input where it enters with a parse or guard, or justify it'],
   }),
   behavior: ({ function: name, code }) => ({ ask: `What should ${ownerOf(name)} give at ${quote(code)}?`, answers: ['yes: add a case answering this question with its output', 'no: remove that outcome'] }),
-  'same-result': ({ function: name, code }) => ({
-    ask: `The recorded paths parting at ${quote(code)} in ${ownerOf(name)} give the same result. Can any input tell them apart?`,
-    answers: ['yes: add a test with an input that tells them apart', 'no: justify why the paths give the same result'],
-  }),
   'no-split': ({ function: name, code }) => ({
     ask: `Both recorded sides of ${quote(code)} in ${ownerOf(name)} give the same result. Can any input make them differ?`,
     answers: ['yes: add a test with an input that makes them differ', 'no: justify why the sides give the same result'],
@@ -85,7 +81,7 @@ const wordings: Record<Worded, (item: QuestionInput) => Pick<QuestionOutput, 'as
 }
 
 // Source snippets can span several lines. Test titles and graph names are identifiers.
-const sourceQuestionKinds = new Set<QuestionInput['kind']>(['crush', 'reach', 'side', 'tell', 'matter', 'behavior', 'same-result', 'no-split'])
+const sourceQuestionKinds = new Set<QuestionInput['kind']>(['crush', 'reach', 'side', 'tell', 'matter', 'behavior', 'no-split'])
 // Matches a JavaScript line terminator.
 const multilinePattern = /[\r\n\u2028\u2029]/
 
@@ -359,10 +355,10 @@ export const findingQuestionsOf = (all: readonly PluginFinding[]): Asked[] => {
   })
 }
 
-type PathFinding = Pick<QuestionInput, 'file' | 'function' | 'code'> & { kind: 'same-result' | 'no-split'; siteKey: string; line: number; uncompared: number }
+type PathFinding = Pick<QuestionInput, 'file' | 'function' | 'code'> & { siteKey: string; line: number; uncompared: number }
 
 export const pathQuestionsOf = (findings: readonly PathFinding[]): Asked[] => {
-  return questionsOf(findings.map(({ kind, file, function: name, code }) => ({ kind, file, function: name, code, replacement: '' }))).map((question, index) => {
+  return questionsOf(findings.map(({ file, function: name, code }) => ({ kind: 'no-split' as const, file, function: name, code, replacement: '' }))).map((question, index) => {
     const { file, line, siteKey, uncompared } = itemAt(findings, index)
     // A justification resting on calls crush never compared is unproven, so the question says how many it left out.
     const note = `note: ${uncompared} ${uncompared === 1 ? 'call' : 'calls'} passed an argument crush could not copy, so a no rests on calls it never compared`
