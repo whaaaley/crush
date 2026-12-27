@@ -1,0 +1,6 @@
+version = 4
+gitignore = true
+ignore = [".git/**"]
+uses = [".canon-shared/docs.toml", ".canon-shared/shell.toml", ".canon-shared/tests.toml", ".canon-shared/workflow.toml"]
+
+[keys]

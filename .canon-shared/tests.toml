@@ -1,0 +1,101 @@
+version = 4
+
+# Rules for TypeScript tests, shared word for word with the sibling projects
+
+# `not.toThrow()` expects nothing to be thrown, so it has nothing to name. Any space or line break may stand before the dot.
+[patterns.any-error-will-do]
+regex = '(?:[^t\s]|[^o]t|[^n]ot|[\w$]not)\s*\.\s*toThrow(?:Error)?\(\s*\)|\bassert(?:Throws|Rejects)\((?:async )?\(\) => (?:[^(),\n]|\([^()\n]*\))*,?\s*\)'
+hits = [
+  "await expect(signIn(wrong)).rejects.toThrow()\n",
+  "expect(() => parse('')).toThrow()\n",
+  "expect(() => parse('')).toThrowError()\n",
+  "await expect(\n  signIn(wrong),\n)\n  .rejects\n  .toThrow()\n",
+  "assertThrows(() => toWeekday(0))\n",
+  "await assertRejects(() => readAccount(edges, 'cus_1'))\n",
+]
+misses = [
+  "await expect(signIn(wrong)).rejects.toThrow('Invalid email or password')\n",
+  "expect(() => parse('')).toThrow(TypeError)\n",
+  "expect(check).not.toThrow()\n",
+  "expect(check)\n  .not\n  .toThrow()\n",
+  "assertThrows(() => toWeekday(0), Error, 'Weekday must be 1 to 7, got 0')\n",
+  "await assertRejects(() => readAccount(edges, 'cus_1'), Error, 'Refused by Stripe')\n",
+]
+
+[[rule]]
+title = "A test names the error it expects"
+paths = ["**/*.test.ts", "**/*.spec.ts", "**/*.test.tsx"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "any-error-will-do" }]
+why = """
+Without a message, a test that someone is refused also passes when everyone is, or when the test itself has a typo.
+Give toThrow the message or the class it expects.
+Decided on 2026-12-25.
+"""
+
+# A date or a list of flags written out, as a key, a variable or a property. A type before the `=` stands on the same line.
+[patterns.runtime-by-hand]
+regex = '["\x27]?compatibility(Date|Flags)["\x27]?\]?\s*(:\s*|(:[ \t\w<>\[\].|]+)?=\s*)[\["\x27`]'
+hits = [
+  "miniflare: { compatibilityDate: '2026-10-01' },\n",
+  "compatibilityDate: \"2026-10-01\",\n",
+  "'compatibilityDate': `2026-10-01`,\n",
+  "compatibilityDate:\n      '2026-10-01',\n",
+  "compatibilityFlags: ['nodejs_compat'],\n",
+  "const compatibilityDate = '2026-10-01'\n",
+  "const compatibilityFlags: string[] = ['nodejs_compat']\n",
+  "worker.compatibilityDate = '2026-10-01'\n",
+]
+misses = [
+  "cloudflareTest({ config: true })\n",
+  "compatibilityDate: workerDefaults.compatibilityDate,\n",
+  "const { compatibilityDate, compatibilityFlags } = workerDefaults\n",
+  "if (config.compatibilityDate === '2026-10-01') return\n",
+  "compatibilityDate: string\n  mode: 'production'\n",
+  "let compatibilityDate: string\nconst env = 'production'\n",
+]
+
+[[rule]]
+title = "Tests run on the Worker's own runtime date"
+paths = ["**/*.ts", "!**/cloudflare.config.ts", "!lib/worker/worker.config.ts"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "runtime-by-hand" }]
+why = """
+A test setup with its own date goes on with the old runtime once the Worker's config moves, and still passes, so the new one reaches people untested.
+Give cloudflareTest `config: true`, which reads the Worker's cloudflare.config.ts. A setup without that plugin reads the date from the config itself.
+Decided on 2026-12-25.
+"""
+
+[patterns.scripts-included]
+regex = '"include":\s*\[[^\]]*"(\./)?scripts[/"][^\]]*\]'
+hits = ["\"include\": [\"src\", \"scripts\", \"vite.config.ts\"]\n", "\"include\": [\n  \"scripts/ci\",\n  \"*.config.ts\"\n]\n", "\"include\": [\"./scripts/**/*.ts\"]\n"]
+misses = ["\"include\": [\"src\"]\n", "\"exclude\": [\"scripts\"]\n", "\"include\": [\"src\"],\n\"exclude\": [\"scripts\"]\n"]
+
+[patterns.config-included]
+regex = '"include":\s*\[[^\]]*"(\./)?(\*|vite)\.config\.ts"[^\]]*\]'
+hits = ["\"include\": [\"scripts\", \"vite.config.ts\"]\n", "\"include\": [\n  \"*.config.ts\"\n]\n"]
+misses = ["\"include\": [\"scripts\"]\n", "\"exclude\": [\"vite.config.ts\"]\n"]
+
+[[rule]]
+title = "The root's own TypeScript is type-checked"
+paths = ["tsconfig.json"]
+claims = [{ op = "matches", pattern = "config-included", each = true }, { op = "matches", pattern = "scripts-included", each = true }]
+why = """
+The services' tsconfigs don't reach the root, so a wrong type is found by nobody in its Vite config, which holds the lint and test settings, or in scripts, which hold the tests of the deploy order and the releases.
+Include both in a tsconfig.json at the root.
+Decided on 2026-12-25.
+"""
+
+[patterns.root-checked]
+regex = '"typecheck":\s*"([^"]*&& )?tsc( -p \.)?( &&[^"]*)?"'
+hits = ["\"typecheck\": \"tsc -p . && tsc -p services/showcase\",\n", "\"typecheck\": \"vp run -r typecheck && tsc -p .\",\n", "\"typecheck\": \"tsc\",\n"]
+misses = ["\"typecheck\": \"vp run -r typecheck\",\n", "\"typecheck\": \"tsc -p lib/contract\",\n"]
+
+[[rule]]
+title = "typecheck reads the root's tsconfig"
+paths = ["package.json"]
+claims = [{ op = "matches", pattern = "root-checked", each = true }]
+why = """
+A tsconfig.json that no command runs checks nothing.
+Decided on 2026-12-25.
+"""
