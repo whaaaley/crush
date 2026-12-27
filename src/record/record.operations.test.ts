@@ -9,7 +9,7 @@ describe('unitFieldsOf', () => {
   })
 
   it('rejects a unit key whose function name is not a string', { meta: { steps: 0 } }, () => {
-    expect(() => unitFieldsOf('["a.ts",3]')).toThrow()
+    expect(() => unitFieldsOf('["a.ts",3]')).toThrow('"expected": "string"')
   })
 })
 

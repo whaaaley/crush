@@ -25,7 +25,7 @@ describe('command projects: reused verdicts', () => {
     '})',
     '',
     "it('refuses a missing value', () => {",
-    '  expect(() => double(undefined)).toThrow()',
+    "  expect(() => double(undefined)).toThrow('missing')",
     '})',
     '',
   ]

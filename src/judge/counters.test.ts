@@ -378,6 +378,7 @@ describe('__x', () => {
   it('steps no path with a side its call left running after it returned', { meta: { steps: 0 } }, async () => {
     // Arrange
     const { own, __x, __t } = capturingFor()
+    // oxlint-disable-next-line typescript/no-invalid-void-type -- the promise carries no value.
     const later = Promise.withResolvers<void>()
     const wrapped = __x('a.ts#f', (): void => {
       queueMicrotask(() => {
@@ -606,7 +607,7 @@ describe('__x', () => {
     })
 
     // Act & Assert
-    expect(() => wrapped()).toThrow()
+    expect(() => wrapped()).toThrow(expect.objectContaining({ code: 7 }))
     expect(own.calls.map(({ result }) => result)).toEqual([{ code: 7 }])
   })
 
@@ -614,6 +615,7 @@ describe('__x', () => {
     // Arrange
     const { own, __b, __t } = capturingFor()
     const declared = function (n: number): number {
+      // oxlint-disable-next-line prefer-rest-params -- the capture is handed `arguments`, as crush writes it.
       return __b('a.ts#declared', arguments, () => (__t(point, n > 0) ? n : 0))
     }
 
@@ -695,6 +697,7 @@ describe('__x', () => {
 
   it('hands back a class unproxied, so its private statics still read through `this`', { meta: { steps: 0 } }, () => {
     const { __x } = capturingFor()
+    // oxlint-disable-next-line typescript/no-extraneous-class -- the case is about a class's private statics.
     const Counter = class {
       static #count = 1
       static read(): number {

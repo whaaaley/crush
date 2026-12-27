@@ -305,11 +305,11 @@ describe('setPlan', () => {
   })
 
   it('refuses two switches of one key', () => {
-    expect(() => setPlan(recordOf(), [{ ...source, switches: [switchOf('s', 0), switchOf('s', 1)] }], [])).toThrow()
+    expect(() => setPlan(recordOf(), [{ ...source, switches: [switchOf('s', 0), switchOf('s', 1)] }], [])).toThrow('insert into "plan_switches"')
   })
 
   it('refuses two crushes of one key', () => {
-    expect(() => setPlan(recordOf(), [{ ...source, crushes: [crushOf('k', 0), crushOf('k', 0)] }], [])).toThrow()
+    expect(() => setPlan(recordOf(), [{ ...source, crushes: [crushOf('k', 0), crushOf('k', 0)] }], [])).toThrow('insert into "plan_crushes"')
   })
 
   it('refuses two points of one source on one counter', () => {
@@ -327,7 +327,7 @@ describe('setPlan', () => {
         ],
         [],
       )
-    }).toThrow()
+    }).toThrow('insert into "plan_points"')
   })
 
   it('refuses a point kind, mutator, crush or crush side outside its shared list', () => {
@@ -504,7 +504,7 @@ describe('setJudged', () => {
     const record = recordOf()
     setPlan(record, planned, [])
     setJudged(record, judgedOf('a.test.ts', 'a'))
-    expect(() => setJudged(record, { ...judgedOf('b.test.ts', 'b'), tests: [testOf('a.test.ts::t')], hits: [], verdicts: [], rerunFailing: [] })).toThrow()
+    expect(() => setJudged(record, { ...judgedOf('b.test.ts', 'b'), tests: [testOf('a.test.ts::t')], hits: [], verdicts: [], rerunFailing: [] })).toThrow('insert into "test_runs"')
   })
 
   it('drops the joint-check tests a rewritten part no longer runs, with the crushes they dropped', () => {
@@ -791,7 +791,7 @@ describe('setCandidates', () => {
     const record = recordOf()
     setPlan(record, planned, [])
     const candidate = { key: 'k', point: 2, forced: true, start: 0, edits: [{ start: 0, end: 9 }] }
-    expect(() => setCandidates(record, [candidate, candidate], 'basis')).toThrow()
+    expect(() => setCandidates(record, [candidate, candidate], 'basis')).toThrow('insert into "candidates"')
   })
 })
 

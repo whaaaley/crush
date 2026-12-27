@@ -72,7 +72,7 @@ describe('setJudged with captured calls', () => {
     expect(getExportCalls(record).map(({ args }) => args)).toEqual([[{ n: 0 }]])
 
     const invalid = { ...callOf(1), parent: 10, depth: 1 }
-    expect(() => setJudged(record, { ...part, hash: 'changed' }, { calls: [invalid], clearVerification: true })).toThrow()
+    expect(() => setJudged(record, { ...part, hash: 'changed' }, { calls: [invalid], clearVerification: true })).toThrow('insert into "export_calls"')
     expect(getExportCalls(record).map(({ args }) => args)).toEqual([[{ n: 0 }]])
     expect(record.$client.prepare('select hash from test_files').get()?.hash).toBe('a')
   })
