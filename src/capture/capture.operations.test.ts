@@ -155,6 +155,7 @@ describe(
 
     it('marks a proxy uncloned, never running its traps', { meta: { steps: 12 } }, () => {
       const read: string[] = []
+      // oxlint-disable-next-line no-sequences -- the trap notes its run and answers as before.
       const watched = new Proxy({ n: 1 }, { ownKeys: (target): (string | symbol)[] => (read.push('keys'), Reflect.ownKeys(target)) })
       expect([snapshotOf(watched), read]).toEqual([uncloned, []])
     })

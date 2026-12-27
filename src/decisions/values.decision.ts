@@ -54,6 +54,5 @@ export const values = ({ node, parent, ancestors }: Visit, { add, isParameter, s
     }
     case 'VariableDeclaration':
       if (node.kind === 'using' || node.kind === 'await using') add('dispose', node.start, node, node)
-      return
   }
 }

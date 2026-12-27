@@ -130,6 +130,7 @@ describe('creditedOf', () => {
 
 describe('hookedOf', () => {
   const noted = (seen: string[], name: string): Noted => {
+    // oxlint-disable-next-line no-void -- a hook answers nothing, and push answers a length.
     return (): void => void seen.push(name)
   }
 
@@ -266,9 +267,11 @@ describe('suitedOf', () => {
   it("closes each suite with its afterAll and then its own cleanups before moving outward, as Vitest's runSuite does", { meta: { steps: 35 } }, async () => {
     // Arrange
     const seen: string[] = []
+    // oxlint-disable-next-line no-void -- a hook answers nothing, and push answers a length.
     const suiteOf = (name: string): Hooks => ({ before: [[(): Noted => (): void => void seen.push(`${name} cleanup`)]], after: [[(): void => void seen.push(`${name} afterAll`)]], around: [] })
 
     // Act
+    // oxlint-disable-next-line no-void -- the body answers nothing, and push answers a length.
     expect(await suitedOf({ sequence: 'stack', suites: [suiteOf('outer'), suiteOf('inner')], body: caughtOf(() => void seen.push('body')) })()).toBeNull()
 
     // Assert

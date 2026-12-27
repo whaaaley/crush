@@ -71,6 +71,7 @@ describe(
       const listed = parsedOf('[a, , b]', 'a.ts')
       const names: string[] = []
       let entered = 0
+      // oxlint-disable-next-line no-return-assign -- a listener's answer is dropped.
       const counter: Listener = { enter: () => (entered += 1), exit: () => undefined }
       const namer: Listener = { enter: (node) => (node.type === 'Identifier' ? names.push(node.name) : 0), exit: () => undefined }
 

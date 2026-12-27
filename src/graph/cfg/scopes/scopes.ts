@@ -395,7 +395,6 @@ export const scopeWalker = (program: Program): ScopeWalker => {
       case 'ForInStatement':
       case 'ForOfStatement': {
         if (node.left.type === 'VariableDeclaration' && node.left.kind !== 'var') nest('for', node)
-        return
       }
     }
   }

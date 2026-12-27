@@ -10,7 +10,6 @@ import { reachedFrom } from '../graph/symbols/symbols.ts'
 import { basisOf, hashOf, unitFieldsOf, unitKeyOf } from '../record/record.operations.ts'
 import { measureWritesOf } from '../record/edges/record.db.ts'
 import type { CapturedPart } from '../record/edges/parts.db.ts'
-import type { LoadedTestFile } from './judge.schema.ts'
 import type { SiteVerdict } from '../record/edges/site-verdicts.db.ts'
 import type { JudgePass } from '../record/edges/passes.db.ts'
 import { judgePasses } from '../crush.tables.ts'
@@ -53,7 +52,7 @@ import {
   timedOutPattern,
   type Verdict,
 } from './judge.operations.ts'
-import { type Candidate, type Judged, type TestName, type Verified } from './judge.schema.ts'
+import type { Candidate, Judged, LoadedTestFile, TestName, Verified } from './judge.schema.ts'
 import { droppedStrays } from './edges/strays.ts'
 import { hasRefusal, markRefusal, readJudgeSource, readJudgeSourceNullable } from './edges/judge.fs.ts'
 import { mergeJudged } from './edges/merge.ts'
@@ -350,6 +349,7 @@ const secondCatchOf = async ({ riders, catcher, site, isRedundantSearched }: Sec
   let reruns = 0
   const caughtBy = async (other: Rider): Promise<{ backup: string; isTimedOut: boolean } | null> => {
     reruns += 1
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- every rider comes out of `passing`, whose tests all ran.
     const failure = await failureOf(other as Ran)
     return failure ? { backup: other.key, isTimedOut: timedOutPattern.test(failure.message) } : null
   }
@@ -421,6 +421,7 @@ type RidersInput = { observed: Pick<Observed, 'testsUnder' | 'passing' | 'isSuit
 // The riders of a site in one file, a suite hook's included: those rerun inside their suite hooks, which redo that work, and those whose own body reached it.
 // An unsteady test does different work on two runs with nothing forced, so it never rides, since its verdicts would differ between judges.
 const ridersFor = ({ observed: { testsUnder, passing, isSuited, steady }, reached, rawIds }: RidersInput): Ran[] => {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- every rider comes out of `passing`, whose tests all ran.
   const riders = (ridersOf(reached, passing) as Ran[]).filter(({ key }) => steady.has(key))
   // A site code reached at load is judged by a fresh run of the whole file, so every test credited with it rides.
   if (rawIds.includes(loadId) || !rawIds.some((id) => testsUnder.has(id))) return riders

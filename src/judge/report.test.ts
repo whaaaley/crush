@@ -309,20 +309,20 @@ describe('crush', () => {
       const mine = open.filter(({ file }) => file === path)
       if (mine.length) task.meta.crushOpenIn = path
       for (const [index, question] of mine.filter(({ id }) => !staleIds.has(id)).entries()) {
-        // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+        // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
         await annotate(`${index + 1}. ${path}:${question.line}  ${question.ask}\n   id: ${question.id}\n   basis: ${basisFor(question)}\n   ${question.answers.join('\n   ')}`, question.kind)
       }
 
       // A justification whose basis moved is reported apart from new questions, since its reason may still hold and needs only a refresh.
       for (const question of mine.filter(({ id }) => staleIds.has(id))) {
-        // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+        // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
         await annotate(
           `${path}:${question.line}  ${question.ask}\n   id: ${question.id}\n   basis: ${basisFor(question)}\n   justified as "${reasonOf.get(question.id)}", but its basis changed since: answer it, or set its basis to refresh once the reason still holds`,
           'justification',
         )
       }
 
-      // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+      // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
       for (const question of acceptedQuestions.filter(({ file }) => file === path)) await annotate(`${path}:${question.line}  ${question.ask}\n   id: ${question.id}\n   reason: ${reasonOf.get(question.id)}`, 'justified')
       // Collapse applies every crush that fell, so the agent sees the smaller program a yes to each crush question leaves.
       const kept = collapses.get(path)
@@ -358,36 +358,36 @@ describe('crush', () => {
     // A file crush plans no sites in, as one nothing gates or one nothing reaches, has no test of its own, so the project's test asks for it.
     const plannedPaths = new Set(plan.files.map(({ path }) => path))
     for (const [index, question] of shown.filter(({ file }) => !plannedPaths.has(file)).entries()) {
-      // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+      // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
       await annotate(`${index + 1}. ${question.file}:${question.line}  ${question.ask}\n   id: ${question.id}\n   ${question.answers.join('\n   ')}`, question.kind)
     }
 
-    // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+    // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
     for (const key of shownRuns.flatMap(({ rerunFailing }) => rerunFailing)) await annotate(`${key} passes only its first run, so it judges nothing and the sites only it reaches read as unreached`, 'rerun')
     for (const { file, verdicts: judged, changed } of shownRuns) {
       const unjudged = judged.filter(({ status }) => status === 'unjudged').length
       // A stale plan refuses its file before any site is judged, so every unjudged site of such a part is the changed sources' doing, never a mutant's.
       const reason = changed.length ? `${changed.join(', ')} changed during the run, so the next run judges them` : 'no test could judge them, as when a mutant left the module state broken or only unsteady tests reached them'
-      // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+      // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
       if (unjudged) await annotate(`${unjudged} sites in ${file} are unjudged, since ${reason}`, 'unjudged')
     }
 
     for (const { test, id, problem } of shownProblems) {
       const choices = refusedChoices.get(test) ?? []
-      // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+      // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
       await annotate([`${labelOf(test)} answers ${id}, but ${problem}`, ...choices].join('\n   '), 'answer')
     }
     for (const { file, changes } of shownStale) {
       const reasons = changes.map(({ path, reason }) => `${reason} ${path}`).join(', ')
       const by = `'./${file.replaceAll("'", "'\\''")}'`
-      // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+      // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
       await annotate(`${file}: ${reasons}. Run \`vp run record:related ${by}\`.`, 'stale')
     }
-    // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+    // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
     for (const [index, question] of shownTests.entries()) await annotate(`${index + 1}. ${question.ask}\n   id: ${question.id}\n   ${question.answers.join('\n   ')}`, 'test')
-    // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+    // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
     for (const [index, question] of shownMeta.entries()) await annotate(`${index + 1}. ${question.ask}\n   id: ${question.id}\n   ${question.answers.join('\n   ')}`, question.kind)
-    // oxlint-disable-next-line no-await-in-loop -- Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order
+    // Vitest records an annotation only once its runner call resolves, so concurrent ones can land out of order.
     for (const problem of shownJustifications) await annotate(`a justification of ${problem.id} ${problem.problem}`, 'justify')
     const failing = shownRuns.flatMap(({ tests: ran }) => ran.filter(({ passed }) => !passed).map(({ key }) => key))
     for (const { file, failure, rerunFailing } of shownRuns) {

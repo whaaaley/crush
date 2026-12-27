@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite-plus'
 import { judgeProject, questionsProject, recordProject, stressesProject } from './src/judge/edges/plugin.ts'
+import { codeRules } from './lint.shared.ts'
 import { parityProvideKey, strykerParityProvideKey } from './src/parity/edges/vitest.ts'
 
 const include = ['src/**/*.test.ts']
@@ -52,24 +53,19 @@ export default defineConfig(({ mode }) => ({
     printWidth: 240,
     semi: false,
     singleQuote: true,
-    ignorePatterns: ['migrations/**', 'src/judge/fixtures/planted/**', 'src/crush.tables.ts', 'src/graph/cfg/scopes/scopes.ts', 'package.json', 'SKILL.md', 'PLAN.md'],
+    ignorePatterns: ['migrations/**', 'src/judge/fixtures/planted/**', 'src/crush.tables.ts', 'src/graph/cfg/scopes/scopes.ts', 'package.json', '.canon-shared/**', 'SKILL.md', 'PLAN.md'],
   },
   lint: {
-    plugins: ['typescript', 'unicorn', 'oxc'],
+    plugins: ['typescript', 'unicorn', 'oxc', 'import', 'promise'],
     categories: { perf: 'error' },
     options: { typeAware: true },
-    rules: {
-      curly: ['error', 'multi-line'],
-      'typescript/explicit-function-return-type': 'error',
-      'typescript/explicit-module-boundary-types': 'error',
-      'typescript/no-explicit-any': 'error',
-      'typescript/no-non-null-assertion': 'error',
-      'typescript/no-unsafe-argument': 'error',
-      'typescript/no-unsafe-assignment': 'error',
-      'typescript/no-unsafe-call': 'error',
-      'typescript/no-unsafe-member-access': 'error',
-      'typescript/no-unsafe-return': 'error',
-    },
+    rules: codeRules,
+    overrides: [
+      // These tests hold source code as text, throw what is no error, and hand in values a type forbids, since crush meets all three.
+      { files: ['src/**/*.test.ts'], rules: { 'no-template-curly-in-string': 'off', 'no-throw-literal': 'off', 'prefer-promise-reject-errors': 'off', 'typescript/consistent-type-assertions': 'off' } },
+      // Only an interface can add to one of Vitest's own.
+      { files: ['src/judge/provided.ts', 'src/parity/provided.d.ts'], rules: { 'typescript/consistent-type-definitions': 'off' } },
+    ],
     ignorePatterns: ['**/node_modules/**', 'migrations/**', 'src/judge/fixtures/planted/**'],
   },
   test: {

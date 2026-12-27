@@ -29,7 +29,7 @@ export const readJudgeSources = async (root: string, paths: Iterable<string>): P
   const sources = new Map<string, string>()
   for (let at = 0; at < unique.length; at += sourceReadBatchSize) {
     const batch = unique.slice(at, at + sourceReadBatchSize)
-    // oxlint-disable-next-line no-await-in-loop -- the next batch must wait to keep descriptor use bounded
+    // The next batch must wait to keep descriptor use bounded.
     const texts = await Promise.all(batch.map(async (path) => [path, await readFile(join(root, path), 'utf8')] as const))
     for (const [path, text] of texts) sources.set(path, text)
   }

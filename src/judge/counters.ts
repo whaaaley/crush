@@ -355,6 +355,7 @@ export const countersOf = (state: CounterState): Counters => {
   const __h = (index: number, convert: (given: unknown) => unknown, given: unknown): unknown => {
     if (isRecording()) {
       state.weighed.add(index)
+      // oxlint-disable-next-line valid-typeof -- the map holds what typeof answered before.
       if (givenBack.get(convert) !== typeof given) note(state.infected, index)
     }
 
@@ -392,6 +393,7 @@ export const countersOf = (state: CounterState): Counters => {
     const isFilled = count > 0
     if (!__t(index, isFilled) && isFilled) return {}
     if (state.forced.get(index) !== 'once') return object
+    // oxlint-disable-next-line no-unreachable-loop -- only the first key is wanted, and the loop finds it without listing the rest.
     for (const key in Object(object)) return { __proto__: null, [key]: 0 }
     return { __proto__: null }
   }

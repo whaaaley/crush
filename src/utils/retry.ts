@@ -13,7 +13,7 @@ export const retried = async ({ run, isRetried, waitMs, intervalMs, clock }: Ret
   for (;;) {
     const error = run()
     if (!error || !isRetried(error) || clock.now() - started > waitMs) return error
-    // oxlint-disable-next-line no-await-in-loop -- each try waits out the interval after the one before it
+    // Each try waits out the interval after the one before it.
     await clock.sleep(intervalMs)
   }
 }

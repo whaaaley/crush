@@ -170,6 +170,7 @@ const writes: { name: string; arrange: (record: Record, rows: number) => void; w
   { name: 'setSiteVerdicts', arrange: planOf, write: (record, rows) => setSiteVerdicts(record, judgedOf(rows, 1).verdicts.map(siteVerdictOf)) },
   { name: 'setJudged', arrange: planOf, write: (record, rows) => setJudged(record, judgedOf(rows, 1)) },
   { name: 'setJudged of an unchanged part', arrange: judgeOf, write: (record, rows) => setJudged(record, judgedOf(rows, 2)) },
+  // oxlint-disable-next-line no-void -- the row's type wants no answer.
   { name: 'setVerified', arrange: judgeOf, write: (record, rows) => void setVerified(record, { file: 'x.test.ts', candidates: 'c', dropped: keysOf(rows, 's').map((key, at) => ({ key, tests: [`x.test.ts::t${at}`] })) }) },
   { name: 'setCandidates', arrange: planOf, write: (record, rows) => setCandidates(record, candidatesOf(rows), 'b') },
   { name: 'setHolds', arrange: planOf, write: (record, rows) => setHolds(record, holdsOf(rows)) },

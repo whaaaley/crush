@@ -28,6 +28,5 @@ export const forks = ({ node, parent }: Visit, { decideTest }: Decide): void => 
     // Last, so a node of any other type reaching it is refused by its own test, which a switch case also carries.
     case 'ForStatement':
       if (node.test) decideTest('for', node, node.test, { node: node.body, side: true })
-      return
   }
 }

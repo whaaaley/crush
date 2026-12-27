@@ -110,7 +110,7 @@ describe('All Stryker Parity Tests', () => {
           continue
         }
 
-        // oxlint-disable-next-line no-await-in-loop -- one file's StrykerJS run at a time, so a corpus of tens of thousands of files never holds every parse in memory at once
+        // One file's StrykerJS run at a time, so a corpus of tens of thousands of files never holds every parse in memory at once.
         const { data: stryker, error: strykerError } = await safeAsync(() => strykerMutants({ source, path }))
         if (strykerError) {
           fail('StrykerJS', strykerError)

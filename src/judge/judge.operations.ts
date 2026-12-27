@@ -79,7 +79,7 @@ export const caughtOf = (fn: () => unknown): Hooked => {
 // Runs every hook in order, one after another, where a throw stops the rest of the kind.
 const inOrderOf = async (groups: readonly (readonly Hook[])[], results: unknown[]): Promise<Error | null> => {
   for (const hook of groups.flat()) {
-    // oxlint-disable-next-line no-await-in-loop -- each hook may set up what the next reads, and a throw stops the rest
+    // Each hook may set up what the next reads, and a throw stops the rest.
     const { data, error } = await safeAsync(async () => await hook())
     if (error) return error
     results.push(data)
@@ -91,7 +91,7 @@ const inOrderOf = async (groups: readonly (readonly Hook[])[], results: unknown[
 // Runs each group's hooks all at once, group after group, answering a group's errors once it settles.
 const inParallelOf = async (groups: readonly (readonly Hook[])[], results: unknown[]): Promise<Error | null> => {
   for (const group of groups) {
-    // oxlint-disable-next-line no-await-in-loop -- each group is one suite's, which finishes before the next suite's starts
+    // Each group is one suite's, which finishes before the next suite's starts.
     const settled = await Promise.all(group.map(async (hook) => await safeAsync(async () => await hook())))
     for (const { data, error } of settled) if (!error) results.push(data)
     const errors = [...new Set(settled.flatMap(({ error }) => (error ? [error] : [])))]

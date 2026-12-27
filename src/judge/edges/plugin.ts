@@ -423,6 +423,7 @@ const workers = { isolate: false, maxWorkers: judgeCoordinators.length } as cons
 
 const discoverTestsOf = ({ root, include, exclude = [] }: Pick<CrushProjectsInput, 'root' | 'include' | 'exclude'>): DiscoverTests => {
   let files: Promise<string[]> | undefined
+  // oxlint-disable-next-line no-return-assign -- the first project to ask starts the search, and the rest share its promise.
   return (project) => (files ??= project.globFiles(include, ['**/node_modules/**', ...exclude, ...commandTests], root).then((paths) => paths.map((path) => relative(root, path).replaceAll('\\', '/')).toSorted()))
 }
 
