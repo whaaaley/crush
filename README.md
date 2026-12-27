@@ -5,17 +5,19 @@
 [![JSR](https://jsr.io/badges/@whaaaley/crush)](https://jsr.io/@whaaaley/crush)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-crush is a mutation testing tool for TypeScript projects that test with Vitest.
+**Shows which parts of your TypeScript code no test would miss.**
+
+Crush is a mutation testing tool for TypeScript projects that test with Vitest.
 It changes your code one place at a time, removing a branch or changing a value, and runs your tests against each change.
 A change that no test notices becomes a question, and you or an agent answer it with a new test, simpler code, or a written justification.
 Each question has an id that stays the same across unrelated edits, so an answer can name the question it settles.
 
-crush runs as a Vite plugin and a set of Vitest projects in your own `vite.config.ts`, so its commands are ordinary `vp test` runs of your own tests; [Install](#install) shows the setup and [Usage](#usage) the commands.
+Crush runs as a Vite plugin and a set of Vitest projects in your own `vite.config.ts`, so its commands are ordinary `vp test` runs of your own tests; [Install](#install) shows the setup and [Usage](#usage) the commands.
 Separate docs cover [the entries a project declares](docs/entries.md), [the stresses a report counts](docs/stresses.md) and [parity with ESLint and StrykerJS](docs/parity.md), and [SKILL.md](SKILL.md) covers answering a report.
 
 ## Background
 
-crush runs on Node and Vitest through Vite+.
+Crush runs on Node and Vitest through Vite+.
 It parses code with oxc and keeps its record in SQLite through Drizzle.
 
 A run goes through these stages, each in its own folder under `src/`:
@@ -38,7 +40,7 @@ npm install --save-dev @whaaaley/crush
 jsr add --dev @whaaaley/crush
 ```
 
-crush lists `vite-plus` as a peer dependency, so it uses your project's own copy, and its runs and your tests share one Vitest.
+Crush lists `vite-plus` as a peer dependency, so it uses your project's own copy, and its runs and your tests share one Vitest.
 
 Then set it up in two files, as [references/consumer-setup.md](references/consumer-setup.md) shows in full:
 
@@ -151,15 +153,15 @@ A plugin declares `@whaaaley/crush` as a peer on the crush minor it was built ag
 ## Why
 
 A mutation score counts how many changes your tests missed, but it does not say what to do about each one.
-crush turns each missed change into a question with one of three answers: a test that catches it, simpler code that removes it, or a justification saying why no input can.
+Crush turns each missed change into a question with one of three answers: a test that catches it, simpler code that removes it, or a justification saying why no input can.
 Each question keeps its id across unrelated edits, so an answer stays attached to its question, and it holds until the code or evidence it rests on changes.
 
-crush removes whole branches as well as changing values, so it finds code no test needs, not only values no test checks.
+Crush removes whole branches as well as changing values, so it finds code no test needs, not only values no test checks.
 It runs inside Vitest as ordinary `vp test` runs of your own tests, so judging uses the same setup, aliases and plugins your tests do.
 
 ## Tested on
 
-crush is built and tested on the Node version in `.node-version` and the Vite+ version in `package.json`, with Vite+'s bundled Vitest.
+Crush is built and tested on the Node version in `.node-version` and the Vite+ version in `package.json`, with Vite+'s bundled Vitest.
 
 Its ports of ESLint's code paths and StrykerJS's mutators are checked for parity against those tools over this set of projects:
 
@@ -177,7 +179,7 @@ Its ports of ESLint's code paths and StrykerJS's mutators are checked for parity
 The chart compares one whole run of crush with one of StrykerJS 10.1.1 on two projects: hono, and crush itself.
 [crush-bench](https://github.com/whaaaley/crush-bench) measured it, and its README says how each project is set up.
 
-- **crush's run** is a record followed by a judge.
+- **Crush's run** is a record followed by a judge.
 - **StrykerJS's run** is `stryker run` with its Vitest runner and per-test coverage.
 - **Each figure** is the fastest of several runs, three by default, each in a fresh process.
 - **The chart** names the date, the crush commit, the Node version and the machine it was measured on.
@@ -262,7 +264,7 @@ The version in `package.json` and `jsr.json` is a placeholder that CI replaces.
 
 ## License
 
-crush is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
+Crush is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
 
 Parts of its code and tests are translated from these projects, each under its own license:
 
