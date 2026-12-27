@@ -61,3 +61,20 @@ Commands in ( ) run in a copy of the shell, so a cd or a variable set there is g
 Write a function, or give one command its folder with env -C. A command's output read with $( ) is fine.
 Decided on 2026-12-25.
 """
+
+# A first line that is no `#!` line. An empty file has none.
+[patterns.no-shebang]
+regex = '\A(?:[^#]|#[^!]|#\z)'
+hits = ["# Sourced by the other scripts.\nset -e\n", "set -e\n", "\n#!/bin/sh\n"]
+misses = ["#!/bin/sh\nset -e\n", "#!/usr/bin/env node\n", ""]
+
+[[rule]]
+title = "A script says in its first line what runs it"
+paths = ["scripts/**/{script}", "**/scripts/**/{script}"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "no-shebang" }]
+why = """
+The two rules above read only what begins with a shell's `#!` line, so a helper without one could hold anything.
+Start it with `#!/bin/sh` or `#!/usr/bin/env bash`, also when other scripts only source it.
+Decided on 2026-12-27.
+"""
