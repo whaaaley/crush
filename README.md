@@ -174,15 +174,15 @@ Its ports of ESLint's code paths and StrykerJS's mutators are checked for parity
 
 ## Speed
 
-<img src="https://raw.githubusercontent.com/whaaaley/crush-bench/14f8a0c/results.svg" width="100%" alt="Whole run per project, crush compared with StrykerJS">
+<img src="https://raw.githubusercontent.com/whaaaley/crush-bench/e169111/results.svg" width="100%" alt="Whole run per project, crush compared with StrykerJS">
 
 The chart compares one whole run of crush with one of StrykerJS 10.1.1 on two projects: hono, and crush itself.
 [crush-bench](https://github.com/whaaaley/crush-bench) measured it, and its README says how each project is set up.
 
 - **Crush's run** is a record followed by a judge.
 - **StrykerJS's run** is `stryker run` with its Vitest runner and per-test coverage.
-- **Each figure** is the fastest of several runs, three by default, each in a fresh process.
-- **The chart** names the date, the crush commit, the Node version and the machine it was measured on.
+- **Each figure** is the fastest of three runs, each a new process timed by [hyperfine](https://github.com/sharkdp/hyperfine).
+- **The chart** names the date, crush's version and the machine's processor.
 
 The two tools try different changes, since crush removes branches as well as changing values, so the chart compares whole runs, not the cost of each change.
 
