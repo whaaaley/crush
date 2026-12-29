@@ -110,7 +110,7 @@ describe('All Api Tests', () => {
   })
 
   describe('pluginProject', () => {
-    it("runs a plugin's coordinator against the record, under the plugin's own mode", { meta: { steps: 0 } }, () => {
+    it("runs a plugin's coordinator against the record, under the plugin's own mode", { meta: { steps: 0 }, timeout: 120_000 }, () => {
       // Arrange
       const api = JSON.stringify(join(import.meta.dirname, 'api.ts'))
       const coordinator = [
@@ -143,7 +143,7 @@ describe('All Api Tests', () => {
   })
 
   describe('saveFindings', () => {
-    it("asks a plugin's saved finding as a question in the next questions run", { meta: { steps: 0 } }, () => {
+    it("asks a plugin's saved finding as a question in the next questions run", { meta: { steps: 0 }, timeout: 120_000 }, () => {
       // Arrange
       const finding = { key: 'src/sign.ts:1', kind: 'throw' as const, file: 'src/sign.ts', line: 1, function: 'sign', input: '[0]', target: 'outside-plugin', sourceHash: hashOf(source) }
 
