@@ -2,17 +2,33 @@ version = 4
 
 # The form of README.md, shared word for word with the sibling projects
 
-# One sentence may stand between the heading and the block. At least one line of the block holds a path and what it is for.
+# One sentence may stand between the heading and the block. Each line holds one path and what it is for, or a folder alone over the lines below it.
 [patterns.structure-as-block]
-regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n(?:\n|[^`\n][^\n]*\n)*?[ ]*[^`\s](?:[^\n]*?\S)?  +\S[^\n]*\n(?:\n|[^`\n][^\n]*\n)*?```'
-hits = ["## Project structure\n\n```\nsrc/    the code\n```\n", "## Project structure\n\nEach part has one folder.\n\n```\nsrc/    the code\n```\n"]
-misses = ["## Project structure\n\n- `src/`: the code\n", "## Project structure\n\n| File | What |\n", "## Project structure\n\nThe code stands in src/.\n", "## Project structure\n\n```\n```\n", "## Project structure\n\n```\nThe code stands in src/.\n```\n"]
+regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n(?:\n| *[^\s`,]+/\n)*(?: *[^\s`,]+  +\S[^\n]*\n)(?:\n| *[^\s`,]+/\n| *[^\s`,]+  +\S[^\n]*\n)*```'
+hits = ["## Project structure\n\n```\nsrc/    the code\n```\n", "## Project structure\n\nEach part has one folder.\n\n```\nsrc/\n  main.go  entry point\n\ndocs/      the pages\n```\n"]
+misses = [
+  "## Project structure\n\n- `src/`: the code\n",
+  "## Project structure\n\n| File | What |\n",
+  "## Project structure\n\nThe code stands in src/.\n",
+  "## Project structure\n\n```\n```\n",
+  "## Project structure\n\n```\nsrc/  the code\nThe tests stand beside it.\n```\n",
+  "## Project structure\n\n```\nsrc/\n  main.go\n```\n",
+  "## Project structure\n\n```\ngo.mod, go.sum  the module\n```\n",
+]
 
-# At least one line of the block holds a command and what it checks.
+# Each line holds a command and what it checks.
 [patterns.tests-as-block]
-regex = '^## Testing instructions\n\n(?:[^\s#`|*-][^\n]*\n\n)?```sh\n(?:\n|[^`\n][^\n]*\n)*?[^`#\s][^#\n]* # \S[^\n]*\n(?:\n|[^`\n][^\n]*\n)*?```'
-hits = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\n```\n"]
-misses = ["## Testing instructions\n\n- `scripts/check lint` checks the format.\n", "## Testing instructions\n\nRun each check from the root:\n\n- `scripts/check lint`\n", "## Testing instructions\n\n```\nscripts/check lint\n```\n", "## Testing instructions\n\n```sh\n```\n", "## Testing instructions\n\n```sh\n# Run the tests.\n```\n"]
+regex = '^## Testing instructions\n\n(?:[^\s#`|*-][^\n]*\n\n)?```sh\n\n*(?:[^`#\s][^#\n]* # \S[^\n]*\n\n*)+```'
+hits = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\nscripts/check test  # the tests\n```\n"]
+misses = [
+  "## Testing instructions\n\n- `scripts/check lint` checks the format.\n",
+  "## Testing instructions\n\nRun each check from the root:\n\n- `scripts/check lint`\n",
+  "## Testing instructions\n\n```\nscripts/check lint  # the format\n```\n",
+  "## Testing instructions\n\n```sh\n```\n",
+  "## Testing instructions\n\n```sh\n# Run the tests.\n```\n",
+  "## Testing instructions\n\n```sh\ngo test ./...  # the tests\ngo vet ./...\n```\n",
+  "## Testing instructions\n\n```sh\ngo test ./...  # the tests\ngo vet ./... #\n```\n",
+]
 
 [patterns.list-in-their-place]
 regex = '^## (?:Project structure|Testing instructions)\n(?:\n|[^#\n][^\n]*\n|#[^# \n][^\n]*\n|###[^\n]*\n)*?[ \t]*(?:[-*+] |\d+\. |\|)'
@@ -25,16 +41,6 @@ regex = '^## (?:Project structure|Testing instructions)\n\n(?:[^\s#`|*-][^\n]*\n
 hits = ["## Project structure\n\n```\nsrc/  the code\nlib/  this line goes on and on, until it is far longer than what a reader sees of it without a scroll bar\n```\n"]
 misses = ["## Project structure\n\n```\nsrc/  the code\n```\n\nThis sentence stands below the block, so it may go on and on, far longer than a line in the block may be.\n"]
 
-[patterns.path-without-meaning]
-regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n(?:\n|[^`\n][^\n]*\n)*?[ ]*[^`\s][^\s]*[^/\s]\n'
-hits = ["## Project structure\n\n```\nsrc/\n  main.go\n```\n"]
-misses = ["## Project structure\n\n```\nsrc/\n  main.go  entry point\n```\n"]
-
-[patterns.command-without-comment]
-regex = '^## Testing instructions\n\n(?:[^\s#`|*-][^\n]*\n\n)?```sh\n(?:\n|[^`\n][^\n]*\n)*?[^`#\n][^#\n]*\n'
-hits = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\nscripts/check test\n```\n"]
-misses = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\n```\n\nMore on it.\n"]
-
 [[rule]]
 title = "The README shows its structure and its tests as code blocks"
 paths = ["README.md"]
@@ -44,8 +50,6 @@ claims = [
   { op = "matches", pattern = "tests-as-block" },
   { op = "not matches", pattern = "list-in-their-place" },
   { op = "not matches", pattern = "line-that-scrolls" },
-  { op = "not matches", pattern = "path-without-meaning" },
-  { op = "not matches", pattern = "command-without-comment" },
 ]
 why = """
 A reader looks both up by eye, a path or a command first and then what it is for, and a list with sentences hides both.
