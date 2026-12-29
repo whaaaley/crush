@@ -1,0 +1,54 @@
+version = 4
+
+# The form of README.md, shared word for word with the sibling projects
+
+# One sentence may stand between the heading and the block.
+[patterns.structure-as-block]
+regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n'
+hits = ["## Project structure\n\n```\nsrc/    the code\n```\n", "## Project structure\n\nEach part has one folder.\n\n```\nsrc/    the code\n```\n"]
+misses = ["## Project structure\n\n- `src/`: the code\n", "## Project structure\n\n| File | What |\n", "## Project structure\n\nThe code stands in src/.\n"]
+
+[patterns.tests-as-block]
+regex = '^## Testing instructions\n\n(?:[^\s#`|*-][^\n]*\n\n)?```sh\n'
+hits = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\n```\n"]
+misses = ["## Testing instructions\n\n- `scripts/check lint` checks the format.\n", "## Testing instructions\n\nRun each check from the root:\n\n- `scripts/check lint`\n", "## Testing instructions\n\n```\nscripts/check lint\n```\n"]
+
+[patterns.list-in-their-place]
+regex = '^## (?:Project structure|Testing instructions)\n(?:\n|[^#\n][^\n]*\n|#[^# \n][^\n]*\n|###[^\n]*\n)*?[ \t]*(?:[-*+] |\d+\. |\|)'
+hits = ["## Project structure\n\n```\nsrc/  the code\n```\n\n- `src/` is the code.\n", "## Testing instructions\n\n1. Run it.\n", "## Project structure\n\n| a | b |\n"]
+misses = ["## Project structure\n\n```\nsrc/  the code\n```\n\nMore on it.\n\n## Usage\n\n- a list\n"]
+
+# A line of a block holds 98 letters on GitHub's page before it scrolls, and a little less in some fonts.
+[patterns.line-that-scrolls]
+regex = '^## (?:Project structure|Testing instructions)\n\n(?:[^\s#`|*-][^\n]*\n\n)?```(?:sh)?\n(?:\n|[^`\n][^\n]*\n)*?[^`\n][^\n]{96,}\n'
+hits = ["## Project structure\n\n```\nsrc/  the code\nlib/  this line goes on and on, until it is far longer than what a reader sees of it without a scroll bar\n```\n"]
+misses = ["## Project structure\n\n```\nsrc/  the code\n```\n\nThis sentence stands below the block, so it may go on and on, far longer than a line in the block may be.\n"]
+
+[patterns.path-without-meaning]
+regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n(?:\n|[^`\n][^\n]*\n)*?[ ]*[^`\s][^\s]*[^/\s]\n'
+hits = ["## Project structure\n\n```\nsrc/\n  main.go\n```\n"]
+misses = ["## Project structure\n\n```\nsrc/\n  main.go  entry point\n```\n"]
+
+[patterns.command-without-comment]
+regex = '^## Testing instructions\n\n(?:[^\s#`|*-][^\n]*\n\n)?```sh\n(?:\n|[^`\n][^\n]*\n)*?[^`#\n][^#\n]*\n'
+hits = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\nscripts/check test\n```\n"]
+misses = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\n```\n\nMore on it.\n"]
+
+[[rule]]
+title = "The README shows its structure and its tests as code blocks"
+paths = ["README.md"]
+kind = "file"
+claims = [
+  { op = "matches", pattern = "structure-as-block" },
+  { op = "matches", pattern = "tests-as-block" },
+  { op = "not matches", pattern = "list-in-their-place" },
+  { op = "not matches", pattern = "line-that-scrolls" },
+  { op = "not matches", pattern = "path-without-meaning" },
+  { op = "not matches", pattern = "command-without-comment" },
+]
+why = """
+A reader looks both up by eye, a path or a command first and then what it is for, and a list with sentences hides both.
+Project structure is a block with one path a line and what it holds in one column behind it. A folder that only holds the lines below it needs no words. Testing instructions are an sh block with one command a line and what it checks behind a # in one column.
+A line has at most 96 letters, or a reader has to scroll. What needs more words stands in a sentence below the block, or in docs/.
+Decided on 2026-12-29.
+"""
