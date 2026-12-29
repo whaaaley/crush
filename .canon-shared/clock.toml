@@ -58,7 +58,7 @@ misses = ["const day = z.coerce.number()"]
 
 # The tree can't be asked for a type by itself, so this one reads the text: Date after a sign or a word that wants a type, also on the next line, with what may follow a type behind it. It steps over comments and over a text in quotes that stand before it on the line.
 [patterns.date-type]
-regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:[:<|&(,=\[?]|=>|\b(?:as|is|extends|satisfies|keyof|readonly|typeof|instanceof))(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\(?(?:(?:globalThis|window|self)\.)?Date(?:[ \t]*(?:[|&>;,)\]}={\[]|/[/*]|$)|[ \t]+(?:extends\b|[?:]))'
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:[:<|&(,=\[?]|=>|\b(?:as|is|extends|satisfies|keyof|readonly|typeof|instanceof))(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\(?(?:(?:globalThis|window|self)\.)?Date(?:[ \t]*(?:[|&>;,)\]}={\[]|/[/*]|$)|[ \t]+(?:extends\b|[?:])|\?[ \t]*(?:[,\]]|$))'
 hits = [
   "type Row = { createdAt: Date }\n",
   "type Timestamp = Date\n",
@@ -79,6 +79,8 @@ hits = [
   "const row = { kind: 'a', at: null as Date | null }\n",
   "const cutoff = (): Date => {\n",
   "const days: Date[] = []\n",
+  "type Row = [Date?]\n",
+  "type Row = [string, Date?, number?]\n",
   "const read = (): Promise<Date> => {\n",
 ]
 misses = [
@@ -103,6 +105,15 @@ hits = [
 ]
 misses = ["const { Temporal } = globalThis\n", "// const { Date } = globalThis\n", "const { Date: day } = headings\n"]
 
+# A page written as a text runs its script in a browser all the same.
+[patterns.date-script]
+regex = '<script\b(?:[^<]|<[^/])*?\b(?:new\s+Date\b|Date\.(?:now|parse|UTC)\b|Date\(\))'
+hits = [
+  "const page = '<script>setInterval(() => show(Date.now()), 200)</script>'\n",
+  "const page = `<script type=module>\n  const at = new Date()\n</script>`\n",
+]
+misses = ["const page = '<script>start()</script><p>new Date()</p>'\n", "const page = '<p>The day</p>'\n"]
+
 # Cloudflare gives a Worker Temporal from this date on.
 [patterns.runtime-without-temporal]
 regex = 'compatibilityDate["\x27]?\s*[:=]\s*["\x27`](?:20[01]\d|202[0-5]|2026-(?:0\d|1[01]))'
@@ -111,7 +122,7 @@ misses = ["compatibilityDate: '2026-12-10',\n", "compatibilityDate: '2027-01-02'
 
 [[rule]]
 title = "Temporal is the only clock"
-paths = ["**/*.ts", "**/*.tsx", "**/*.mts"]
+paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]
 kind = "file"
 claims = [
   { op = "not matches", pattern = "date-name" },
@@ -124,6 +135,7 @@ claims = [
   { op = "not matches", pattern = "date-schema-coerce-tsx" },
   { op = "not matches", pattern = "date-type" },
   { op = "not matches", pattern = "date-global" },
+  { op = "not matches", pattern = "date-script" },
 ]
 why = """
 A Date can be changed by whoever holds it, counts months from zero, and hides which time zone it means.
@@ -134,7 +146,7 @@ Decided on 2026-12-27.
 
 [[rule]]
 title = "A Worker runs on a date that has Temporal"
-paths = ["**/*.ts"]
+paths = ["**/*.ts", "**/*.mts", "**/*.cts"]
 kind = "file"
 claims = [{ op = "not matches", pattern = "runtime-without-temporal" }]
 why = """
