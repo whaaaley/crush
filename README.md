@@ -133,7 +133,7 @@ A run goes through these stages, each in its own folder under `src/`:
 
 ## Install
 
-You need Node, Vite+ (`vp`), and a project under git whose tests run in Vitest.
+You need Node 26 or newer, Vite+ (`vp`), and a project under git whose tests run in Vitest.
 
 Install crush from npm or JSR as a dev dependency:
 
