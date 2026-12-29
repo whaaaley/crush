@@ -1,0 +1,84 @@
+version = 4
+
+# Temporal is the only clock, shared word for word with the sibling projects
+
+# Making a Date, and what the class itself offers. A name such as startDate, and the word in a text, hold no Date.
+[patterns.date-made]
+regex = '\bnew Date\b|(?:^|[^\w.$\x27"`])Date\.(?:now|parse|UTC|prototype)\b'
+hits = [
+  "const at = new Date()\n",
+  "const at = new Date(0)\n",
+  "const started = Date.now()\n",
+  "const clock = { now: Date.now }\n",
+  "const at = -Date.UTC(2026, 0, 2)\n",
+  "ageOf(Date.parse(at))\n",
+]
+misses = [
+  "const at = Temporal.Now.instant()\n",
+  "startDate.value = today\n",
+  "chosenDate.now = true\n",
+  "vi.useFakeTimers({ toFake: ['Date'] })\n",
+  "<ShowcasePage title='Date Picker: Variants'>\n",
+  "newDate(day)\n",
+]
+
+# The type, after a colon, a bracket, a comma, a bar or a word that wants one. What follows tells it from a text such as "Kind: Date Picker".
+[patterns.date-type]
+regex = '(?:[:<|&(,]|=>|\bas|\btypeof|\binstanceof|\bextends)[ \t]*\(?Date(?:\[\])?[ \t]*(?:[|&>;,)\]}=]|\{|\n|$)'
+hits = [
+  "type Row = { createdAt: Date }\n",
+  "const toInstant = (at: Date): Temporal.Instant => {\n",
+  "since: Date | null\n",
+  "let at: string | Date\n",
+  "createdAt: sql<Date>`now`,\n",
+  "const cutoff = (): Date => {\n",
+  "if (value instanceof Date) return\n",
+  "const days: Date[] = []\n",
+  "const read = (): Promise<Date> => {\n",
+  "  timestamp: Date\n",
+]
+misses = [
+  "type Row = { createdAt: Temporal.Instant }\n",
+  "{ key: 'date', label: 'Date', collapse: true },\n",
+  "description: Date and time\n",
+  "const day: DateParts = today\n",
+  "title: 'Kind: Date Picker',\n",
+]
+
+[patterns.date-schema]
+regex = '\bz\.(?:coerce\.)?date\('
+hits = ["createdAt: z.date(),\n", "since: z.coerce.date(),\n"]
+misses = ["createdAt: zTemporalInstant,\n", "z.iso.date()\n"]
+
+# Cloudflare gives a Worker Temporal from this date on.
+[patterns.runtime-without-temporal]
+regex = 'compatibilityDate:\s*["\x27`](?:20[01]\d|202[0-5]|2026-(?:0\d|1[01]))'
+hits = ["compatibilityDate: '2026-10-01',\n", "compatibilityDate: \"2025-12-10\",\n"]
+misses = ["compatibilityDate: '2026-12-10',\n", "compatibilityDate: '2027-01-02',\n"]
+
+[[rule]]
+title = "Temporal is the only clock"
+paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.vue", "!**/temporal.ts", "!**/temporal.test.ts"]
+kind = "file"
+claims = [
+  { op = "not matches", pattern = "date-made" },
+  { op = "not matches", pattern = "date-type" },
+  { op = "not matches", pattern = "date-schema" },
+]
+why = """
+A Date can be changed by whoever holds it, counts months from zero, and hides which time zone it means.
+Take Temporal.Now.instant() for the time now, .epochMilliseconds for a number, Temporal.Instant.from(text) for a text, and zTemporalInstant in a schema.
+A Drizzle table still gives and takes a Date. The query turns it with dateToInstant and instantToDate from temporal.ts, so nothing behind it ever sees one.
+Decided on 2026-12-27.
+"""
+
+[[rule]]
+title = "A Worker runs on a date that has Temporal"
+paths = ["**/cloudflare.config.ts"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "runtime-without-temporal" }]
+why = """
+Workers have Temporal themselves from the compatibility date 2026-12-01 on, so none needs temporal-polyfill, which costs start-up time.
+Read Cloudflare's list of what else changes between the two dates, raise the date, take the polyfill out, and run the tests.
+Decided on 2026-12-28.
+"""

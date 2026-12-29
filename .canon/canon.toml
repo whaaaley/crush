@@ -1,6 +1,20 @@
 version = 4
 gitignore = true
 ignore = [".git/**"]
-uses = [".canon-shared/docs.toml", ".canon-shared/shell.toml", ".canon-shared/tests.toml", ".canon-shared/workflow.toml"]
+uses = [".canon-shared/docs.toml", ".canon-shared/shell.toml", ".canon-shared/tests.toml", ".canon-shared/workflow.toml", ".canon-shared/clock.toml"]
 
 [keys]
+
+[[skip]]
+rule = "Temporal is the only clock"
+paths = ["src/capture/capture.operations.test.ts", "src/capture/capture.operations.ts"]
+why = """
+Crush records what other people's functions take and give, and a Date is one such value.
+"""
+
+[[skip]]
+rule = "Temporal is the only clock"
+paths = ["src/record/edges/record.db.ts"]
+why = """
+These files held a Date before the rule came on 2026-12-29. A file leaves the list once it uses Temporal.
+"""
