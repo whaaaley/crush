@@ -15,6 +15,108 @@ Each question has an id that stays the same across unrelated edits, so an answer
 Crush runs as a Vite plugin and a set of Vitest projects in your own `vite.config.ts`, so its commands are ordinary `vp test` runs of your own tests; [Install](#install) has the setup and [Usage](#usage) the commands, with what each of them prints.
 Separate docs cover [the entries a project declares](docs/entries.md), [the stresses a report counts](docs/stresses.md) and [parity with ESLint and StrykerJS](docs/parity.md), and [SKILL.md](SKILL.md) covers answering a report.
 
+## Quick start
+
+You need Node 26 or newer and git; the rest comes with the install.
+This starts from an empty folder and ends at crush's first question.
+
+1. Make a project:
+
+   ```sh
+   mkdir crush-quick-start
+   cd crush-quick-start
+   git init
+   mkdir src
+   ```
+
+2. Save this as `package.json`:
+
+   ```json
+   {
+     "type": "module",
+     "scripts": {
+       "record": "vp test --run --mode record --project record --reporter @whaaaley/crush/reporter",
+       "judge": "vp test --run --mode judge --project judge --reporter @whaaaley/crush/reporter",
+       "questions": "vp test --run --mode questions --project questions --reporter default --reporter @whaaaley/crush/hints"
+     }
+   }
+   ```
+
+3. Install crush, with the Vite+ it runs on:
+
+   ```sh
+   npm install --save-dev vite-plus @whaaaley/crush
+   ```
+
+4. Save this as `vite.config.ts`:
+
+   ```ts
+   import { judgeProject, questionsProject, recordProject } from '@whaaaley/crush'
+   import { defineConfig } from 'vite-plus'
+
+   const include = ['src/**/*.test.ts']
+   const options = { root: import.meta.dirname, include, entries: ['src/index.ts'], steps: false }
+
+   export default defineConfig(({ mode }) => {
+     if (mode === 'record') return { test: { projects: [recordProject(options)] } }
+     if (mode === 'judge') return { test: { projects: [judgeProject(options)] } }
+     if (mode === 'questions') return { test: { projects: [questionsProject(options)] } }
+     return { test: { include } }
+   })
+   ```
+
+5. Save this function as `src/index.ts`:
+
+   ```ts
+   export const shipping = (total: number): number => {
+     if (total >= 50) return 0
+     return 5
+   }
+   ```
+
+6. Save its test, which never tries a large order, as `src/index.test.ts`:
+
+   ```ts
+   import { expect, test } from 'vite-plus/test'
+   import { shipping } from './index.ts'
+
+   test('charges for a small order', () => {
+     expect(shipping(20)).toBe(5)
+   })
+   ```
+
+7. Run crush:
+
+   ```sh
+   npx vp run record
+   npx vp run judge
+   npx vp run questions
+   ```
+
+The last command fails, since questions are open, and among its output are these two, each also with a `basis:` line left out here:
+
+```
+↳ 1. src/index.ts:2  Can any input tell `50` from `(51)` in `shipping`?
+id: tell|src/index.ts|shipping|0|50
+yes: add that input
+no: use `(51)`
+↳ 2. src/index.ts:2  Can any input make `total >= 50` true in `shipping`?
+id: side|src/index.ts|shipping|1|total >= 50
+yes: add that input
+no: remove what runs when it is true
+```
+
+An order of exactly 50 answers both, so add this test to the end of `src/index.test.ts`:
+
+```ts
+test('ships an order of 50 for free', () => {
+  expect(shipping(50)).toBe(0)
+})
+```
+
+Run the three commands of step 7 again, and no question is open.
+Where crush's own output names a command such as `vp run judge`, put `npx` before it unless Vite+ is installed globally.
+
 ## Background
 
 Crush runs on Node and Vitest through Vite+.
