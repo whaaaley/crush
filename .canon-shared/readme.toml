@@ -2,16 +2,17 @@ version = 4
 
 # The form of README.md, shared word for word with the sibling projects
 
-# One sentence may stand between the heading and the block.
+# One sentence may stand between the heading and the block. At least one line of the block holds a path and what it is for.
 [patterns.structure-as-block]
-regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n'
+regex = '^## Project structure\n\n(?:[^\s#`|*-][^\n]*\n\n)?```\n(?:\n|[^`\n][^\n]*\n)*?[ ]*[^`\s](?:[^\n]*?\S)?  +\S[^\n]*\n(?:\n|[^`\n][^\n]*\n)*?```'
 hits = ["## Project structure\n\n```\nsrc/    the code\n```\n", "## Project structure\n\nEach part has one folder.\n\n```\nsrc/    the code\n```\n"]
-misses = ["## Project structure\n\n- `src/`: the code\n", "## Project structure\n\n| File | What |\n", "## Project structure\n\nThe code stands in src/.\n"]
+misses = ["## Project structure\n\n- `src/`: the code\n", "## Project structure\n\n| File | What |\n", "## Project structure\n\nThe code stands in src/.\n", "## Project structure\n\n```\n```\n", "## Project structure\n\n```\nThe code stands in src/.\n```\n"]
 
+# At least one line of the block holds a command and what it checks.
 [patterns.tests-as-block]
-regex = '^## Testing instructions\n\n(?:[^\s#`|*-][^\n]*\n\n)?```sh\n'
+regex = '^## Testing instructions\n\n(?:[^\s#`|*-][^\n]*\n\n)?```sh\n(?:\n|[^`\n][^\n]*\n)*?[^`#\s][^#\n]* # \S[^\n]*\n(?:\n|[^`\n][^\n]*\n)*?```'
 hits = ["## Testing instructions\n\n```sh\nscripts/check lint  # the format\n```\n"]
-misses = ["## Testing instructions\n\n- `scripts/check lint` checks the format.\n", "## Testing instructions\n\nRun each check from the root:\n\n- `scripts/check lint`\n", "## Testing instructions\n\n```\nscripts/check lint\n```\n"]
+misses = ["## Testing instructions\n\n- `scripts/check lint` checks the format.\n", "## Testing instructions\n\nRun each check from the root:\n\n- `scripts/check lint`\n", "## Testing instructions\n\n```\nscripts/check lint\n```\n", "## Testing instructions\n\n```sh\n```\n", "## Testing instructions\n\n```sh\n# Run the tests.\n```\n"]
 
 [patterns.list-in-their-place]
 regex = '^## (?:Project structure|Testing instructions)\n(?:\n|[^#\n][^\n]*\n|#[^# \n][^\n]*\n|###[^\n]*\n)*?[ \t]*(?:[-*+] |\d+\. |\|)'
