@@ -105,14 +105,33 @@ hits = [
 ]
 misses = ["const { Temporal } = globalThis\n", "// const { Date } = globalThis\n", "const { Date: day } = headings\n"]
 
-# A page written as a text runs its script in a browser all the same.
+# A page written as a text runs its script in a browser all the same. Only </script ends it. Quoted texts and comments in it are stepped over, and a script tag that holds data is none.
 [patterns.date-script]
-regex = '<script\b(?:[^<]|<[^/])*?\b(?:new\s+Date\b|Date\.(?:now|parse|UTC)\b|Date\(\))'
+regex = '<(?i:script)(?:\s+(?:[^\s>tT]|[tT](?:[^\s>yY]|[yY](?:[^\s>pP]|[pP](?:[^\s>eE]|[eE][^\s>=]))))[^\s>]*)*(?:\s+(?i:type)\s*=\s*\\?["\x27]?(?i:module|(?:text|application)/(?:java|ecma)script|text/babel)\b[^>]*)?\s*>(?:[^<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`|//[^\n]*\n|/\*(?:[^*]|\*+[^*/])*\*+/|/(?:[^*<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|<(?:[^/"\x27`\\]|"(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|</[^sS"\x27`]|</[sS][^cC"\x27`])*?\bDate\b(?s:.*?)</(?i:script)'
 hits = [
   "const page = '<script>setInterval(() => show(Date.now()), 200)</script>'\n",
   "const page = `<script type=module>\n  const at = new Date()\n</script>`\n",
+  "const page = '<script defer type=\"text/javascript\">const Clock = window.Date</script>'\n",
+  "const page = '<script>document.body.innerHTML = \"<p>Now</p>\"; show(Date.now())</script>'\n",
+  "const page = '<script>show(\\'at\\'); show(Date.now())</script>'\n",
+  "const page = [\n  '<script>',\n  'show(Date.now())',\n  '</script>',\n]\n",
+  "const page = `<script>\n  // it's the time\n  show(1 < 2, a / 2, Date.now())\n</script>`\n",
+  "const page = '<script>show(`at ${Date.now()}`)</script>'\n",
+  "const page = '<script>' +\n  'const at = 1 / 2; show(at, Date.now())' +\n  '</script>'\n",
+  "const page = '<script data-type=\"a\" async>show(Date.now())</script>'\n",
 ]
-misses = ["const page = '<script>start()</script><p>new Date()</p>'\n", "const page = '<p>The day</p>'\n"]
+misses = [
+  "const page = '<scripture>Date</scripture>'\n",
+  "const page = '<script>start()</script><p>new Date()</p>'\n",
+  "const page = '<p>The day</p>'\n",
+  "const page = '<script>show(\"Use Date.now()\")</script>'\n",
+  "const page = '<script>show(\\'Use Date.now()\\')</script>'\n",
+  "const page = '<script type=\"application/json\">{\"example\":\"new Date()\"}</script>'\n",
+  "const page = '<script type=\"application/ld+json\">{ day: Date }</script>'\n",
+  "const page = `<script>\n  // not Date.now()\n  /* nor new Date() */\n  start()\n</script>`\n",
+  "const payloads = ['<script>', \"it's a Date\"]\n",
+  "const page = '<script>show(new Intl.DateTimeFormat())</script>'\n",
+]
 
 # Cloudflare gives a Worker Temporal from this date on.
 [patterns.runtime-without-temporal]
