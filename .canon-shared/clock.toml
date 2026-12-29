@@ -33,26 +33,26 @@ misses = ["const at = clock.now()", "const label = 'globalThis.Date'"]
 # A schema that gives a Date.
 [patterns.date-schema]
 language = "typescript"
-code = "z.date"
+code = "z.date($$$)"
 hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
 misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
 
 [patterns.date-schema-tsx]
 language = "tsx"
-code = "z.date"
+code = "z.date($$$)"
 hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
 misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
 
 # The same from a text or a number.
 [patterns.date-schema-coerce]
 language = "typescript"
-code = "z.coerce.date"
+code = "z.coerce.date($$$)"
 hits = ["const day = z.coerce\n  .date()"]
 misses = ["const day = z.coerce.number()"]
 
 [patterns.date-schema-coerce-tsx]
 language = "tsx"
-code = "z.coerce.date"
+code = "z.coerce.date($$$)"
 hits = ["const day = z.coerce\n  .date()"]
 misses = ["const day = z.coerce.number()"]
 
@@ -111,7 +111,7 @@ misses = ["const { Temporal } = globalThis\n", "// const { Date } = globalThis\n
 
 # With one name for Zod in every file, the tree finds each schema that gives a Date. Under a second name it would miss them.
 [patterns.zod-renamed]
-regex = '^[ \t]*(?:import|export)\s+(?:\w+\s*,\s*)?\{[^{}]*\b(?:date|coerce|default|z\s+as\s+(?:[^z\s{*,]\w*|z\w+))\b[^{}]*\}\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*import\s+(?:\w+\s*,\s*)?(?:\*\s*as\s+)?(?:[^z\s{*,]\w*|z\w+)(?:\s*,\s*(?:\{[^{}]*\}|\*\s*as\s+\w+))?\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*export\s+\*[^\x27"]*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\b(?:const|let|var)\s+\w+\s*(?::[^=\n]*)?=\s*(?:z|\(\s*z\s*\))(?:\s*(?:\?\.|\.)\s*coerce)?(?:[ \t]*(?:[;,)]|/[/*]|\n\s*[^\s.\[?]|\n?\z)|\s+as\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\b(?:import|require)\(\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]'
+regex = '^[ \t]*(?:import|export)\s+(?:\w+\s*,\s*)?\{[^{}]*\b(?:date|coerce|default|z\s+as\s+(?:[^z\s{*,]\w*|z\w+))\b[^{}]*\}\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*import\s+(?:\w+\s*,\s*)?(?:\*\s*as\s+)?(?:[^z\s{*,]\w*|z\w+)(?:\s*,\s*(?:\{[^{}]*\}|\*\s*as\s+\w+))?\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*export\s+\*[^\x27"]*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*import\s[^\x27"]*\bz\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\b(?:const|let|var)\s+\w+\s*(?::[^=\n]*)?=\s*(?:z|\(\s*z\s*\))(?:\s*(?:\?\.|\.)\s*coerce)?(?:[ \t]*(?:[;,)]|/[/*]|\n\s*[^\s.\[?]|\n?\z)|\s+as\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\b(?:import|require)\(\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]'
 hits = [
   "import { date } from 'zod'\n",
   "import {\n  date as day,\n  z,\n} from 'zod/v4'\n",
@@ -121,7 +121,7 @@ hits = [
   "import zod from 'zod'\n",
   "import { default as schema } from 'zod'\n",
   "export * from 'zod'\n",
-  "const schema = z\n",
+  "import { z } from 'zod'\nconst schema = z\n",
   "const { z: s } = await import('zod')\n",
 ]
 misses = [
@@ -130,21 +130,22 @@ misses = [
   "import { z, ZodError } from 'zod'\n",
   "import type { ZodType as Kind } from 'zod'\n",
   "// import { date } from 'zod'\n",
+  "function at(x: number, z: number) {\n  const depth = z\n  return depth + x\n}\n",
   "import { date } from './day.ts'\nimport { z } from 'zod'\n",
 ]
 
 # The schemas that give a Date, in the few ways the tree can't be asked for.
 [patterns.date-schema-other]
-regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{(?:[^{}]|\{[^{}]*\})*\b(?:date|coerce)\b(?:[^{}]|\{[^{}]*\}|\})*\}\s*=\s*(?:\bz|\(\s*z\s*\))(?:\s*\.\s*coerce)?(?:[ \t]*(?:[;,)]|/[/*]|\n\s*[^\s.\[?]|\n?\z)|\s+as\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))(?:\s*(?:\?\.|\.)\s*coerce|\s*\[\s*[\x27"`]coerce[\x27"`]\s*\])?\s*(?:\?\.\s*date\b|(?:\?\.\s*)?\[\s*[\x27"`]date[\x27"`])|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\(\s*z\s*\)\s*\.\s*(?:coerce\s*\.\s*)?date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))\s*(?:\?\.\s*coerce|(?:\?\.\s*)?\[\s*[\x27"`]coerce[\x27"`]\s*\])\s*\.\s*date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bZodDate\b'
+regex = '^[ \t]*import\s[^\x27"]*\bz\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{(?:[^{}]|\{[^{}]*\})*\b(?:date|coerce)\b(?:[^{}]|\{[^{}]*\}|\})*\}\s*=\s*(?:\bz|\(\s*z\s*\))(?:\s*\.\s*coerce)?(?:[ \t]*(?:[;,)]|/[/*]|\n\s*[^\s.\[?]|\n?\z)|\s+as\b)|^[ \t]*import\s[^\x27"]*\bz\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))(?:\s*(?:\?\.|\.)\s*coerce|\s*\[\s*[\x27"`]coerce[\x27"`]\s*\])?\s*(?:\?\.\s*date\b|(?:\?\.\s*)?\[\s*[\x27"`]date[\x27"`])|^[ \t]*import\s[^\x27"]*\bz\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\(\s*z\s*\)\s*\.\s*(?:coerce\s*\.\s*)?date\b|^[ \t]*import\s[^\x27"]*\bz\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))\s*(?:\?\.\s*coerce|(?:\?\.\s*)?\[\s*[\x27"`]coerce[\x27"`]\s*\])\s*\.\s*date\b|^[ \t]*import\s[^\x27"]*\bz\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:^|[^.\w])z\s*\.\s*(?:coerce\s*\.\s*)?date\b(?:[ \t]*(?:[;,)\]}|]|/[/*]|\n?\z|\n\s*[^\s(])|\s+as\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bZodDate\b'
 hits = [
-  "const { date } = z\n",
-  "const { coerce } = z\n",
-  "const { coerce: { date } } = z\n",
-  "const day = z['date']()\n",
-  "const day = z?.date()\n",
+  "import { z } from 'zod'\nconst { date } = z\n",
+  "import { z } from 'zod'\nconst { coerce } = z\n",
+  "import { z } from 'zod'\nconst { coerce: { date } } = z\n",
+  "import { z } from 'zod'\nconst day = z['date']()\n",
+  "import { z } from 'zod'\nconst day = z?.date()\n",
   "type Day = z.ZodDate\n",
 ]
-misses = ["const { date } = z.iso\n", "const { date } = row\n", "const label = 'use z[date]'\n"]
+misses = ["import { z } from 'zod'\nconst { date } = z.iso\n", "const { date } = row\n", "const days = rows.map((z) => z.date)\n", "const { date } = z\n", "const label = 'use z[date]'\n"]
 
 # A page written as a text runs its script in a browser all the same. Only </script ends it, and an attribute such as onclick is a script too. Quoted texts and comments in it are stepped over, and a script tag that holds data is none.
 [patterns.date-script]
