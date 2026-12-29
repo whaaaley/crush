@@ -109,31 +109,42 @@ hits = [
 ]
 misses = ["const { Temporal } = globalThis\n", "// const { Date } = globalThis\n", "const { Date: day } = headings\n"]
 
-# The same schemas where Zod's parts come without its name z, which the tree can't follow.
-[patterns.date-schema-renamed]
-regex = '^[ \t]*(?:import|export)\s+(?:\w+\s*,\s*)?\{[^{}]*\bdate\b[^{}]*\}\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*import\s[^\x27"]*\bcoerce\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)(?:^|[^.\w])coerce\s*\.\s*date\(|^[ \t]*import\s+(?:type\s+)?(?:\*\s*as\s+(?:[^z\s]\w*|z\w+)|[^z\s{*]\w*|z\w+|\{[^{}]*\bz\s+as\s+\w+[^{}]*\})\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)(?:^|[^.\w])\w+\s*\.\s*(?:coerce\s*\.\s*)?date\(|^[ \t]*(?:const|let|var)\s*\{[^{}]*\bz\s*:\s*\w+[^{}]*\}\s*=\s*await\s+import\(\s*[\x27"]zod[^)]*\)(?s:.*)(?:^|[^.\w])\w+\s*\.\s*(?:coerce\s*\.\s*)?date\(|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bimport\(\s*[\x27"]zod[^)]*\)\s*\)\s*\.\s*(?:z\s*\.\s*)?(?:coerce\s*\.\s*)?date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{(?:[^{}]|\{[^{}]*\})*\bdate\b(?:[^{}]|\{[^{}]*\}|\})*\}\s*=\s*z(?:\s*\.\s*coerce)?\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))(?:\s*(?:\?\.|\.)\s*coerce|\s*\[\s*[\x27"]coerce[\x27"]\s*\])?\s*(?:\?\.\s*date\b|(?:\?\.\s*)?\[\s*[\x27"`]date[\x27"`])|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\(\s*z\s*\)\s*\.\s*(?:coerce\s*\.\s*)?date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bZodDate\b'
+# With one name for Zod in every file, the tree finds each schema that gives a Date. Under a second name it would miss them.
+[patterns.zod-renamed]
+regex = '^[ \t]*(?:import|export)\s+(?:\w+\s*,\s*)?\{[^{}]*\b(?:date|coerce|z\s+as\s+(?:[^z\s{*,]\w*|z\w+))\b[^{}]*\}\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*import\s+(?:\w+\s*,\s*)?(?:\*\s*as\s+)?(?:[^z\s{*,]\w*|z\w+)(?:\s*,\s*(?:\{[^{}]*\}|\*\s*as\s+\w+))?\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bimport\(\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]'
 hits = [
   "import { date } from 'zod'\n",
   "import {\n  date as day,\n  z,\n} from 'zod/v4'\n",
-  "import { coerce } from 'zod'\nconst day = coerce.date()\n",
-  "import * as zod from 'zod'\nconst day = zod.date()\n",
-  "import { z as s } from 'zod'\nconst day = s.coerce.date()\n",
-  "const { date } = z\n",
-  "const day = z['date']()\n",
-  "const day = z?.date()\n",
-  "type Day = z.ZodDate\n",
+  "import { coerce as convert } from 'zod'\n",
+  "import { z as s } from 'zod'\n",
+  "import * as zod from 'zod'\n",
+  "import zod from 'zod'\n",
+  "const { z: s } = await import('zod')\n",
 ]
 misses = [
-  "import { z } from 'zod'\nconst day = z.iso.date()\n",
-  "import * as zod from 'zod'\nconst day = zod.iso.date()\n",
-  "import { coerce } from 'zod'\nconst count = coerce.number()\n",
+  "import { z } from 'zod'\n",
+  "import * as z from 'zod'\n",
+  "import { z, ZodError } from 'zod'\n",
+  "import type { ZodType as Kind } from 'zod'\n",
   "// import { date } from 'zod'\n",
   "import { date } from './day.ts'\nimport { z } from 'zod'\n",
 ]
 
+# The schemas that give a Date, in the few ways the tree can't be asked for.
+[patterns.date-schema-other]
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{(?:[^{}]|\{[^{}]*\})*\bdate\b(?:[^{}]|\{[^{}]*\}|\})*\}\s*=\s*(?:\bz|\(\s*z\s*\))(?:\s*\.\s*coerce)?(?:[ \t]*(?:[;,)]|/[/*]|\n\s*[^\s.\[?]|\n?\z)|\s+as\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))(?:\s*(?:\?\.|\.)\s*coerce|\s*\[\s*[\x27"`]coerce[\x27"`]\s*\])?\s*(?:\?\.\s*date\b|(?:\?\.\s*)?\[\s*[\x27"`]date[\x27"`])|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\(\s*z\s*\)\s*\.\s*(?:coerce\s*\.\s*)?date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))\s*(?:\?\.\s*coerce|(?:\?\.\s*)?\[\s*[\x27"`]coerce[\x27"`]\s*\])\s*\.\s*date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bZodDate\b'
+hits = [
+  "const { date } = z\n",
+  "const { coerce: { date } } = z\n",
+  "const day = z['date']()\n",
+  "const day = z?.date()\n",
+  "type Day = z.ZodDate\n",
+]
+misses = ["const { date } = z.iso\n", "const { date } = row\n", "const label = 'use z[date]'\n"]
+
 # A page written as a text runs its script in a browser all the same. Only </script ends it, and an attribute such as onclick is a script too. Quoted texts and comments in it are stepped over, and a script tag that holds data is none.
 [patterns.date-script]
-regex = '<(?i:script)(?:\s+(?:[^\s>tT]|[tT](?:[^\s>yY]|[yY](?:[^\s>pP]|[pP](?:[^\s>eE]|[eE][^\s>=]))))[^\s>]*)*(?:\s+(?i:type)\s*=\s*(?:\\?["\x27]\\?["\x27]|\\?["\x27]?(?i:module|(?:text|application)/(?:java|ecma)script|text/babel)\b)[^>]*)?\s*>(?:[^<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`|//(?:[^\n\\]|\\[^n])*(?:\n|\\n)|/\*(?:[^*]|\*+[^*/])*\*+/|/(?:[^*<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|<(?:[^/"\x27`\\]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|</[^sS"\x27`]|</[sS][^cC"\x27`])*?(?:[</]?\bDate\b|\b(?:globalThis|window|self)\s*(?:\?\.\s*)?\[\s*\\?["\x27`]Date\b)(?s:.*?)</(?i:script)|<[a-zA-Z][^<>]*\son[a-z]+\s*=\s*\\?["\x27][^<>\n]*?\b(?:new\s+Date\b|Date\s*[.(])'
+regex = '<(?i:script)(?:\s+(?:[^\s>tT]|[tT](?:[^\s>yY]|[yY](?:[^\s>pP]|[pP](?:[^\s>eE]|[eE][^\s>=]))))[^\s>]*)*(?:\s+(?i:type)\s*=\s*(?:\\?["\x27]\\?["\x27]|\\?["\x27]?(?i:module|(?:text|application)/(?:java|ecma)script|text/babel)\b)[^>]*)?\s*>(?:[^<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`|//(?:[^\n\\]|\\[^n])*(?:\n|\\n)|/\*(?:[^*]|\*+[^*/])*\*+/|/(?:[^*<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|<(?:[^/"\x27`\\]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|</[^sS"\x27`]|</[sS][^cC"\x27`])*?(?:[</]?\bDate\b|\b(?:globalThis|window|self)\s*(?:\?\.\s*)?\[\s*\\?["\x27`]Date\b)(?s:.*?)</(?i:script)|<[a-zA-Z](?:[^<>"\x27\\]|\\?"[^"\\]*\\?"|\\?\x27[^\x27\\]*\\?\x27)*?\son[a-z]+\s*=\s*(?:\\?"(?:[^"\x27`\\]|\\[^"\x27`]|\\?\x27[^"\x27\\\n]*\\?\x27|\\?`[^"`\\\n]*\\?`|\\?`[^"`\\\n$]*\$\{)*?\bDate\b|\\?\x27(?:[^"\x27`\\]|\\[^"\x27`]|\\?"[^\x27"\\\n]*\\?"|\\?`[^\x27`\\\n]*\\?`|\\?`[^\x27`\\\n$]*\$\{)*?\bDate\b|[^\s"\x27>\\]*\bDate\b)'
 hits = [
   "const page = '<script>setInterval(() => show(Date.now()), 200)</script>'\n",
   "const page = `<script type=module>\n  const at = new Date()\n</script>`\n",
@@ -147,8 +158,10 @@ hits = [
   "const page = '<script data-type=\"a\" async>show(Date.now())</script>'\n",
   "const page = '<script>if(expiry<Date.now())refresh()</script>'\n",
   "const page = '<button onclick=\"show(Date.now())\">Now</button>'\n",
+  "const page = '<button onclick=\"later(() => show(Date.now()), 10)\">Now</button>'\n",
 ]
 misses = [
+  "const page = '<button onclick=\"show(1)\" title=\"Date.now()\">Now</button>'\n",
   "const page = '<scripture>Date</scripture>'\n",
   "const page = '<script>start()</script><p>new Date()</p>'\n",
   "const page = '<p>The day</p>'\n",
@@ -168,6 +181,17 @@ hits = ["compatibilityDate: '2026-10-01',\n", "const compatibilityDate = '2026-1
 misses = ["compatibilityDate: '2026-12-10',\n", "compatibilityDate: '2027-01-02',\n"]
 
 [[rule]]
+title = "Zod comes in under its own name, z"
+paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "zod-renamed" }]
+why = """
+Every schema reads the same, and the rule on the clock finds each one that gives a Date.
+Write import { z } from 'zod', and take date and coerce from z.
+Decided on 2026-12-29.
+"""
+
+[[rule]]
 title = "Temporal is the only clock"
 paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]
 kind = "file"
@@ -182,7 +206,7 @@ claims = [
   { op = "not matches", pattern = "date-schema-coerce-tsx" },
   { op = "not matches", pattern = "date-type" },
   { op = "not matches", pattern = "date-global" },
-  { op = "not matches", pattern = "date-schema-renamed" },
+  { op = "not matches", pattern = "date-schema-other" },
   { op = "not matches", pattern = "date-script" },
 ]
 why = """
