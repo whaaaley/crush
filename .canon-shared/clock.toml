@@ -33,32 +33,32 @@ misses = ["const at = clock.now()", "const label = 'globalThis.Date'"]
 # A schema that gives a Date.
 [patterns.date-schema]
 language = "typescript"
-code = "z.date($$$)"
+code = "z.date"
 hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
 misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
 
 [patterns.date-schema-tsx]
 language = "tsx"
-code = "z.date($$$)"
+code = "z.date"
 hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
 misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
 
 # The same from a text or a number.
 [patterns.date-schema-coerce]
 language = "typescript"
-code = "z.coerce.date($$$)"
+code = "z.coerce.date"
 hits = ["const day = z.coerce\n  .date()"]
 misses = ["const day = z.coerce.number()"]
 
 [patterns.date-schema-coerce-tsx]
 language = "tsx"
-code = "z.coerce.date($$$)"
+code = "z.coerce.date"
 hits = ["const day = z.coerce\n  .date()"]
 misses = ["const day = z.coerce.number()"]
 
 # The tree can't be asked for a type by itself, so this one reads the text: Date after a sign or a word that wants a type, also on the next line, with what may follow a type behind it. It steps over comments and over a text in quotes that stand before it on the line.
 [patterns.date-type]
-regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:[:<|&(,=\[?]|=>|\b(?:as|is|extends|satisfies|keyof|readonly|typeof|instanceof))(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\(?(?:(?:globalThis|window|self)\.)?Date(?:[ \t]*(?:[|&>;,)\]}={\[]|/[/*]|$)|[ \t]+(?:extends\b|[?:])|\?[ \t]*(?:[,\]]|$))'
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:[:<|&(,=\[?]|=>|\.\.\.|\b(?:as|is|extends|implements|satisfies|keyof|readonly|typeof|instanceof))(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\(?(?:(?:globalThis|window|self|global)\.)?Date(?:[ \t]*(?:[|&>;,)\]}={\[]|/[/*]|$)|[ \t]+(?:extends\b|[?:])|\?[ \t]*(?:[,\]]|$))'
 hits = [
   "type Row = { createdAt: Date }\n",
   "type Timestamp = Date\n",
@@ -96,18 +96,44 @@ misses = [
 
 # The two ways to take the class from the global object that the tree can't be asked for.
 [patterns.date-global]
-regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\b(?:(?:globalThis|window|self)(?:\?\.|(?:\?\.)?\[[\x27"`])Date\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{[^{}]*\bDate\b[^{}]*\}\s*=\s*(?:globalThis|window|self)\b'
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\b(?:globalThis|window|self|global)\b(?:\s+as\s[^()\n]*|\s*\))*)\s*(?:\?\.\s*Date\b|(?:\?\.\s*)?\[\s*[\x27"`]Date[\x27"`])|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bReflect\.get\(\s*(?:\b(?:globalThis|window|self|global)\b(?:\s+as\s[^()\n]*|\s*\))*)\s*,\s*[\x27"`]Date[\x27"`]|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{[^{}]*\bDate\b[^{}]*\}\s*=\s*(?:globalThis|window|self|global)\b'
 hits = [
   "const { Date: Clock } = globalThis\n",
   "const {\n  Date,\n} = window\n",
   "const Clock = globalThis['Date']\n",
   "const Clock = globalThis?.Date\n",
+  "const Clock = globalThis[ \"Date\" ]\n",
+  "const Clock = globalThis\n  ['Date']\n",
+  "const Clock = (globalThis as any)['Date']\n",
+  "const Clock = Reflect.get(globalThis, 'Date')\n",
 ]
 misses = ["const { Temporal } = globalThis\n", "// const { Date } = globalThis\n", "const { Date: day } = headings\n"]
 
-# A page written as a text runs its script in a browser all the same. Only </script ends it. Quoted texts and comments in it are stepped over, and a script tag that holds data is none.
+# The same schemas where Zod's parts come without its name z, which the tree can't follow.
+[patterns.date-schema-renamed]
+regex = '^[ \t]*(?:import|export)\s+(?:\w+\s*,\s*)?\{[^{}]*\bdate\b[^{}]*\}\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"]|^[ \t]*import\s[^\x27"]*\bcoerce\b[^\x27"]*\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)(?:^|[^.\w])coerce\s*\.\s*date\(|^[ \t]*import\s+(?:type\s+)?(?:\*\s*as\s+(?:[^z\s]\w*|z\w+)|[^z\s{*]\w*|z\w+|\{[^{}]*\bz\s+as\s+\w+[^{}]*\})\s*from\s*[\x27"]zod(?:/[^\x27"\n]*)?[\x27"](?s:.*)(?:^|[^.\w])\w+\s*\.\s*(?:coerce\s*\.\s*)?date\(|^[ \t]*(?:const|let|var)\s*\{[^{}]*\bz\s*:\s*\w+[^{}]*\}\s*=\s*await\s+import\(\s*[\x27"]zod[^)]*\)(?s:.*)(?:^|[^.\w])\w+\s*\.\s*(?:coerce\s*\.\s*)?date\(|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bimport\(\s*[\x27"]zod[^)]*\)\s*\)\s*\.\s*(?:z\s*\.\s*)?(?:coerce\s*\.\s*)?date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{(?:[^{}]|\{[^{}]*\})*\bdate\b(?:[^{}]|\{[^{}]*\}|\})*\}\s*=\s*z(?:\s*\.\s*coerce)?\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:\bz|\(\s*z\s*\))(?:\s*(?:\?\.|\.)\s*coerce|\s*\[\s*[\x27"]coerce[\x27"]\s*\])?\s*(?:\?\.\s*date\b|(?:\?\.\s*)?\[\s*[\x27"`]date[\x27"`])|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\(\s*z\s*\)\s*\.\s*(?:coerce\s*\.\s*)?date\b|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\bZodDate\b'
+hits = [
+  "import { date } from 'zod'\n",
+  "import {\n  date as day,\n  z,\n} from 'zod/v4'\n",
+  "import { coerce } from 'zod'\nconst day = coerce.date()\n",
+  "import * as zod from 'zod'\nconst day = zod.date()\n",
+  "import { z as s } from 'zod'\nconst day = s.coerce.date()\n",
+  "const { date } = z\n",
+  "const day = z['date']()\n",
+  "const day = z?.date()\n",
+  "type Day = z.ZodDate\n",
+]
+misses = [
+  "import { z } from 'zod'\nconst day = z.iso.date()\n",
+  "import * as zod from 'zod'\nconst day = zod.iso.date()\n",
+  "import { coerce } from 'zod'\nconst count = coerce.number()\n",
+  "// import { date } from 'zod'\n",
+  "import { date } from './day.ts'\nimport { z } from 'zod'\n",
+]
+
+# A page written as a text runs its script in a browser all the same. Only </script ends it, and an attribute such as onclick is a script too. Quoted texts and comments in it are stepped over, and a script tag that holds data is none.
 [patterns.date-script]
-regex = '<(?i:script)(?:\s+(?:[^\s>tT]|[tT](?:[^\s>yY]|[yY](?:[^\s>pP]|[pP](?:[^\s>eE]|[eE][^\s>=]))))[^\s>]*)*(?:\s+(?i:type)\s*=\s*\\?["\x27]?(?i:module|(?:text|application)/(?:java|ecma)script|text/babel)\b[^>]*)?\s*>(?:[^<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`|//[^\n]*\n|/\*(?:[^*]|\*+[^*/])*\*+/|/(?:[^*<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|<(?:[^/"\x27`\\]|"(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|</[^sS"\x27`]|</[sS][^cC"\x27`])*?\bDate\b(?s:.*?)</(?i:script)'
+regex = '<(?i:script)(?:\s+(?:[^\s>tT]|[tT](?:[^\s>yY]|[yY](?:[^\s>pP]|[pP](?:[^\s>eE]|[eE][^\s>=]))))[^\s>]*)*(?:\s+(?i:type)\s*=\s*(?:\\?["\x27]\\?["\x27]|\\?["\x27]?(?i:module|(?:text|application)/(?:java|ecma)script|text/babel)\b)[^>]*)?\s*>(?:[^<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`|//(?:[^\n\\]|\\[^n])*(?:\n|\\n)|/\*(?:[^*]|\*+[^*/])*\*+/|/(?:[^*<"\x27`\\/]|\\[^"\x27`]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|<(?:[^/"\x27`\\]|"(?:[^"\\\n]|\\\\"|\\.)*"|\x27(?:[^\x27\\\n]|\\\\\x27|\\.)*\x27|`(?:[^`\\$]|\\(?s:.)|\$[^{`\\])*(?:`|\$\{)|\\"(?:[^"\\\n]|\\[^"])*\\"|\\\x27(?:[^\x27\\\n]|\\[^\x27])*\\\x27|\\`(?:[^`\\\n]|\\[^`])*\\`|"(?:[^"\\\n]|\\.)*\n|\x27(?:[^\x27\\\n]|\\.)*\n|"\s*[,+]\s*"|\x27\s*[,+]\s*\x27|`\s*[,+]\s*`)|</[^sS"\x27`]|</[sS][^cC"\x27`])*?(?:[</]?\bDate\b|\b(?:globalThis|window|self)\s*(?:\?\.\s*)?\[\s*\\?["\x27`]Date\b)(?s:.*?)</(?i:script)|<[a-zA-Z][^<>]*\son[a-z]+\s*=\s*\\?["\x27][^<>\n]*?\b(?:new\s+Date\b|Date\s*[.(])'
 hits = [
   "const page = '<script>setInterval(() => show(Date.now()), 200)</script>'\n",
   "const page = `<script type=module>\n  const at = new Date()\n</script>`\n",
@@ -119,6 +145,8 @@ hits = [
   "const page = '<script>show(`at ${Date.now()}`)</script>'\n",
   "const page = '<script>' +\n  'const at = 1 / 2; show(at, Date.now())' +\n  '</script>'\n",
   "const page = '<script data-type=\"a\" async>show(Date.now())</script>'\n",
+  "const page = '<script>if(expiry<Date.now())refresh()</script>'\n",
+  "const page = '<button onclick=\"show(Date.now())\">Now</button>'\n",
 ]
 misses = [
   "const page = '<scripture>Date</scripture>'\n",
@@ -154,6 +182,7 @@ claims = [
   { op = "not matches", pattern = "date-schema-coerce-tsx" },
   { op = "not matches", pattern = "date-type" },
   { op = "not matches", pattern = "date-global" },
+  { op = "not matches", pattern = "date-schema-renamed" },
   { op = "not matches", pattern = "date-script" },
 ]
 why = """
