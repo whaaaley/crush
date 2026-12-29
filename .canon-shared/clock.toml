@@ -4,9 +4,22 @@ version = 4
 
 # Each pattern begins with what may stand before it on its line. That is anything but a comment, so a text that explains why there is no Date passes, and the // of an address is no comment.
 
+# The class by its name, read from the syntax tree, so no spelling around it and no comment matters. A type, a class taken from the global object and a Vue file aren't read this way, and the patterns below hold those.
+[patterns.date-name]
+language = "typescript"
+code = "Date"
+hits = ["const at = new Date()", "const at = Date\n  .now()", "const getClock = () => Date", "const clocks = { system: Date }", "const at = /* UTC */ Date.now()"]
+misses = ["const at = Temporal.Now.instant()", "// Date.now()\nconst at = now()", "const kinds = { Date: 'day' }", "const label = 'new Date()'"]
+
+[patterns.date-name-tsx]
+language = "tsx"
+code = "Date"
+hits = ["const at = new Date()", "const day = <Day at={Date.now()} />"]
+misses = ["const day = <Day label='Date' />", "const day = <p>Date</p>"]
+
 # Making a Date, and what the class itself offers. A name such as startDate, and the word in a text, hold no Date.
 [patterns.date-made]
-regex = '(?:^[ \t]*|^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/])(?:[^/\n]|://|/[^/*\n])*)?[^\w.$\x27"`/\n])(?:new[ \t]+(?:(?:globalThis|window|self)\.)?Date\b|(?:(?:globalThis|window|self)\.)?Date\.(?:now|parse|UTC|prototype)\b|(?:(?:globalThis|window|self)\.)?Date\(\))'
+regex = '(?:^[ \t]*|^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)(?:[^/\n]|://|/[^/*\n]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*)?[^\w.$\x27"`/\n])(?:new[ \t]+(?:(?:globalThis|window|self)\.)?Date\b|(?:(?:globalThis|window|self)\.)?Date\.(?:now|parse|UTC|prototype)\b|(?:(?:globalThis|window|self)\.)?Date\(\)|(?:globalThis|window|self)(?:\??\.|(?:\?\.)?\[[\x27\"`])Date\b|\{[^{}\n]*\bDate\b[^{}\n]*\}[ \t]*=[ \t]*(?:globalThis|window|self)\b)'
 hits = [
   "const at = new Date()\n",
   "const at = new Date(0)\n",
@@ -22,6 +35,11 @@ hits = [
   "open('https://example.com', Date.now())\n",
   "const share = part / total * Date.now()\n",
   "const at = new Date() // the time now\n",
+  "const at = /* UTC */ Date.now()\n",
+  "/* the time now */ start(Date.now())\n",
+  "const { Date: Clock } = globalThis\n",
+  "const { Date } = window\n",
+  "const Clock = globalThis['Date']\n",
 ]
 misses = [
   "const at = Temporal.Now.instant()\n",
@@ -34,17 +52,21 @@ misses = [
   "// A new Date counts months from zero\n",
   "const at = now() // never Date.now()\n",
   "/** Never new Date() */\n",
+  "start() /* never Date.now() */\n",
   " * Takes the place of Date.now()\n",
 ]
 
 # The class or its type by name, after a sign or a word that wants one. What follows tells it from a text such as "Kind: Date Picker".
 [patterns.date-type]
-regex = '^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/])(?:[^/\n]|://|/[^/*\n])*)?(?:[:<|&(,=\[]|\b(?:as|is|return|typeof|instanceof|extends))[ \t]*\(?(?:(?:globalThis|window|self)\.)?Date(?:\[\])?[ \t]*(?:[|&>;,)\]}=]|\{|$)'
+regex = '^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)(?:[^/\n]|://|/[^/*\n]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*)?(?:[:<|&(,=\[]|=>|\b(?:as|is|return|typeof|instanceof|extends))(?:[ \t]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*\(?(?:(?:globalThis|window|self)\.)?Date(?:\[\])?[ \t]*(?:[|&>;,)\]}={]|/[/*]|$)'
 hits = [
   "type Row = { createdAt: Date }\n",
   "type Timestamp = Date\n",
   "type Timestamp = string | Date;\n",
   "const clock = Date\n",
+  "const clock = Date // system clock\n",
+  "const getClock = () => Date\n",
+  "let at: /* UTC */ Date\n",
   "const clock = globalThis.Date\n",
   "const kinds = [Date, RegExp]\n",
   "const toInstant = (at: Date): Temporal.Instant => {\n",
@@ -70,7 +92,7 @@ misses = [
 ]
 
 [patterns.date-schema]
-regex = '(?:^[ \t]*|^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/])(?:[^/\n]|://|/[^/*\n])*)?[^\w.$\x27"`/\n])z\.(?:coerce\.)?date\('
+regex = '(?:^[ \t]*|^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)(?:[^/\n]|://|/[^/*\n]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*)?[^\w.$\x27"`/\n])z\.(?:coerce\.)?date\('
 hits = ["createdAt: z.date(),\n", "since: z.coerce.date(),\n", "  z.date(),\n"]
 misses = ["createdAt: zTemporalInstant,\n", "z.iso.date()\n", "// z.date() never matches an Instant\n", " * z.date() never matches an Instant\n"]
 
@@ -85,6 +107,8 @@ title = "Temporal is the only clock"
 paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.vue"]
 kind = "file"
 claims = [
+  { op = "not matches", pattern = "date-name" },
+  { op = "not matches", pattern = "date-name-tsx" },
   { op = "not matches", pattern = "date-made" },
   { op = "not matches", pattern = "date-type" },
   { op = "not matches", pattern = "date-schema" },
