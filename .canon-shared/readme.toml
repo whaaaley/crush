@@ -30,6 +30,16 @@ misses = [
   "## Testing instructions\n\n```sh\ngo test ./...  # the tests\ngo vet ./... #\n```\n",
 ]
 
+# A folder without a meaning, and no line below it that lies deeper.
+[patterns.folder-over-nothing]
+regex = '^## Project structure\n(?:\n|[^#\n][^\n]*\n)*?(?:[^\s`,]+/\n(?:\n|\S)|  [^\s`,]+/\n(?:\n| {0,2}\S)|    [^\s`,]+/\n(?:\n| {0,4}\S)|      [^\s`,]+/\n(?:\n| {0,6}\S))'
+hits = [
+  "## Project structure\n\n```\nsrc/  the code\ndocs/\n```\n",
+  "## Project structure\n\n```\ndocs/\nsrc/  the code\n```\n",
+  "## Project structure\n\n```\nsrc/\n  parts/\n  main.go  entry point\n```\n",
+]
+misses = ["## Project structure\n\n```\nsrc/\n  parts/\n    a.go  the first\ndocs/     the pages\n```\n"]
+
 [patterns.list-in-their-place]
 regex = '^## (?:Project structure|Testing instructions)\n(?:\n|[^#\n][^\n]*\n|#[^# \n][^\n]*\n|###[^\n]*\n)*?[ \t]*(?:[-*+] |\d+\. |\|)'
 hits = ["## Project structure\n\n```\nsrc/  the code\n```\n\n- `src/` is the code.\n", "## Testing instructions\n\n1. Run it.\n", "## Project structure\n\n| a | b |\n"]
@@ -48,6 +58,7 @@ kind = "file"
 claims = [
   { op = "matches", pattern = "structure-as-block" },
   { op = "matches", pattern = "tests-as-block" },
+  { op = "not matches", pattern = "folder-over-nothing" },
   { op = "not matches", pattern = "list-in-their-place" },
   { op = "not matches", pattern = "line-that-scrolls" },
 ]
