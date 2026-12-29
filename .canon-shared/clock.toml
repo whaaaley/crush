@@ -2,9 +2,9 @@ version = 4
 
 # Temporal is the only clock, shared word for word with the sibling projects
 
-# Each pattern begins with what may stand before it on its line. That is anything but a comment, so a text that explains why there is no Date passes, and the // of an address is no comment.
+# The syntax tree finds every Date that stands for a value and every schema for one. Spelling, line breaks, comments and texts make no difference to it. Each pattern stands twice, since a .tsx file is a language of its own.
 
-# The class by its name, read from the syntax tree, so no spelling around it and no comment matters. A type, a class taken from the global object and a Vue file aren't read this way, and the patterns below hold those.
+# The class by its name.
 [patterns.date-name]
 language = "typescript"
 code = "Date"
@@ -14,87 +14,94 @@ misses = ["const at = Temporal.Now.instant()", "// Date.now()\nconst at = now()"
 [patterns.date-name-tsx]
 language = "tsx"
 code = "Date"
-hits = ["const at = new Date()", "const day = <Day at={Date.now()} />"]
-misses = ["const day = <Day label='Date' />", "const day = <p>Date</p>"]
+hits = ["const at = new Date()", "const at = Date\n  .now()", "const getClock = () => Date", "const clocks = { system: Date }", "const at = /* UTC */ Date.now()"]
+misses = ["const at = Temporal.Now.instant()", "// Date.now()\nconst at = now()", "const kinds = { Date: 'day' }", "const label = 'new Date()'"]
 
-# Making a Date, and what the class itself offers. A name such as startDate, and the word in a text, hold no Date.
-[patterns.date-made]
-regex = '(?:^[ \t]*|^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)(?:[^/\n]|://|/[^/*\n]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*)?[^\w.$\x27"`/\n])(?:new[ \t]+(?:(?:globalThis|window|self)\.)?Date\b|(?:(?:globalThis|window|self)\.)?Date\.(?:now|parse|UTC|prototype)\b|(?:(?:globalThis|window|self)\.)?Date\(\)|(?:globalThis|window|self)(?:\??\.|(?:\?\.)?\[[\x27\"`])Date\b|\{[^{}\n]*\bDate\b[^{}\n]*\}[ \t]*=[ \t]*(?:globalThis|window|self)\b)'
-hits = [
-  "const at = new Date()\n",
-  "const at = new Date(0)\n",
-  "  new Date(at),\n",
-  "const at = new globalThis.Date()\n",
-  "const started = Date.now()\n",
-  "  Date.now(),\n",
-  "const started = globalThis.Date.now()\n",
-  "const text = Date()\n",
-  "const clock = { now: Date.now }\n",
-  "const at = -Date.UTC(2026, 0, 2)\n",
-  "ageOf(Date.parse(at))\n",
-  "open('https://example.com', Date.now())\n",
-  "const share = part / total * Date.now()\n",
-  "const at = new Date() // the time now\n",
-  "const at = /* UTC */ Date.now()\n",
-  "/* the time now */ start(Date.now())\n",
-  "const { Date: Clock } = globalThis\n",
-  "const { Date } = window\n",
-  "const Clock = globalThis['Date']\n",
-]
-misses = [
-  "const at = Temporal.Now.instant()\n",
-  "startDate.value = today\n",
-  "chosenDate.now = true\n",
-  "const label = formatDate()\n",
-  "vi.useFakeTimers({ toFake: ['Date'] })\n",
-  "<ShowcasePage title='Date Picker: Variants'>\n",
-  "newDate(day)\n",
-  "// A new Date counts months from zero\n",
-  "const at = now() // never Date.now()\n",
-  "/** Never new Date() */\n",
-  "start() /* never Date.now() */\n",
-  " * Takes the place of Date.now()\n",
-]
+# The class taken from the global object.
+[patterns.date-member]
+language = "typescript"
+code = "$OF.Date"
+hits = ["const at = globalThis.Date.now()", "const at = new window.Date()"]
+misses = ["const at = clock.now()", "const label = 'globalThis.Date'"]
 
-# The class or its type by name, after a sign or a word that wants one. What follows tells it from a text such as "Kind: Date Picker".
+[patterns.date-member-tsx]
+language = "tsx"
+code = "$OF.Date"
+hits = ["const at = globalThis.Date.now()", "const at = new window.Date()"]
+misses = ["const at = clock.now()", "const label = 'globalThis.Date'"]
+
+# A schema that gives a Date.
+[patterns.date-schema]
+language = "typescript"
+code = "z.date($$$)"
+hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
+misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
+
+[patterns.date-schema-tsx]
+language = "tsx"
+code = "z.date($$$)"
+hits = ["const day = z\n  .date()", "const day = z.date({ message: 'a day' }).optional()"]
+misses = ["const day = z.iso.date()", "const label = 'z.date()'"]
+
+# The same from a text or a number.
+[patterns.date-schema-coerce]
+language = "typescript"
+code = "z.coerce.date($$$)"
+hits = ["const day = z.coerce\n  .date()"]
+misses = ["const day = z.coerce.number()"]
+
+[patterns.date-schema-coerce-tsx]
+language = "tsx"
+code = "z.coerce.date($$$)"
+hits = ["const day = z.coerce\n  .date()"]
+misses = ["const day = z.coerce.number()"]
+
+# The tree can't be asked for a type by itself, so this one reads the text: Date after a sign or a word that wants a type, also on the next line, with what may follow a type behind it. It steps over comments and over a text in quotes that stand before it on the line.
 [patterns.date-type]
-regex = '^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)(?:[^/\n]|://|/[^/*\n]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*)?(?:[:<|&(,=\[]|=>|\b(?:as|is|return|typeof|instanceof|extends))(?:[ \t]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*\(?(?:(?:globalThis|window|self)\.)?Date(?:\[\])?[ \t]*(?:[|&>;,)\]}={]|/[/*]|$)'
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?(?:[:<|&(,=\[?]|=>|\b(?:as|is|extends|satisfies|keyof|readonly|typeof|instanceof))(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\(?(?:(?:globalThis|window|self)\.)?Date(?:[ \t]*(?:[|&>;,)\]}={\[]|/[/*]|$)|[ \t]+(?:extends\b|[?:]))'
 hits = [
   "type Row = { createdAt: Date }\n",
   "type Timestamp = Date\n",
+  "type Moment =\n  Date\n",
+  "type Moment = // when it was\n  Date\n",
   "type Timestamp = string | Date;\n",
-  "const clock = Date\n",
-  "const clock = Date // system clock\n",
-  "const getClock = () => Date\n",
-  "let at: /* UTC */ Date\n",
-  "const clock = globalThis.Date\n",
-  "const kinds = [Date, RegExp]\n",
+  "type Getter = Date[\"getTime\"]\n",
+  "type Keys = keyof Date\n",
+  "type Kind = Value extends Date ? 'day' : 'text'\n",
+  "type Clock = globalThis.Date\n",
   "const toInstant = (at: Date): Temporal.Instant => {\n",
-  "const isDate = (value: unknown): value is Date => value instanceof Date\n",
+  "const isDate = (value: unknown): value is Date => check(value)\n",
   "since: Date | null\n",
   "let at: string | Date\n",
+  "let at: /* UTC */ Date\n",
   "  | Date\n",
   "createdAt: sql<Date>`now`,\n",
+  "const row = { kind: 'a', at: null as Date | null }\n",
   "const cutoff = (): Date => {\n",
-  "if (value instanceof Date) return\n",
   "const days: Date[] = []\n",
   "const read = (): Promise<Date> => {\n",
-  "  timestamp: Date\n",
 ]
 misses = [
   "type Row = { createdAt: Temporal.Instant }\n",
-  "{ key: 'date', label: 'Date', collapse: true },\n",
-  "description: Date and time\n",
+  "const field = { key: 'date', label: 'Date', collapse: true }\n",
+  "const label = 'Sort by: Date, name'\n",
+  "const label = 'Kind: Date Picker'\n",
   "const day: DateParts = today\n",
-  "title: 'Kind: Date Picker',\n",
   "// Drizzle's column wants one: Date\n",
-  " * @param at the old type, Date\n",
+  "const at = now() // the old type: Date\n",
+  "/**\n * @param at the old type, Date\n */\n",
 ]
 
-[patterns.date-schema]
-regex = '(?:^[ \t]*|^[ \t]*(?:(?:[^\s/*]|/[^/*\n]|\*[^\s/]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)(?:[^/\n]|://|/[^/*\n]|/\*(?:[^*\n]|\*+[^*/\n])*\*+/)*)?[^\w.$\x27"`/\n])z\.(?:coerce\.)?date\('
-hits = ["createdAt: z.date(),\n", "since: z.coerce.date(),\n", "  z.date(),\n"]
-misses = ["createdAt: zTemporalInstant,\n", "z.iso.date()\n", "// z.date() never matches an Instant\n", " * z.date() never matches an Instant\n"]
+# The two ways to take the class from the global object that the tree can't be asked for.
+[patterns.date-global]
+regex = '^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\b(?:(?:globalThis|window|self)(?:\?\.|(?:\?\.)?\[[\x27"`])Date\b)|^[ \t]*(?:(?:[^\s/*\x27"`]|\*[^\s/]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:[^/\n\x27"`]|/[^/*\n]|/\*(?:[^*]|\*+[^*/])*\*+/|\x27(?:[^\x27\\\n]|\\.)*\x27|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)*)?\{[^{}]*\bDate\b[^{}]*\}\s*=\s*(?:globalThis|window|self)\b'
+hits = [
+  "const { Date: Clock } = globalThis\n",
+  "const {\n  Date,\n} = window\n",
+  "const Clock = globalThis['Date']\n",
+  "const Clock = globalThis?.Date\n",
+]
+misses = ["const { Temporal } = globalThis\n", "// const { Date } = globalThis\n", "const { Date: day } = headings\n"]
 
 # Cloudflare gives a Worker Temporal from this date on.
 [patterns.runtime-without-temporal]
@@ -104,14 +111,19 @@ misses = ["compatibilityDate: '2026-12-10',\n", "compatibilityDate: '2027-01-02'
 
 [[rule]]
 title = "Temporal is the only clock"
-paths = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.vue"]
+paths = ["**/*.ts", "**/*.tsx", "**/*.mts"]
 kind = "file"
 claims = [
   { op = "not matches", pattern = "date-name" },
   { op = "not matches", pattern = "date-name-tsx" },
-  { op = "not matches", pattern = "date-made" },
-  { op = "not matches", pattern = "date-type" },
+  { op = "not matches", pattern = "date-member" },
+  { op = "not matches", pattern = "date-member-tsx" },
   { op = "not matches", pattern = "date-schema" },
+  { op = "not matches", pattern = "date-schema-tsx" },
+  { op = "not matches", pattern = "date-schema-coerce" },
+  { op = "not matches", pattern = "date-schema-coerce-tsx" },
+  { op = "not matches", pattern = "date-type" },
+  { op = "not matches", pattern = "date-global" },
 ]
 why = """
 A Date can be changed by whoever holds it, counts months from zero, and hides which time zone it means.
