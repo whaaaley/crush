@@ -31,7 +31,7 @@ const enumConstraint = (name: string, column: AnySQLiteColumn, values: readonly 
 // One row: the record version, so a record of another version is deleted and rebuilt, never migrated.
 export const meta = sqliteTable('meta', {
   version: text().primaryKey(),
-  createdAt: integer({ mode: 'timestamp_ms' }).notNull(),
+  createdAt: integer().notNull(),
 })
 
 // Every site and fork point the plan names, by an id each row about it references, so its long key is stored once.

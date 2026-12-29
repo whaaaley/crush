@@ -11,10 +11,3 @@ paths = ["src/capture/capture.operations.test.ts", "src/capture/capture.operatio
 why = """
 Crush records what other people's functions take and give, and a Date is one such value.
 """
-
-[[skip]]
-rule = "Temporal is the only clock"
-paths = ["src/record/edges/record.db.ts"]
-why = """
-These files held a Date before the rule came on 2026-12-29. A file leaves the list once it uses Temporal.
-"""

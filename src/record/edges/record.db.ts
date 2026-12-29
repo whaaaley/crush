@@ -71,10 +71,7 @@ export const openRecord = (path: string): Record => {
 
   const db = connect(path)
   migrate(db, { migrationsFolder })
-  db.insert(meta)
-    .values({ version: recordVersion, createdAt: new Date(Temporal.Now.instant().epochMilliseconds) })
-    .onConflictDoNothing()
-    .run()
+  db.insert(meta).values({ version: recordVersion, createdAt: Temporal.Now.instant().epochMilliseconds }).onConflictDoNothing().run()
   return db
 }
 
